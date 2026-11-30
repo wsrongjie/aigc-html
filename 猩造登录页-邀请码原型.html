@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>猩造 · 登录 / 注册（邀请码原型）</title>
+<style>
+  :root {
+    --neon: #8dff5c;
+    --neon-deep: #48d967;
+    --danger: #ff6b6b;
+    --card-bg: rgba(14, 20, 18, 0.86);
+    --line: rgba(255, 255, 255, 0.09);
+    --text: #f2f6f3;
+    --muted: rgba(232, 240, 234, 0.42);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    color: var(--text);
+    background: #050b08;
+    overflow: hidden;
+  }
+
+  /* ---------- 背景 ---------- */
+  .bg {
+    position: fixed;
+    inset: 0;
+    background-image: url("Remove_the_login_form_panel_on_2026-11-30T03-14-22.png");
+    background-size: cover;
+    background-position: center;
+    transform: scale(1.02);
+  }
+  .bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgba(3, 10, 6, 0.10) 0%, rgba(3, 10, 6, 0.06) 55%, rgba(3, 10, 6, 0.55) 100%),
+      radial-gradient(ellipse at 100% 100%, rgba(3, 10, 6, .92) 0%, rgba(3, 10, 6, .55) 10%, transparent 26%),
+      linear-gradient(0deg, rgba(3, 10, 6, 0.65) 0%, transparent 18%);
+  }
+  .vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 220px 80px rgba(2, 8, 5, 0.55);
+  }
+
+  /* ---------- 右上角入口 ---------- */
+  .market-link {
+    position: fixed;
+    top: 26px;
+    right: 34px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 15px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    backdrop-filter: blur(10px);
+    transition: all .2s;
+  }
+  .market-link:hover {
+    color: #fff;
+    border-color: rgba(141, 255, 92, .45);
+    background: rgba(141, 255, 92, .08);
+  }
+
+  /* ---------- 卡片 ---------- */
+  .stage {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: clamp(40px, 8vw, 140px);
+  }
+
+  .card {
+    width: 336px;
+    padding: 34px 28px 22px;
+    background: var(--card-bg);
+    border: 1px solid rgba(141, 255, 92, 0.13);
+    border-radius: 18px;
+    backdrop-filter: blur(24px);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .05);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .brand-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(145deg, #a4ff6b, #57e055);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 22px rgba(120, 255, 90, .34);
+  }
+  .brand-logo svg { width: 19px; height: 19px; }
+  .brand-name {
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: #fff;
+  }
+
+  /* ---------- Tab ---------- */
+  .tabs {
+    display: flex;
+    margin-bottom: 22px;
+    border-bottom: 1px solid rgba(255, 255, 255, .09);
+  }
+  .tab {
+    flex: 1;
+    padding: 9px 0 11px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    color: rgba(255, 255, 255, .45);
+    font-size: 14px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: color .2s, border-color .2s;
+  }
+  .tab:hover { color: rgba(255, 255, 255, .75); }
+  .tab.active {
+    color: var(--neon);
+    border-bottom-color: var(--neon);
+  }
+  .panel[hidden] { display: none; }
+
+  /* ---------- 表单 ---------- */
+  .field { margin-bottom: 14px; }
+
+  .input-wrap {
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 13px;
+    gap: 10px;
+    background: rgba(255, 255, 255, .045);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+  }
+  .input-wrap:focus-within {
+    border-color: rgba(141, 255, 92, .55);
+    box-shadow: 0 0 0 3px rgba(141, 255, 92, .08);
+    background: rgba(255, 255, 255, .06);
+  }
+  .input-wrap.is-error {
+    border-color: rgba(255, 107, 107, .75);
+    box-shadow: 0 0 0 3px rgba(255, 107, 107, .08);
+  }
+  .input-wrap.is-valid {
+    border-color: rgba(141, 255, 92, .6);
+  }
+  .input-wrap svg.ico {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    fill: none;
+    stroke: rgba(255, 255, 255, .42);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .input-wrap input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 13px;
+    letter-spacing: .4px;
+  }
+  .input-wrap input::placeholder { color: rgba(255, 255, 255, .30); }
+
+  .code-row { display: flex; gap: 9px; }
+  .code-row .input-wrap { flex: 1; }
+  .code-btn {
+    flex: none;
+    width: 82px;
+    height: 44px;
+    border-radius: 9px;
+    border: 1px solid rgba(141, 255, 92, .42);
+    background: rgba(141, 255, 92, .07);
+    color: var(--neon);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .code-btn:hover:not(:disabled) { background: rgba(141, 255, 92, .16); }
+  .code-btn:disabled { opacity: .5; cursor: not-allowed; color: rgba(255,255,255,.5); border-color: var(--line); }
+
+  .hint {
+    display: none;
+    margin: 7px 2px 0;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .hint.show { display: block; }
+  .hint.error { color: var(--danger); }
+  .hint.ok { color: var(--neon); }
+
+  /* 邀请码区块 */
+  .invite-block {
+    margin: 16px 0 4px;
+    padding-top: 15px;
+    border-top: 1px dashed rgba(255, 255, 255, .10);
+  }
+  .invite-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 11px;
+    color: rgba(255, 255, 255, .52);
+  }
+  .invite-label .tag {
+    font-size: 10px;
+    color: var(--neon);
+    background: rgba(141, 255, 92, .09);
+    border: 1px solid rgba(141, 255, 92, .2);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  /* 协议 */
+  .agreement {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 18px 0 12px;
+    font-size: 11px;
+    color: rgba(255, 255, 255, .55);
+    line-height: 1.6;
+    cursor: pointer;
+    user-select: none;
+  }
+  .agreement input { position: absolute; opacity: 0; pointer-events: none; }
+  .checkbox {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    border: 1px solid rgba(255, 255, 255, .32);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all .2s;
+  }
+  .agreement input:checked + .checkbox {
+    background: var(--neon-deep);
+    border-color: var(--neon-deep);
+  }
+  .agreement input:checked + .checkbox::after {
+    content: "";
+    width: 4px;
+    height: 7px;
+    border: solid #06170b;
+    border-width: 0 1.6px 1.6px 0;
+    transform: rotate(45deg) translate(-1px, -1px);
+  }
+  .agreement a { color: var(--neon); text-decoration: none; }
+
+  .submit-btn {
+    width: 100%;
+    height: 42px;
+    border: none;
+    border-radius: 9px;
+    background: linear-gradient(100deg, #4ad364 0%, #8cff5c 100%);
+    color: #06210e;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    cursor: pointer;
+    box-shadow: 0 8px 26px rgba(77, 220, 96, .22);
+    transition: transform .15s, box-shadow .2s, filter .2s;
+  }
+  .submit-btn:hover { filter: brightness(1.07); box-shadow: 0 10px 32px rgba(77, 220, 96, .34); }
+  .submit-btn:active { transform: scale(.985); }
+
+  .demo-note {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 10px;
+    color: rgba(255, 255, 255, .28);
+    line-height: 1.6;
+  }
+  .demo-note code {
+    color: rgba(141, 255, 92, .65);
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    z-index: 9;
+    top: 28px;
+    left: 50%;
+    transform: translate(-50%, -16px);
+    padding: 11px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    background: rgba(14, 24, 17, .95);
+    border: 1px solid rgba(141, 255, 92, .35);
+    color: #eaffdf;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .5);
+    opacity: 0;
+    pointer-events: none;
+    transition: all .25s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.error { border-color: rgba(255, 107, 107, .5); color: #ffdede; }
+
+  @media (max-width: 900px) {
+    .stage { justify-content: center; padding: 0 20px; }
+    .bg { background-position: 35% center; }
+    .market-link { right: 18px; top: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg"></div>
+<div class="vignette"></div>
+
+<a class="market-link" href="市场.html">先逛逛市场 <span>›</span></a>
+
+<div class="stage">
+  <main class="card">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 4.5h5.2L12 9.8l3.8-5.3H21l-6.6 8.1L21 20.5h-5.2L12 15.4l-3.8 5.1H3l6.7-7.9L3 4.5Z" fill="#0b2813"/>
+        </svg>
+      </div>
+      <span class="brand-name">猩造</span>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" type="button" data-tab="login">登录</button>
+      <button class="tab" type="button" data-tab="register">注册</button>
+    </div>
+
+    <!-- 登录面板 -->
+    <div class="panel" data-panel="login">
+      <div class="field">
+        <div class="input-wrap" id="loginPhoneWrap">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
+          <input id="loginPhone" type="tel" maxlength="11" placeholder="手机号" autocomplete="tel">
+        </div>
+        <p class="hint error" id="loginPhoneHint"></p>
+      </div>
+
+      <div class="field">
+        <div class="code-row">
+          <div class="input-wrap" id="loginCodeWrap">
+            <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            <input id="loginCode" type="text" maxlength="6" placeholder="请输入验证码" autocomplete="one-time-code">
+          </div>
+          <button class="code-btn" id="loginCodeBtn" type="button">获取验证码</button>
+        </div>
+        <p class="hint error" id="loginCodeHint"></p>
+      </div>
+
+      <label class="agreement">
+        <input type="checkbox" id="loginAgree">
+        <span class="checkbox"></span>
+        <span>我已阅读并同意 <a href="#" onclick="return false">《用户协议》</a> 和 <a href="#" onclick="return false">《隐私政策》</a></span>
+      </label>
+      <p class="hint error" id="loginAgreeHint" style="margin:-6px 0 10px"></p>
+
+      <button class="submit-btn" id="loginSubmit" type="button">登 录</button>
+    </div>
+
+    <!-- 注册面板 -->
+    <div class="panel" data-panel="register" hidden>
+      <div class="field">
+        <div class="input-wrap" id="registerPhoneWrap">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
+          <input id="registerPhone" type="tel" maxlength="11" placeholder="手机号" autocomplete="tel">
+        </div>
+        <p class="hint error" id="registerPhoneHint"></p>
+      </div>
+
+      <div class="field">
+        <div class="code-row">
+          <div class="input-wrap" id="registerCodeWrap">
+            <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            <input id="registerCode" type="text" maxlength="6" placeholder="请输入验证码" autocomplete="one-time-code">
+          </div>
+          <button class="code-btn" id="registerCodeBtn" type="button">获取验证码</button>
+        </div>
+        <p class="hint error" id="registerCodeHint"></p>
+      </div>
+
+      <div class="invite-block">
+        <div class="invite-label"><span>邀请码</span><span class="tag">新用户专属</span></div>
+        <div class="field" style="margin-bottom:0">
+          <div class="input-wrap" id="inviteWrap">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M3 8.5V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.5a2 2 0 0 0 0 7V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.5a2 2 0 0 0 0-7Z"/><path d="M12 7v10" stroke-dasharray="2 2"/></svg>
+            <input id="invite" type="text" maxlength="12" placeholder="邀请码（选填）" autocomplete="off" spellcheck="false">
+          </div>
+          <p class="hint error" id="inviteHint"></p>
+        </div>
+      </div>
+
+      <label class="agreement">
+        <input type="checkbox" id="registerAgree">
+        <span class="checkbox"></span>
+        <span>我已阅读并同意 <a href="#" onclick="return false">《用户协议》</a> 和 <a href="#" onclick="return false">《隐私政策》</a></span>
+      </label>
+      <p class="hint error" id="registerAgreeHint" style="margin:-6px 0 10px"></p>
+
+      <button class="submit-btn" id="registerSubmit" type="button">注 册</button>
+
+      <p class="demo-note">原型演示：任意账号 / 任意验证码即可通过 · 邀请码 <code>USED888</code> 已使用，<code>NEW2026</code> 可用</p>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  // 模拟服务端：已被使用的邀请码
+  const USED_CODES = ['USED888', 'USED001', 'ABCDEFG', '12345678'];
+  const HOME_URL = '猩造AI-首页.html';   // 登录/注册成功后跳转的原型首页
+  const $ = (id) => document.getElementById(id);
+  const invite = $('invite'), inviteWrap = $('inviteWrap'), inviteHint = $('inviteHint');
+
+  let inviteUsed = false;
+
+  function showToast(msg, isError) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (isError ? ' error' : '');
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => { t.className = 'toast'; }, 2600);
+  }
+
+  function setHint(wrapId, hintId, msg, isError) {
+    const wrap = $(wrapId), hint = $(hintId);
+    if (msg) {
+      hint.textContent = msg;
+      hint.className = 'hint show ' + (isError ? 'error' : 'ok');
+      wrap.classList.toggle('is-error', !!isError);
+    } else {
+      hint.className = 'hint';
+      wrap.classList.remove('is-error', 'is-valid');
+    }
+  }
+
+  // 邀请码检测：输入即判定已被使用
+  function checkInvite() {
+    const value = invite.value.trim().toUpperCase();
+    invite.value = value;
+    inviteUsed = false;
+    inviteWrap.classList.remove('is-error', 'is-valid');
+
+    if (!value) {
+      inviteHint.className = 'hint';
+      inviteHint.textContent = '';
+      return false;
+    }
+    if (USED_CODES.includes(value)) {
+      inviteUsed = true;
+      inviteWrap.classList.add('is-error');
+      inviteHint.textContent = '当前邀请码已经被使用';
+      inviteHint.className = 'hint show error';
+      return false;
+    }
+    inviteWrap.classList.add('is-valid');
+    inviteHint.textContent = '邀请码可用';
+    inviteHint.className = 'hint show ok';
+    return true;
+  }
+
+  invite.addEventListener('input', checkInvite);
+  invite.addEventListener('blur', checkInvite);
+
+  function setupForm(p, isRegister) {
+    const phone = $(p + 'Phone'), code = $(p + 'Code');
+    const agree = $(p + 'Agree'), agreeHint = $(p + 'AgreeHint');
+
+    phone.addEventListener('input', () => setHint(p + 'PhoneWrap', p + 'PhoneHint', '', false));
+    code.addEventListener('input', () => setHint(p + 'CodeWrap', p + 'CodeHint', '', false));
+    agree.addEventListener('change', () => {
+      if (agree.checked) agreeHint.className = 'hint';
+    });
+
+    let countdown = 0;
+    $(p + 'CodeBtn').addEventListener('click', function () {
+      // 原型：任意非空账号均可发送演示验证码
+      if (!phone.value.trim()) {
+        setHint(p + 'PhoneWrap', p + 'PhoneHint', '请先输入账号（手机号）', true);
+        return;
+      }
+      if (countdown > 0) return;
+      setHint(p + 'PhoneWrap', p + 'PhoneHint', '', false);
+      showToast('验证码已发送（演示码：123456）');
+      countdown = 60;
+      const btn = this;
+      btn.disabled = true;
+      btn.textContent = countdown + 's 后重发';
+      const timer = setInterval(() => {
+        countdown--;
+        if (countdown <= 0) {
+          clearInterval(timer);
+          btn.disabled = false;
+          btn.textContent = '获取验证码';
+        } else {
+          btn.textContent = countdown + 's 后重发';
+        }
+      }, 1000);
+    });
+
+    $(p + 'Submit').addEventListener('click', function () {
+      let ok = true;
+
+      // 原型：任意账号 / 任意验证码均可通过，只做非空校验
+      if (!phone.value.trim()) {
+        setHint(p + 'PhoneWrap', p + 'PhoneHint', '请输入账号（手机号）', true);
+        ok = false;
+      } else setHint(p + 'PhoneWrap', p + 'PhoneHint', '', false);
+
+      if (!code.value.trim()) {
+        setHint(p + 'CodeWrap', p + 'CodeHint', '请输入验证码（演示码 123456）', true);
+        ok = false;
+      } else setHint(p + 'CodeWrap', p + 'CodeHint', '', false);
+
+      // 注册：邀请码选填，仅校验「是否已被使用」
+      if (isRegister && invite.value.trim() && (inviteUsed || !checkInvite())) {
+        ok = false;
+      }
+
+      if (!agree.checked) {
+        agreeHint.textContent = '请先阅读并勾选协议';
+        agreeHint.className = 'hint show error';
+        ok = false;
+      } else {
+        agreeHint.className = 'hint';
+      }
+
+      if (!ok) {
+        showToast('请检查填写内容', true);
+        return;
+      }
+
+      showToast(isRegister ? '注册成功，正在进入猩造…' : '登录成功，正在进入猩造…');
+      setTimeout(() => { window.location.href = HOME_URL; }, 600);
+    });
+  }
+
+  setupForm('login', false);
+  setupForm('register', true);
+
+  // Tab 切换
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.tab;
+      document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t === tab));
+      document.querySelectorAll('.panel').forEach((panel) => {
+        panel.hidden = panel.dataset.panel !== target;
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
