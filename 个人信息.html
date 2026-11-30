@@ -11,9 +11,6 @@
         --primary-light: #e8efff;
         --primary-dark: #1f4fd9;
         --success: #16a34a;
-        --success-light: #dcfce7;
-        --warning: #f59e0b;
-        --warning-light: #fef3c7;
         --danger: #dc2626;
         --danger-light: #fee2e2;
         --sidebar-bg: #1C1C1E;
@@ -29,7 +26,6 @@
         --radius: 12px;
         --radius-sm: 8px;
         --shadow: 0 1px 3px rgba(0,0,0,0.06);
-        --shadow-md: 0 4px 16px rgba(0,0,0,0.10);
     }
     body {
         font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
@@ -105,33 +101,12 @@
 
     .content { flex: 1; overflow-y: auto; scroll-behavior: smooth; }
 
-    /* ========== 吸顶锚点 ========== */
-    .anchor-bar {
-        position: sticky; top: 0; z-index: 20;
-        background: rgba(247,247,248,0.85);
-        backdrop-filter: saturate(180%) blur(10px);
-        -webkit-backdrop-filter: saturate(180%) blur(10px);
-        border-bottom: 1px solid var(--border);
-        padding: 10px 28px;
-        display: flex; gap: 6px;
-    }
-    .anchor-item {
-        padding: 6px 14px; border-radius: 999px;
-        font-size: 13px; color: var(--text-secondary);
-        cursor: pointer; transition: all 0.15s;
-        border: 1px solid transparent;
-        text-decoration: none;
-    }
-    .anchor-item:hover { background: #fff; color: var(--text-primary); border-color: var(--border); }
-    .anchor-item.active { background: var(--primary); color: #fff; }
-
     /* ========== 卡片容器 ========== */
     .page-wrap { max-width: 960px; margin: 0 auto; padding: 24px 28px 80px; }
     .card {
         background: var(--card-bg); border-radius: var(--radius);
         border: 1px solid var(--border); box-shadow: var(--shadow);
         margin-bottom: 20px; overflow: hidden;
-        scroll-margin-top: 80px;
     }
     .card-header {
         padding: 18px 24px; border-bottom: 1px solid var(--border);
@@ -167,12 +142,7 @@
     .btn:hover { border-color: var(--primary); color: var(--primary); }
     .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
     .btn-primary:hover { background: var(--primary-dark); color: #fff; border-color: var(--primary-dark); }
-    .btn-danger { color: var(--danger); }
-    .btn-danger:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-light); }
-    .btn-text { background: transparent; border: none; color: var(--primary); padding: 0 6px; height: auto; }
-    .btn-text:hover { color: var(--primary-dark); border: none; background: transparent; text-decoration: underline; }
     .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
-    .btn-lg { height: 38px; padding: 0 20px; font-size: 14px; }
 
     /* ========== 头像 ========== */
     .avatar-row { display: flex; align-items: center; gap: 24px; }
@@ -197,14 +167,9 @@
         padding: 2px 10px; border-radius: 999px;
         font-size: 12px; font-weight: 500;
     }
-    .tag-success { background: var(--success-light); color: var(--success); }
-    .tag-warning { background: var(--warning-light); color: var(--warning); }
-    .tag-danger { background: var(--danger-light); color: var(--danger); }
     .tag-info { background: var(--primary-light); color: var(--primary); }
     .tag-default { background: #f4f4f5; color: var(--text-secondary); }
     .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
-    .dot-success { background: var(--success); }
-    .dot-danger { background: var(--danger); }
 
     /* 复制图标 */
     .copy-btn {
@@ -212,63 +177,6 @@
         transition: color 0.15s; user-select: none;
     }
     .copy-btn:hover { color: var(--primary); }
-
-    /* ========== 表格 ========== */
-    .table-wrap { margin-top: 4px; }
-    .table { width: 100%; border-collapse: collapse; }
-    .table th, .table td {
-        padding: 12px 14px; text-align: left;
-        font-size: 13px; border-bottom: 1px solid var(--border);
-    }
-    .table th {
-        background: #fafafa; color: var(--text-secondary);
-        font-weight: 500; font-size: 12px;
-        text-transform: uppercase; letter-spacing: 0.04em;
-    }
-    .table tbody tr:hover { background: #fafafa; }
-    .table td.actions { text-align: right; white-space: nowrap; }
-    .table .key-mono {
-        font-family: 'SF Mono', Menlo, Consolas, monospace;
-        background: #f4f4f5; padding: 2px 8px; border-radius: 4px;
-        font-size: 12px;
-    }
-
-    .empty {
-        padding: 40px 20px; text-align: center;
-        color: var(--text-muted); font-size: 13px;
-    }
-    .empty-icon { font-size: 32px; margin-bottom: 8px; opacity: 0.6; }
-
-    /* 设备项 */
-    .device-icon {
-        display: inline-flex; align-items: center; justify-content: center;
-        width: 32px; height: 32px; border-radius: 8px;
-        background: var(--primary-light); color: var(--primary);
-        margin-right: 10px; font-size: 16px;
-    }
-    .device-cell { display: flex; align-items: center; }
-    .device-name { font-weight: 500; font-size: 13px; }
-    .device-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-    .row-current { background: rgba(47,107,255,0.04); }
-
-    /* 开关 */
-    .switch {
-        position: relative; display: inline-block;
-        width: 38px; height: 22px;
-    }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .switch-slider {
-        position: absolute; cursor: pointer; inset: 0;
-        background: #d4d4d8; border-radius: 22px;
-        transition: 0.2s;
-    }
-    .switch-slider::before {
-        content: ''; position: absolute; left: 3px; top: 3px;
-        width: 16px; height: 16px; background: #fff; border-radius: 50%;
-        transition: 0.2s;
-    }
-    .switch input:checked + .switch-slider { background: var(--primary); }
-    .switch input:checked + .switch-slider::before { transform: translateX(16px); }
 
     /* ========== 弹窗 ========== */
     .modal-mask {
@@ -302,10 +210,6 @@
         background: #fff;
     }
     .form-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(47,107,255,0.12); }
-    .form-input[disabled] { background: #f4f4f5; color: var(--text-muted); }
-    .input-group { display: flex; gap: 8px; }
-    .input-group .form-input { flex: 1; }
-    .input-group .btn { flex-shrink: 0; height: 38px; }
 
     /* 预设头像选择 */
     .avatar-picker {
@@ -328,30 +232,47 @@
     }
     .avatar-upload:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
 
-    /* 警告框 */
-    .alert {
-        padding: 12px 14px; border-radius: 8px;
-        font-size: 13px; display: flex; gap: 10px; align-items: flex-start;
+    /* ========== 邀请码 ========== */
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn:disabled:hover { border-color: var(--border); color: var(--text-primary); }
+    .invite-tip {
+        font-size: 12px; color: var(--text-muted);
+        display: flex; align-items: center; gap: 6px;
     }
-    .alert-warning { background: var(--warning-light); color: #92400e; }
-    .alert-info { background: var(--primary-light); color: var(--primary-dark); }
-    .alert-danger { background: var(--danger-light); color: var(--danger); }
-    .alert-icon { font-size: 16px; flex-shrink: 0; }
-
-    /* API key 一次性展示 */
-    .key-show {
-        margin-top: 12px;
-        padding: 14px; background: #18181b; border-radius: 8px;
-        color: #4ade80; font-family: 'SF Mono', Menlo, Consolas, monospace;
-        font-size: 13px; word-break: break-all;
-        display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    .invite-tip .tip-dot {
+        width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted);
     }
-    .key-show button {
-        background: rgba(255,255,255,0.1); border: none; color: #fff;
-        padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px;
-        white-space: nowrap;
+    .invite-tip.can .tip-dot { background: var(--success); }
+    .invite-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .invite-table th {
+        text-align: left; padding: 10px 12px; font-size: 12px; font-weight: 500;
+        color: var(--text-secondary); background: #FAFAFB;
+        border-bottom: 1px solid var(--border);
     }
-    .key-show button:hover { background: rgba(255,255,255,0.2); }
+    .invite-table td {
+        padding: 14px 12px; border-bottom: 1px solid var(--border);
+        color: var(--text-primary); vertical-align: middle;
+    }
+    .invite-table tr:last-child td { border-bottom: none; }
+    .invite-code {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 14px; font-weight: 600; letter-spacing: 1px;
+    }
+    .invite-time { color: var(--text-secondary); font-size: 12px; }
+    .invite-empty {
+        text-align: center; padding: 44px 0;
+        color: var(--text-muted); font-size: 13px; line-height: 1.8;
+    }
+    .invite-empty .empty-icon { font-size: 28px; display: block; margin-bottom: 6px; opacity: .5; }
+    .status-tag {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 500;
+    }
+    .status-tag .dot { width: 6px; height: 6px; border-radius: 50%; }
+    .status-unused { background: var(--primary-light); color: var(--primary); }
+    .status-unused .dot { background: var(--primary); }
+    .status-used { background: #f4f4f5; color: var(--text-secondary); }
+    .status-used .dot { background: var(--text-muted); }
 
     /* Toast */
     .toast {
@@ -428,17 +349,9 @@
     </div>
 
     <div class="content" id="content">
-        <!-- 吸顶锚点 -->
-        <div class="anchor-bar">
-            <a class="anchor-item active" data-anchor="basic" href="#basic">基础信息</a>
-            <a class="anchor-item" data-anchor="contact" href="#contact">联系方式</a>
-            <a class="anchor-item" data-anchor="apikey" href="#apikey">API Key</a>
-            <a class="anchor-item" data-anchor="devices" href="#devices">登录设备</a>
-        </div>
-
         <div class="page-wrap">
 
-            <!-- ========== 1. 基础信息 ========== -->
+            <!-- ========== 基础信息 ========== -->
             <section class="card" id="basic">
                 <div class="card-header">
                     <div>
@@ -507,163 +420,36 @@
                 </div>
             </section>
 
-            <!-- ========== 2. 联系方式 ========== -->
-            <section class="card" id="contact">
+            <!-- ========== 邀请码 ========== -->
+            <section class="card" id="invite">
                 <div class="card-header">
                     <div>
-                        <div class="card-title"><span class="card-title-icon">📞</span> 联系方式</div>
-                        <div class="card-subtitle">用于接收任务完成通知与安全验证</div>
+                        <div class="card-title"><span class="card-title-icon">🎟️</span> 邀请码</div>
+                        <div class="card-subtitle">同一时间仅可持有一个未使用邀请码，被使用后即可生成下一个</div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:14px;">
+                        <div class="invite-tip" id="inviteTip"><span class="tip-dot"></span><span id="inviteTipText">可生成新邀请码</span></div>
+                        <button class="btn btn-primary" id="genInviteBtn" onclick="generateInvite()">生成邀请码</button>
                     </div>
                 </div>
-                <div class="card-body">
-                    <div class="row">
-                        <div class="row-label">手机号</div>
-                        <div class="row-value">
-                            <span id="phoneText">138****1234</span>
-                            <span class="tag tag-success"><span class="dot dot-success"></span> 已验证</span>
-                        </div>
-                        <div class="row-action">
-                            <button class="btn btn-sm" onclick="openModal('modalPhone')">更换</button>
-                        </div>
+                <div class="card-body" style="padding-top:14px;padding-bottom:18px;">
+                    <div id="inviteEmpty" class="invite-empty">
+                        <span class="empty-icon">🎟️</span>
+                        暂无邀请码，点击右上角「生成邀请码」创建
                     </div>
-                </div>
-            </section>
-
-            <!-- ========== 3. API Key ========== -->
-            <section class="card" id="apikey">
-                <div class="card-header">
-                    <div>
-                        <div class="card-title"><span class="card-title-icon">🔑</span> API Key</div>
-                        <div class="card-subtitle">用于第三方系统调用本平台开放接口，请妥善保管</div>
-                    </div>
-                    <button class="btn btn-primary btn-sm" onclick="openModal('modalCreateKey')">
-                        <span>＋</span> 创建 Key
-                    </button>
-                </div>
-                <div class="card-body" style="padding: 16px 24px 20px;">
-                    <div class="alert alert-info" style="margin-bottom: 12px;">
-                        <span class="alert-icon">ℹ️</span>
-                        <div>
-                            创建 API Key 后，完整密钥仅在创建时展示一次，请立即复制保存。如遗失需重置或重新创建。
-                            <a href="javascript:void(0)" onclick="toast('跳转到 API 文档', 'info')" style="color: var(--primary); margin-left: 4px;">查看接入文档 →</a>
-                        </div>
-                    </div>
-                    <div class="table-wrap">
-                        <table class="table">
+                    <div id="inviteListWrap" style="display:none;">
+                        <table class="invite-table">
                             <thead>
                                 <tr>
-                                    <th style="width: 22%">名称</th>
-                                    <th style="width: 26%">Key</th>
-                                    <th style="width: 16%">创建时间</th>
-                                    <th style="width: 14%">最后使用</th>
-                                    <th style="width: 10%">状态</th>
-                                    <th style="width: 12%; text-align: right;">操作</th>
+                                    <th style="width:22%;">邀请码</th>
+                                    <th style="width:18%;">生成时间</th>
+                                    <th style="width:12%;">状态</th>
+                                    <th style="width:18%;">使用时间</th>
+                                    <th style="width:20%;">使用者账号（手机号）</th>
+                                    <th style="width:10%;text-align:right;">操作</th>
                                 </tr>
                             </thead>
-                            <tbody id="apikeyTbody">
-                                <tr>
-                                    <td>生产环境 - 投顾官网</td>
-                                    <td>
-                                        <span class="key-mono">sk-prd-xxxx****xxxx9a3f</span>
-                                        <span class="copy-btn" onclick="copyText('sk-prd-xxxx****xxxx9a3f')" style="margin-left: 4px;" title="复制">⧉</span>
-                                    </td>
-                                    <td style="color: var(--text-secondary);">2025-09-12</td>
-                                    <td style="color: var(--text-secondary);">2 小时前</td>
-                                    <td><span class="tag tag-success"><span class="dot dot-success"></span> 启用</span></td>
-                                    <td class="actions">
-                                        <button class="btn-text" onclick="toggleKeyStatus(this)">禁用</button>
-                                        <button class="btn-text" style="color: var(--danger);" onclick="deleteKey(this, '生产环境 - 投顾官网')">删除</button>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>测试环境</td>
-                                    <td>
-                                        <span class="key-mono">sk-dev-aaaa****bbbb2e1c</span>
-                                        <span class="copy-btn" onclick="copyText('sk-dev-aaaa****bbbb2e1c')" style="margin-left: 4px;" title="复制">⧉</span>
-                                    </td>
-                                    <td style="color: var(--text-secondary);">2025-08-03</td>
-                                    <td style="color: var(--text-secondary);">3 天前</td>
-                                    <td><span class="tag tag-success"><span class="dot dot-success"></span> 启用</span></td>
-                                    <td class="actions">
-                                        <button class="btn-text" onclick="toggleKeyStatus(this)">禁用</button>
-                                        <button class="btn-text" style="color: var(--danger);" onclick="deleteKey(this, '测试环境')">删除</button>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>临时调试</td>
-                                    <td>
-                                        <span class="key-mono" style="color: var(--text-muted);">sk-tmp-1234****cccc77a8</span>
-                                    </td>
-                                    <td style="color: var(--text-secondary);">2025-05-21</td>
-                                    <td style="color: var(--text-secondary);">3 个月前</td>
-                                    <td><span class="tag tag-default"><span class="dot" style="background: #a1a1aa;"></span> 已禁用</span></td>
-                                    <td class="actions">
-                                        <button class="btn-text" onclick="toggleKeyStatus(this)">启用</button>
-                                        <button class="btn-text" style="color: var(--danger);" onclick="deleteKey(this, '临时调试')">删除</button>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ========== 4. 登录设备 ========== -->
-            <section class="card" id="devices">
-                <div class="card-header">
-                    <div>
-                        <div class="card-title"><span class="card-title-icon">💻</span> 登录设备</div>
-                        <div class="card-subtitle">查看账号近期登录设备，发现异常请立即下线</div>
-                    </div>
-                    <button class="btn btn-sm btn-danger" onclick="logoutOthers()">一键下线其他设备</button>
-                </div>
-                <div class="card-body" style="padding: 0 24px 8px;">
-                    <div class="table-wrap">
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th style="width: 30%">设备</th>
-                                    <th style="width: 16%">IP</th>
-                                    <th style="width: 16%">位置</th>
-                                    <th style="width: 18%">最后活跃</th>
-                                    <th style="width: 10%">状态</th>
-                                    <th style="width: 10%; text-align: right;">操作</th>
-                                </tr>
-                            </thead>
-                            <tbody id="devicesTbody">
-                                <tr class="row-current">
-                                    <td>
-                                        <div class="device-cell">
-                                            <div class="device-icon">💻</div>
-                                            <div>
-                                                <div class="device-name">MacBook Pro · Chrome 130</div>
-                                                <div class="device-sub">macOS 15.3</div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td style="color: var(--text-secondary);">123.118.42.51</td>
-                                    <td style="color: var(--text-secondary);">北京</td>
-                                    <td style="color: var(--text-secondary);">刚刚</td>
-                                    <td><span class="tag tag-info">本次登录</span></td>
-                                    <td class="actions"><span style="color: var(--text-muted); font-size: 12px;">—</span></td>
-                                </tr>
-                                <tr>
-                                    <td>
-                                        <div class="device-cell">
-                                            <div class="device-icon" style="background: #f4f4f5; color: var(--text-secondary);">🖥️</div>
-                                            <div>
-                                                <div class="device-name">Windows · Edge 128</div>
-                                                <div class="device-sub">Windows 11</div>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td style="color: var(--text-secondary);">58.213.94.27</td>
-                                    <td style="color: var(--text-secondary);">上海</td>
-                                    <td style="color: var(--text-secondary);">昨天 21:14</td>
-                                    <td><span class="tag tag-default">离线</span></td>
-                                    <td class="actions"><button class="btn-text" style="color: var(--danger);" onclick="logoutDevice(this, 'Windows Edge')">下线</button></td>
-                                </tr>
-                            </tbody>
+                            <tbody id="inviteTableBody"></tbody>
                         </table>
                     </div>
                 </div>
@@ -723,114 +509,26 @@
     </div>
 </div>
 
-<!-- ========== 弹窗：更换手机号 ========== -->
-<div class="modal-mask" id="modalPhone">
-    <div class="modal">
+<!-- ========== 弹窗：使用邀请码 ========== -->
+<div class="modal-mask" id="modalUseInvite">
+    <div class="modal" style="min-width: 420px;">
         <div class="modal-header">
-            <div class="modal-title">更换手机号</div>
-            <div class="modal-sub">先验证当前手机号，再绑定新手机号</div>
+            <div class="modal-title">使用邀请码</div>
+            <div class="modal-sub">模拟新用户输入邀请码完成注册</div>
         </div>
         <div class="modal-body">
-            <div class="alert alert-warning" style="margin-bottom: 14px;">
-                <span class="alert-icon">⚠️</span>
-                <span>更换手机号后，下一次登录请使用新手机号</span>
+            <div class="form-group">
+                <label class="form-label">邀请码</label>
+                <input type="text" class="form-input" id="useInviteCode" readonly style="background:#f4f4f5;font-family:monospace;letter-spacing:1px;">
             </div>
             <div class="form-group">
-                <label class="form-label">当前手机号</label>
-                <div class="input-group">
-                    <input type="text" class="form-input" value="138****1234" disabled>
-                    <button class="btn" onclick="sendCode(this, 'old')">获取验证码</button>
-                </div>
-            </div>
-            <div class="form-group">
-                <label class="form-label">原手机验证码</label>
-                <input type="text" class="form-input" placeholder="请输入 6 位验证码" maxlength="6">
-            </div>
-            <div class="form-group">
-                <label class="form-label">新手机号</label>
-                <div class="input-group">
-                    <input type="text" class="form-input" placeholder="请输入新手机号" maxlength="11">
-                    <button class="btn" onclick="sendCode(this, 'new')">获取验证码</button>
-                </div>
-            </div>
-            <div class="form-group">
-                <label class="form-label">新手机验证码</label>
-                <input type="text" class="form-input" placeholder="请输入 6 位验证码" maxlength="6">
+                <label class="form-label">使用者手机号</label>
+                <input type="tel" class="form-input" id="useInvitePhone" placeholder="请输入 11 位手机号" maxlength="11">
             </div>
         </div>
         <div class="modal-footer">
-            <button class="btn" onclick="closeModal('modalPhone')">取消</button>
-            <button class="btn btn-primary" onclick="closeModal('modalPhone'); toast('手机号已更换', 'success')">确认更换</button>
-        </div>
-    </div>
-</div>
-
-<!-- ========== 弹窗：创建 API Key ========== -->
-<div class="modal-mask" id="modalCreateKey">
-    <div class="modal">
-        <div class="modal-header">
-            <div class="modal-title">创建 API Key</div>
-            <div class="modal-sub">为该 Key 命名以便后续识别用途</div>
-        </div>
-        <div class="modal-body" id="createKeyStep1">
-            <div class="form-group">
-                <label class="form-label">Key 名称</label>
-                <input type="text" class="form-input" id="keyNameInput" placeholder="例如：生产环境 - 投顾官网" maxlength="32">
-            </div>
-            <div class="form-group">
-                <label class="form-label">有效期</label>
-                <select class="form-input">
-                    <option>永久有效</option>
-                    <option>30 天</option>
-                    <option>90 天</option>
-                    <option>180 天</option>
-                    <option>1 年</option>
-                </select>
-            </div>
-            <div class="alert alert-warning">
-                <span class="alert-icon">⚠️</span>
-                <span>密钥创建后将仅展示一次，请立即保存到安全位置</span>
-            </div>
-        </div>
-        <div class="modal-body" id="createKeyStep2" style="display: none;">
-            <div class="alert alert-danger">
-                <span class="alert-icon">🚨</span>
-                <span>请立即复制保存以下密钥，关闭窗口后将无法再次查看！</span>
-            </div>
-            <div class="form-group" style="margin-top: 12px;">
-                <label class="form-label">Key 名称</label>
-                <div id="newKeyName" style="font-weight: 600;">—</div>
-            </div>
-            <div class="form-group">
-                <label class="form-label">API Key</label>
-                <div class="key-show">
-                    <span id="newKeyValue">sk-prd-9f8e7d6c5b4a3210fedcba9876543210</span>
-                    <button onclick="copyText(document.getElementById('newKeyValue').textContent); toast('已复制到剪贴板', 'success')">复制</button>
-                </div>
-            </div>
-        </div>
-        <div class="modal-footer" id="createKeyFooter1">
-            <button class="btn" onclick="closeModal('modalCreateKey')">取消</button>
-            <button class="btn btn-primary" onclick="createKeyStep2()">创建</button>
-        </div>
-        <div class="modal-footer" id="createKeyFooter2" style="display: none;">
-            <button class="btn btn-primary" onclick="finishCreateKey()">我已保存</button>
-        </div>
-    </div>
-</div>
-
-<!-- ========== 弹窗：二次确认（通用） ========== -->
-<div class="modal-mask" id="modalConfirm">
-    <div class="modal" style="min-width: 380px;">
-        <div class="modal-header">
-            <div class="modal-title" id="confirmTitle">提示</div>
-        </div>
-        <div class="modal-body">
-            <div id="confirmContent" style="font-size: 14px; color: var(--text-primary); line-height: 1.6;">确定要执行该操作吗？</div>
-        </div>
-        <div class="modal-footer">
-            <button class="btn" onclick="closeModal('modalConfirm')">取消</button>
-            <button class="btn btn-primary" id="confirmOkBtn">确定</button>
+            <button class="btn" onclick="closeModal('modalUseInvite')">取消</button>
+            <button class="btn btn-primary" onclick="confirmUseInvite()">确认使用</button>
         </div>
     </div>
 </div>
@@ -861,8 +559,6 @@
     }
     function closeModal(id) {
         document.getElementById(id).classList.remove('show');
-        // 重置创建 key 流程
-        if (id === 'modalCreateKey') resetCreateKey();
     }
     // 点击遮罩关闭
     document.querySelectorAll('.modal-mask').forEach(function(m){
@@ -884,33 +580,6 @@
             toast('已复制', 'success');
         }
     }
-
-    /* ========== 锚点滚动联动 ========== */
-    var content = document.getElementById('content');
-    var anchors = document.querySelectorAll('.anchor-item');
-    var sections = ['basic','contact','apikey','devices'].map(function(id){ return document.getElementById(id); });
-
-    anchors.forEach(function(a){
-        a.addEventListener('click', function(e){
-            e.preventDefault();
-            var id = a.getAttribute('data-anchor');
-            var el = document.getElementById(id);
-            if (el) {
-                var offset = el.offsetTop - 60;
-                content.scrollTo({ top: offset, behavior: 'smooth' });
-            }
-        });
-    });
-    content.addEventListener('scroll', function(){
-        var st = content.scrollTop;
-        var activeId = sections[0].id;
-        for (var i = 0; i < sections.length; i++) {
-            if (sections[i].offsetTop - 100 <= st) activeId = sections[i].id;
-        }
-        anchors.forEach(function(a){
-            a.classList.toggle('active', a.getAttribute('data-anchor') === activeId);
-        });
-    });
 
     /* ========== 头像 ========== */
     document.querySelectorAll('#avatarPicker .avatar-option').forEach(function(opt){
@@ -939,130 +608,130 @@
         toast('昵称已更新', 'success');
     }
 
-    /* ========== 验证码倒计时 ========== */
-    function sendCode(btn, kind) {
-        var sec = 60;
-        btn.disabled = true;
-        btn.style.color = 'var(--text-muted)';
-        btn.style.borderColor = 'var(--border)';
-        var orig = btn.textContent;
-        btn.textContent = sec + 's 后重发';
-        var t = setInterval(function(){
-            sec--;
-            if (sec <= 0) {
-                clearInterval(t);
-                btn.disabled = false;
-                btn.style.color = '';
-                btn.style.borderColor = '';
-                btn.textContent = orig;
-            } else {
-                btn.textContent = sec + 's 后重发';
-            }
-        }, 1000);
-        toast('验证码已发送', 'success');
-    }
+    /* ========== 邀请码 ========== */
+    var INVITE_KEY = 'inviteCodesV1';
+    var ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 去掉易混淆字符
 
-    /* ========== 通用二次确认 ========== */
-    function confirmAction(title, content, onOk) {
-        document.getElementById('confirmTitle').textContent = title;
-        document.getElementById('confirmContent').innerHTML = content;
-        var okBtn = document.getElementById('confirmOkBtn');
-        var newBtn = okBtn.cloneNode(true);
-        okBtn.parentNode.replaceChild(newBtn, okBtn);
-        newBtn.addEventListener('click', function(){
-            closeModal('modalConfirm');
-            onOk && onOk();
+    function loadInvites() {
+        var list;
+        try { list = JSON.parse(localStorage.getItem(INVITE_KEY)) || []; }
+        catch (e) { return []; }
+        // 旧记录的时间只有到分钟，统一补成到秒
+        var changed = false;
+        list.forEach(function (item) {
+            ['createdAt', 'usedAt'].forEach(function (k) {
+                if (item[k] && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(item[k])) {
+                    item[k] = item[k] + ':00';
+                    changed = true;
+                }
+            });
         });
-        openModal('modalConfirm');
+        if (changed) saveInvites(list);
+        return list;
+    }
+    function saveInvites(list) {
+        localStorage.setItem(INVITE_KEY, JSON.stringify(list));
+    }
+    function formatTime(d) {
+        var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+        return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+               ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+    }
+    function genCode() {
+        var s = '';
+        for (var i = 0; i < 8; i++) s += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+        return s;
+    }
+    function hasUnused(list) {
+        return list.some(function (x) { return x.status === 'unused'; });
+    }
+    function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
     }
 
-    /* ========== API Key ========== */
-    function resetCreateKey() {
-        document.getElementById('createKeyStep1').style.display = '';
-        document.getElementById('createKeyStep2').style.display = 'none';
-        document.getElementById('createKeyFooter1').style.display = '';
-        document.getElementById('createKeyFooter2').style.display = 'none';
-        document.getElementById('keyNameInput').value = '';
-    }
-    function createKeyStep2() {
-        var name = document.getElementById('keyNameInput').value.trim();
-        if (!name) { toast('请填写 Key 名称', 'error'); return; }
-        document.getElementById('newKeyName').textContent = name;
-        // 生成一个伪 key
-        var rand = 'sk-prd-' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
-        document.getElementById('newKeyValue').textContent = rand;
-        document.getElementById('createKeyStep1').style.display = 'none';
-        document.getElementById('createKeyStep2').style.display = '';
-        document.getElementById('createKeyFooter1').style.display = 'none';
-        document.getElementById('createKeyFooter2').style.display = '';
-    }
-    function finishCreateKey() {
-        var name = document.getElementById('newKeyName').textContent;
-        var keyVal = document.getElementById('newKeyValue').textContent;
-        // 插入新行
-        var masked = keyVal.slice(0,10) + '****' + keyVal.slice(-6);
-        var tr = document.createElement('tr');
-        tr.innerHTML =
-            '<td>'+ name +'</td>' +
-            '<td><span class="key-mono">'+ masked +'</span> <span class="copy-btn" onclick="copyText(\''+ masked +'\')" style="margin-left:4px;">⧉</span></td>' +
-            '<td style="color: var(--text-secondary);">刚刚</td>' +
-            '<td style="color: var(--text-secondary);">从未使用</td>' +
-            '<td><span class="tag tag-success"><span class="dot dot-success"></span> 启用</span></td>' +
-            '<td class="actions">'+
-                '<button class="btn-text" onclick="toggleKeyStatus(this)">禁用</button>'+
-                '<button class="btn-text" style="color: var(--danger);" onclick="deleteKey(this, \''+ name +'\')">删除</button>'+
-            '</td>';
-        document.getElementById('apikeyTbody').insertBefore(tr, document.getElementById('apikeyTbody').firstChild);
-        closeModal('modalCreateKey');
-        toast('API Key 创建成功', 'success');
-    }
-    function toggleKeyStatus(btn) {
-        var tr = btn.closest('tr');
-        var tagCell = tr.children[4];
-        var isEnabled = tagCell.textContent.indexOf('启用') > -1;
-        if (isEnabled) {
-            tagCell.innerHTML = '<span class="tag tag-default"><span class="dot" style="background:#a1a1aa"></span> 已禁用</span>';
-            btn.textContent = '启用';
-            toast('Key 已禁用', 'info');
-        } else {
-            tagCell.innerHTML = '<span class="tag tag-success"><span class="dot dot-success"></span> 启用</span>';
-            btn.textContent = '禁用';
-            toast('Key 已启用', 'success');
+    function renderInvites() {
+        var list = loadInvites();
+        var empty = document.getElementById('inviteEmpty');
+        var wrap = document.getElementById('inviteListWrap');
+        var tbody = document.getElementById('inviteTableBody');
+        var btn = document.getElementById('genInviteBtn');
+        var tip = document.getElementById('inviteTip');
+        var tipText = document.getElementById('inviteTipText');
+
+        var blocked = hasUnused(list);
+        btn.disabled = blocked;
+        btn.title = blocked ? '需等待当前邀请码被使用后，才能生成新邀请码' : '生成新邀请码';
+        tip.className = 'invite-tip' + (blocked ? '' : ' can');
+        tipText.textContent = blocked ? '当前邀请码待使用，暂不可生成' : '可生成新邀请码';
+
+        if (!list.length) {
+            empty.style.display = 'block';
+            wrap.style.display = 'none';
+            return;
         }
-    }
-    function deleteKey(btn, name) {
-        confirmAction('删除 API Key',
-            '删除后无法恢复，请确认 <b>'+ name +'</b> 已不再使用。',
-            function(){
-                btn.closest('tr').remove();
-                toast('Key 已删除', 'success');
-            });
+        empty.style.display = 'none';
+        wrap.style.display = 'block';
+
+        tbody.innerHTML = list.map(function (item) {
+            var used = item.status === 'used';
+            var statusHtml = used
+                ? '<span class="status-tag status-used"><span class="dot"></span>已使用</span>'
+                : '<span class="status-tag status-unused"><span class="dot"></span>未使用</span>';
+            var actionHtml = used
+                ? '<span class="invite-time">—</span>'
+                : '<button class="btn btn-sm" onclick="openUseInvite(\'' + esc(item.code) + '\')">模拟使用</button>';
+            return '<tr>' +
+                '<td><span class="invite-code">' + esc(item.code) + '</span> <span class="copy-btn" style="margin-left:6px;" onclick="copyText(\'' + esc(item.code) + '\')" title="复制邀请码">⧉</span></td>' +
+                '<td><span class="invite-time">' + esc(item.createdAt) + '</span></td>' +
+                '<td>' + statusHtml + '</td>' +
+                '<td><span class="invite-time">' + (used ? esc(item.usedAt) : '—') + '</span></td>' +
+                '<td><span class="invite-time">' + (used ? esc(item.usedBy) : '—') + '</span></td>' +
+                '<td style="text-align:right;">' + actionHtml + '</td>' +
+            '</tr>';
+        }).join('');
     }
 
-    /* ========== 登录设备 ========== */
-    function logoutDevice(btn, name) {
-        confirmAction('下线设备',
-            '将下线设备 <b>'+ name +'</b>，该设备需重新登录。',
-            function(){
-                var tr = btn.closest('tr');
-                tr.style.transition = 'opacity 0.2s';
-                tr.style.opacity = '0';
-                setTimeout(function(){ tr.remove(); }, 200);
-                toast('设备已下线', 'success');
-            });
+    function generateInvite() {
+        var list = loadInvites();
+        if (hasUnused(list)) {
+            toast('需等待当前邀请码被使用后，才能生成新邀请码', 'error');
+            return;
+        }
+        // 避免重复
+        var code;
+        do { code = genCode(); } while (list.some(function (x) { return x.code === code; }));
+        list.unshift({ code: code, createdAt: formatTime(new Date()), status: 'unused', usedAt: '', usedBy: '' });
+        saveInvites(list);
+        renderInvites();
+        toast('邀请码已生成：' + code, 'success');
     }
-    function logoutOthers() {
-        confirmAction('一键下线其他设备',
-            '将下线除当前设备外的所有登录设备，确认操作？',
-            function(){
-                var rows = document.querySelectorAll('#devicesTbody tr:not(.row-current)');
-                rows.forEach(function(r){
-                    r.style.transition = 'opacity 0.2s'; r.style.opacity = '0';
-                    setTimeout(function(){ r.remove(); }, 200);
-                });
-                toast('其他设备已全部下线', 'success');
-            });
+
+    function openUseInvite(code) {
+        document.getElementById('useInviteCode').value = code;
+        document.getElementById('useInvitePhone').value = '';
+        openModal('modalUseInvite');
     }
+
+    function confirmUseInvite() {
+        var code = document.getElementById('useInviteCode').value.trim();
+        var phone = document.getElementById('useInvitePhone').value.trim();
+        if (!/^1\d{10}$/.test(phone)) { toast('请输入正确的 11 位手机号', 'error'); return; }
+        var list = loadInvites();
+        var item = list.find(function (x) { return x.code === code; });
+        if (!item) { toast('邀请码不存在', 'error'); return; }
+        if (item.status === 'used') { toast('当前邀请码已经被使用', 'error'); return; }
+        item.status = 'used';
+        item.usedAt = formatTime(new Date());
+        item.usedBy = phone;
+        saveInvites(list);
+        closeModal('modalUseInvite');
+        renderInvites();
+        toast('邀请码已被使用，现在可以生成新邀请码了', 'success');
+    }
+
+    renderInvites();
 </script>
 </body>
 </html>
