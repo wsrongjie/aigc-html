@@ -696,8 +696,8 @@
 .arc-lv.is-T2{background:#fdf7e6;color:#a8861a}
 .arc-lv.is-T3{background:#eef2f9;color:#5d6d84}
 .arc-empty{padding:26px 12px;text-align:center;font-size:11.5px;color:#a6b1c2}
-.arc-chathead{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid #eef2f8;background:#fbfcfe}
-.arc-chathead-main{min-width:0}
+.arc-chathead{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px;padding:10px 14px;border-bottom:1px solid #eef2f8;background:#fbfcfe}
+.arc-chathead-main{min-width:0;flex:1 1 auto}
 .arc-chathead h3{margin:0;font-size:13.5px;font-weight:600;color:#1f2d44}
 .arc-chathead-meta{margin-top:3px;font-size:10.5px;color:#8291a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .arc-chathead-stats{margin-left:auto;text-align:right;font-size:11px;color:#5d6d84;line-height:1.6}
@@ -807,12 +807,19 @@ body.arc-lock{overflow:hidden}
 .arc-msg.is-out .arc-bubble mark.arc-mark{background:#fff0a8;color:#5b4300}
 
 /* 会话档案：会话窗口内关键词检索 */
-.arc-chathead-right{display:flex;align-items:center;gap:10px;margin-left:auto;flex:0 0 auto}
-.arc-kw-chat{width:180px;height:28px;padding:0 9px;border:1px solid #dce4f0;border-radius:6px;font-size:11.5px;color:#33445e;outline:none;background:#fff}
+.arc-chathead-right{display:flex;align-items:center;gap:8px;row-gap:6px;margin-left:auto;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+.arc-kw-chat{width:160px;height:28px;padding:0 9px;border:1px solid #dce4f0;border-radius:6px;font-size:11.5px;color:#33445e;outline:none;background:#fff}
 .arc-kw-chat:focus{border-color:#4263eb;box-shadow:0 0 0 2px #4263eb14}
 .arc-kw-chat:disabled{background:#f5f7fa;color:#b3bdcb;cursor:not-allowed}
 .arc-chat-hit{font-size:10.5px;color:#d6455c;font-weight:600}
 .arc-chat-hit:empty{display:none}
+.arc-chathead-range{flex:0 1 auto;display:flex;align-items:center;gap:7px;min-width:0}
+.arc-tlab{font-size:10.5px;color:#96a2b4;white-space:nowrap}
+.arc-trange{display:inline-flex;align-items:center;gap:3px}
+.arc-tin{width:150px;height:26px;padding:0 2px 0 6px;border:1px solid #dce4f0;border-radius:6px;font-size:10.5px;color:#33445e;font-family:inherit;outline:none;background:#fff;cursor:pointer}
+.arc-tin:focus{border-color:#4263eb;box-shadow:0 0 0 2px #4263eb14}
+.arc-tin:disabled{background:#f5f7fa;color:#b3bdcb;cursor:not-allowed}
+.arc-tsep{color:#a6b1c2;font-size:11px}
 .arc-chatbody{flex:1;min-height:0;display:flex;flex-direction:column}
 
 /* 预警与复核：人工复核结论区重排（两按钮并排、主次分明） */
@@ -5129,6 +5136,7 @@ fdeWOHeading = function(){
 FDE.arc = {
   sales:null, acc:null, cid:null,
   kwSales:'', kwAcc:'', kwClient:'', kwMsg:'', kwChat:'',
+  tFrom:0, tTo:0,
   evType:'全部', level:[], time:'全部时间', timeFrom:'', timeTo:'', msgType:'全部', risk:'全部', showAll:false
 };
 
@@ -5462,9 +5470,9 @@ function fdeArcHi(txt, kwArg){
 
 /* ---------- 选中态 ---------- */
 function fdeArcPick(key, val){
-  if(key === 'sales'){ FDE.arc.sales = val; FDE.arc.acc = null; FDE.arc.cid = null; FDE.arc.kwChat = ''; }
-  if(key === 'acc'){ FDE.arc.acc = val; FDE.arc.cid = null; FDE.arc.kwChat = ''; }
-  if(key === 'cid'){ FDE.arc.cid = val; FDE.arc.kwChat = ''; }
+  if(key === 'sales'){ FDE.arc.sales = val; FDE.arc.acc = null; FDE.arc.cid = null; FDE.arc.kwChat = ''; FDE.arc.tFrom = 0; FDE.arc.tTo = 0; }
+  if(key === 'acc'){ FDE.arc.acc = val; FDE.arc.cid = null; FDE.arc.kwChat = ''; FDE.arc.tFrom = 0; FDE.arc.tTo = 0; }
+  if(key === 'cid'){ FDE.arc.cid = val; FDE.arc.kwChat = ''; FDE.arc.tFrom = 0; FDE.arc.tTo = 0; }
   render();
 }
 function fdeArcSet(key, val){
@@ -5485,7 +5493,7 @@ function fdeArcDate(key, val){ FDE.arc[key] = val; render(); }
 function fdeArcShowAll(v){ FDE.arc.showAll = (v !== false); render(); }
 function fdeArcReset(){
   FDE.arc.sales = null; FDE.arc.acc = null; FDE.arc.cid = null;
-  FDE.arc.kwSales = ''; FDE.arc.kwAcc = ''; FDE.arc.kwClient = ''; FDE.arc.kwMsg = ''; FDE.arc.kwChat = '';
+  FDE.arc.kwSales = ''; FDE.arc.kwAcc = ''; FDE.arc.kwClient = ''; FDE.arc.kwMsg = ''; FDE.arc.kwChat = ''; FDE.arc.tFrom = 0; FDE.arc.tTo = 0;
   FDE.arc.evType = '全部'; FDE.arc.level = []; FDE.arc.time = '全部时间'; FDE.arc.timeFrom = ''; FDE.arc.timeTo = '';
   FDE.arc.msgType = '全部'; FDE.arc.risk = '全部'; FDE.arc.showAll = false;
   render();
@@ -5736,6 +5744,8 @@ function fdeArcChatSearch(v){
   if(!body) return render();
   body.innerHTML = fdeArcChatBody(c);
   if(hit) hit.textContent = fdeArcChatHitText(c);
+  var cnt = document.getElementById('fdeArcChatCnt');
+  if(cnt) cnt.textContent = fdeArcChatCntText(c);
   var el = document.getElementById('fdeArcKwChat');
   if(el){
     if(el.value !== v) el.value = v;
@@ -5799,7 +5809,7 @@ function fdeArcVioClose(){
 }
 function fdeArcVioLocate(id){
   fdeArcVioClose();
-  FDE.arc.kwChat = '';
+  FDE.arc.kwChat = ''; FDE.arc.tFrom = 0; FDE.arc.tTo = 0;
   if(FDE.arc.msgActive && !FDE.arc.showAll) FDE.arc.showAll = true;
   render();
   setTimeout(function(){
@@ -6319,7 +6329,7 @@ fdeArcData = function(){
 function fdeArcSetTab(t){
   if(FDE.arc.tab === t) return;
   FDE.arc.tab = (t === 'group' ? 'group' : 'client');
-  FDE.arc.cid = null; FDE.arc.gid = null; FDE.arc.kwChat = '';
+  FDE.arc.cid = null; FDE.arc.gid = null; FDE.arc.kwChat = ''; FDE.arc.tFrom = 0; FDE.arc.tTo = 0;
   FDE.arc.level = []; FDE.arc.evType = '全部'; FDE.arc.gtype = '全部';
   if(FDE.arc.tab === 'group' && ['全部','hit','clean'].indexOf(FDE.arc.risk) < 0) FDE.arc.risk = '全部';
   /* 客户态已无风险标记筛选，从群组态切回时必须清掉，否则会变成看不见的暗筛 */
@@ -6333,15 +6343,15 @@ function fdeArcRoleCls(role){
 /* ---------- 选中态 ---------- */
 fdeArcPick = function(key, val){
   fdeArcVioClose();
-  if(key === 'sales'){ FDE.arc.sales = val; FDE.arc.acc = null; FDE.arc.cid = null; FDE.arc.gid = null; FDE.arc.kwChat = ''; }
-  if(key === 'acc'){ FDE.arc.acc = val; FDE.arc.cid = null; FDE.arc.gid = null; FDE.arc.kwChat = ''; }
-  if(key === 'cid'){ FDE.arc.cid = val; FDE.arc.gid = null; FDE.arc.kwChat = ''; }
-  if(key === 'gid'){ FDE.arc.gid = val; FDE.arc.cid = null; FDE.arc.kwChat = ''; }
+  if(key === 'sales'){ FDE.arc.sales = val; FDE.arc.acc = null; FDE.arc.cid = null; FDE.arc.gid = null; FDE.arc.kwChat = ''; FDE.arc.tFrom = 0; FDE.arc.tTo = 0; }
+  if(key === 'acc'){ FDE.arc.acc = val; FDE.arc.cid = null; FDE.arc.gid = null; FDE.arc.kwChat = ''; FDE.arc.tFrom = 0; FDE.arc.tTo = 0; }
+  if(key === 'cid'){ FDE.arc.cid = val; FDE.arc.gid = null; FDE.arc.kwChat = ''; FDE.arc.tFrom = 0; FDE.arc.tTo = 0; }
+  if(key === 'gid'){ FDE.arc.gid = val; FDE.arc.cid = null; FDE.arc.kwChat = ''; FDE.arc.tFrom = 0; FDE.arc.tTo = 0; }
   render();
 };
 fdeArcReset = function(){
   FDE.arc.sales = null; FDE.arc.acc = null; FDE.arc.cid = null; FDE.arc.gid = null;
-  FDE.arc.kwSales = ''; FDE.arc.kwAcc = ''; FDE.arc.kwClient = ''; FDE.arc.kwGroup = ''; FDE.arc.kwMsg = ''; FDE.arc.kwChat = '';
+  FDE.arc.kwSales = ''; FDE.arc.kwAcc = ''; FDE.arc.kwClient = ''; FDE.arc.kwGroup = ''; FDE.arc.kwMsg = ''; FDE.arc.kwChat = ''; FDE.arc.tFrom = 0; FDE.arc.tTo = 0;
   FDE.arc.evType = '全部'; FDE.arc.gtype = '全部'; FDE.arc.level = []; FDE.arc.time = '全部时间';
   FDE.arc.timeFrom = ''; FDE.arc.timeTo = '';
   FDE.arc.msgType = '全部'; FDE.arc.risk = '全部'; FDE.arc.showAll = false;
@@ -6481,48 +6491,163 @@ function fdeArcGroupNote(c){
   return bits.filter(Boolean).join(' · ') || '内部群';
 }
 
+/* 会话内时间范围：只列该会话真实出现的日期，避免选到没有消息的空档 */
+function fdeArcChatDays(item){
+  var seen = {}, out = [];
+  ((item && item.msgs) || []).forEach(function(m){
+    if(m.day && !seen[m.day]){ seen[m.day] = 1; out.push(m.day); }
+  });
+  return out.sort(function(a, b){ return a - b; });
+}
+/* 分钟刻度：day*1440 + h*60 + m，跨日比较用同一把尺子 */
+function fdeArcMin(day, time){
+  var p = String(time || '0:0').split(':');
+  return (parseInt(day, 10) || 0) * 1440 + (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0);
+}
+function fdeArcMinLabel(t){
+  if(!t) return '—';
+  var d = Math.floor(t / 1440), r = t % 1440;
+  return '11-' + fdeArcPad(d) + ' ' + fdeArcPad(Math.floor(r / 60)) + ':' + fdeArcPad(r % 60);
+}
+function fdeArcMinVal(t){
+  var d = Math.floor((t || 0) / 1440), r = (t || 0) % 1440;
+  return '2026-11-' + fdeArcPad(d) + 'T' + fdeArcPad(Math.floor(r / 60)) + ':' + fdeArcPad(r % 60);
+}
+function fdeArcValMin(v){
+  var m = /^(\d{4})-(\d{1,2})-(\d{1,2})[T ](\d{1,2}):(\d{2})/.exec(String(v || ''));
+  if(!m) return -1;
+  return (parseInt(m[3], 10) || 0) * 1440 + (parseInt(m[4], 10) || 0) * 60 + (parseInt(m[5], 10) || 0);
+}
+/* 时间范围：按该会话真实的首末消息分钟刻度兜底，避免筛出空列表 */
+function fdeArcChatRange(item){
+  var msgs = (item && item.msgs) || [];
+  var first = 0, last = 0;
+  msgs.forEach(function(m){
+    var t = fdeArcMin(m.day, m.time);
+    if(!first || t < first) first = t;
+    if(t > last) last = t;
+  });
+  var from = FDE.arc.tFrom || first, to = FDE.arc.tTo || last;
+  if(from > to){ var x = from; from = to; to = x; }
+  return { first:first, last:last, from:from, to:to, on: msgs.length > 0 && (from > first || to < last) };
+}
+
+/* 会话内筛选计数：顶部筛选 / 关键词 / 时间范围任一生效即显示「命中 x / 共 y」 */
+function fdeArcChatCntText(c){
+  var item = c.tab === 'group' ? c.group : c.client;
+  if(!item) return '共 0 条';
+  var r = fdeArcChatMsgs(c);
+  var on = (r.range && r.range.on) || String(FDE.arc.kwChat || '').trim() || (c.msgActive && !FDE.arc.showAll);
+  return on ? '命中 ' + r.msgs.length + ' / 共 ' + r.all.length + ' 条' : '共 ' + r.all.length + ' 条';
+}
+
+/* 会话内筛选只能改消息体与计数，不能整页重绘（会让输入框失焦） */
+function fdeArcChatRepaint(){
+  var c = fdeArcCompute();
+  var ch = document.getElementById('fdeArcChatHead');
+  var cb = document.getElementById('fdeArcChatBody');
+  if(ch) ch.innerHTML = fdeArcChatHead(c);
+  if(cb) cb.innerHTML = fdeArcChatBody(c);
+}
+/* 把夹紧后的真实区间写回两个时间框（跳过正在编辑的那个） */
+function fdeArcSyncRange(){
+  var c = fdeArcCompute();
+  var item = c.tab === 'group' ? c.group : c.client;
+  if(!item) return c;
+  var rg = fdeArcChatRange(item);
+  var a = document.getElementById('fdeArcTFrom'), b = document.getElementById('fdeArcTTo');
+  if(a && document.activeElement !== a) a.value = fdeArcMinVal(rg.from);
+  if(b && document.activeElement !== b) b.value = fdeArcMinVal(rg.to);
+  return c;
+}
+/* 只重绘消息体与「命中 x / 共 y」，不重建头部，避免打断正在编辑的时间框 */
+function fdeArcRepaintChat(){
+  var c = fdeArcCompute();
+  var cb = document.getElementById('fdeArcChatBody');
+  if(cb) cb.innerHTML = fdeArcChatBody(c);
+  var cnt = document.getElementById('fdeArcChatCnt');
+  if(cnt) cnt.textContent = fdeArcChatCntText(c);
+}
+function fdeArcChatTime(el){
+  var k = el.getAttribute('data-k');
+  var v = fdeArcValMin(el.value);
+  if(v < 0) return;
+  var c0 = fdeArcCompute();
+  var item0 = c0.tab === 'group' ? c0.group : c0.client;
+  var rg = fdeArcChatRange(item0);
+  if(!item0 || !rg.last) return;
+  if(v < rg.first) v = rg.first;
+  if(v > rg.last) v = rg.last;
+  if(k === 'from'){
+    FDE.arc.tFrom = v;
+    if(v > (FDE.arc.tTo || rg.last)) FDE.arc.tTo = v;
+  } else {
+    FDE.arc.tTo = v;
+    if(v < (FDE.arc.tFrom || rg.first)) FDE.arc.tFrom = v;
+  }
+  fdeArcSyncRange();
+  fdeArcRepaintChat();
+}
+function fdeArcChatTimeAll(){
+  FDE.arc.tFrom = 0; FDE.arc.tTo = 0;
+  fdeArcSyncRange();
+  fdeArcRepaintChat();
+}
+
 /* ④ 会话：抬头 / 消息 / 检索（客户态与群组态共用一套渲染） */
 fdeArcChatHead = function(c){
   var item = c.tab === 'group' ? c.group : c.client;
-  var search = '<input class="arc-kw-chat" id="fdeArcKwChat" placeholder="在本会话中检索关键词" value="' + fdeTxt(FDE.arc.kwChat) + '" oninput="fdeArcChatSearch(this.value)"' + (item ? '' : ' disabled') + '>'
-    + '<span class="arc-chat-hit" id="fdeArcChatHit">' + fdeTxt(fdeArcChatHitText(c)) + '</span>';
+  var search = '<input class="arc-kw-chat" id="fdeArcKwChat" placeholder="在本会话中检索关键词" value="' + fdeTxt(FDE.arc.kwChat) + '" oninput="fdeArcChatSearch(this.value)"' + (item ? '' : ' disabled') + '>';
+
+  /* 时间范围：两个原生 datetime-local，精确到分钟 */
+  var rg = fdeArcChatRange(item);
+  var loV = item ? fdeArcMinVal(rg.first) : '';
+  var hiV = item ? fdeArcMinVal(rg.last) : '';
+  var tRange = '<span class="arc-tlab">时间范围</span><span class="arc-trange">'
+    + '<input class="arc-tin" id="fdeArcTFrom" data-k="from" type="datetime-local" step="60" aria-label="开始时间"'
+    + (item ? ' min="' + loV + '" max="' + hiV + '" value="' + fdeArcMinVal(rg.from) + '"' : '')
+    + ' onchange="fdeArcChatTime(this)"' + (item ? '' : ' disabled') + '>'
+    + '<span class="arc-tsep">~</span>'
+    + '<input class="arc-tin" id="fdeArcTTo" data-k="to" type="datetime-local" step="60" aria-label="结束时间"'
+    + (item ? ' min="' + loV + '" max="' + hiV + '" value="' + fdeArcMinVal(rg.to) + '"' : '')
+    + ' onchange="fdeArcChatTime(this)"' + (item ? '' : ' disabled') + '>'
+    + '</span>';
+  var right = item
+    ? search + '<div class="arc-chathead-stats" id="fdeArcChatCnt">' + fdeTxt(fdeArcChatCntText(c)) + '</div>'
+    : search;
+  /* 时间范围整块作为一个 flex 项：宽屏与搜索框并排，窄屏（会话列 420px）自动落到下一行 */
+  var rangeRow = item ? '<div class="arc-chathead-range">' + tRange + '</div>' : '';
 
   if(c.tab === 'group'){
     var g = c.group;
     if(!g) return '<div class="arc-chathead-main"><h3>未选择群组</h3><div class="arc-chathead-meta">群组为销售内部沟通，从左侧选择群后查看</div></div>'
-      + '<div class="arc-chathead-right">' + search + '</div>';
-    var gn = (g.msgs || []).length;
-    var gf = gn ? g.msgs[0].day : 0, gl = gn ? g.msgs[gn - 1].day : 0;
+      + '<div class="arc-chathead-right">' + right + '</div>' + rangeRow;
     return '<div class="arc-chathead-main"><h3>' + fdeTxt(g.name) + '</h3>'
       + '<div class="arc-chathead-meta">' + fdeTxt(g.gid) + ' · ' + fdeTxt(g.type) + ' · 成员 ' + g.members.length + ' 人 · 群主 ' + fdeTxt(g.owner) + ' · ' + fdeTxt(g.accName) + '</div></div>'
-      + '<div class="arc-chathead-right">' + search
-      + '<div class="arc-chathead-stats">' + (c.msgActive ? '命中 ' + (g._match || []).length + ' / 共 ' + gn + ' 条' : '共 ' + gn + ' 条')
-      + '<br><span>11-' + fdeArcPad(gf) + ' ~ 11-' + fdeArcPad(gl) + '</span></div></div>';
+      + '<div class="arc-chathead-right">' + right + '</div>' + rangeRow;
   }
 
   var client = c.client, sale = c.sale || { name:'—' }, acc = c.acc;
   if(!client) return '<div class="arc-chathead-main"><h3>未选择客户</h3><div class="arc-chathead-meta">从左侧选择客户后查看会话</div></div>'
-    + '<div class="arc-chathead-right">' + search + '</div>';
-  var allN = (client.msgs || []).length;
-  var f = allN ? client.msgs[0].day : 0, l = allN ? client.msgs[allN - 1].day : 0;
+    + '<div class="arc-chathead-right">' + right + '</div>' + rangeRow;
   var vn = (client.vios || []).length;
   return '<div class="arc-chathead-main"><h3>' + fdeTxt(client.name) + ' 与 ' + fdeTxt(sale.name)
     + (vn ? '<button class="arc-vio-btn" onclick="fdeArcVioOpen()" title="查看该客户的销售违规记录">⚠ 销售违规 ' + vn + ' 起</button>' : '') + '</h3>'
     + '<div class="arc-chathead-meta">' + fdeTxt(acc.name) + ' · ' + fdeTxt(acc.wxid) + ' · 客户编号 ' + fdeTxt(client.cid) + '</div></div>'
-    + '<div class="arc-chathead-right">' + search
-    + '<div class="arc-chathead-stats">' + (c.msgActive ? '命中 ' + (client._match || []).length + ' / 共 ' + allN + ' 条' : '共 ' + allN + ' 条')
-    + '<br><span>11-' + fdeArcPad(f) + ' ~ 11-' + fdeArcPad(l) + '</span></div></div>';
+    + '<div class="arc-chathead-right">' + right + '</div>' + rangeRow;
 };
 
 fdeArcChatMsgs = function(c){
   var item = c.tab === 'group' ? c.group : c.client;
-  if(!item) return { msgs:[], all:[], kw:'' };
+  if(!item) return { msgs:[], all:[], kw:'', range:{ on:false } };
   var all = item.msgs || [];
   var chatKw = String(FDE.arc.kwChat || '').trim();
+  var rg = fdeArcChatRange(item);
   var base = FDE.arc.showAll || !c.msgActive ? all : (item._match || []);
-  if(!chatKw) return { msgs:base, all:all, kw:'' };
+  if(rg.on) base = base.filter(function(m){ var t = fdeArcMin(m.day, m.time); return t >= rg.from && t <= rg.to; });
+  if(!chatKw) return { msgs:base, all:all, kw:'', range:rg };
   var low = chatKw.toLowerCase();
-  return { msgs:base.filter(function(m){ return String(m.text).toLowerCase().indexOf(low) >= 0; }), all:all, kw:chatKw };
+  return { msgs:base.filter(function(m){ return String(m.text).toLowerCase().indexOf(low) >= 0; }), all:all, kw:chatKw, range:rg };
 };
 
 fdeArcChatBody = function(c){
@@ -6530,10 +6655,15 @@ fdeArcChatBody = function(c){
   var item = isGrp ? c.group : c.client;
   var sale = c.sale || { name:'—' };
   var r = fdeArcChatMsgs(c), msgs = r.msgs, all = r.all, chatKw = r.kw;
+  var rg = r.range || { on:false };
   var tip = '';
   if(chatKw){
-    tip = '会话内检索「' + fdeTxt(chatKw) + '」命中 ' + msgs.length + ' 条 / 共 ' + all.length + ' 条　'
+    tip = '会话内检索「' + fdeTxt(chatKw) + '」命中 ' + msgs.length + ' 条 / 共 ' + all.length + ' 条'
+      + (rg.on ? '　· 时间 ' + fdeArcMinLabel(rg.from) + ' ~ ' + fdeArcMinLabel(rg.to) : '') + '　'
       + fdeClick('清空检索', "fdeArcChatSearch('')", 'arc-link');
+  } else if(rg.on){
+    tip = '已按时间筛选 ' + fdeArcMinLabel(rg.from) + ' ~ ' + fdeArcMinLabel(rg.to) + ' · 命中 ' + msgs.length + ' 条 / 共 ' + all.length + ' 条　'
+      + fdeClick('显示全部时间', "fdeArcChatTimeAll()", 'arc-link');
   } else if(c.msgActive && !FDE.arc.showAll){
     tip = msgs.length >= all.length
       ? '关键词命中销售 / 企微账号 / ' + (isGrp ? '群名 / 群成员' : '客户姓名') + ' · 展示该' + (isGrp ? '群' : '客户') + '全部 ' + all.length + ' 条'
@@ -9466,7 +9596,7 @@ function fdeVioClientChat(cid){
   }catch(e){}
   if(hit){
     FDE.arc.sales = hit.sales; FDE.arc.acc = hit.acc; FDE.arc.cid = hit.cid;
-    FDE.arc.kwSales = ''; FDE.arc.kwAcc = ''; FDE.arc.kwClient = ''; FDE.arc.kwMsg = ''; FDE.arc.kwChat = '';
+    FDE.arc.kwSales = ''; FDE.arc.kwAcc = ''; FDE.arc.kwClient = ''; FDE.arc.kwMsg = ''; FDE.arc.kwChat = ''; FDE.arc.tFrom = 0; FDE.arc.tTo = 0;
     FDE.arc.evType = '全部'; FDE.arc.level = []; FDE.arc.time = '全部时间'; FDE.arc.msgType = '全部'; FDE.arc.risk = '全部'; FDE.arc.showAll = false; FDE.arc.tab = 'client';
   }
   closeModal(); navigate('archive');
