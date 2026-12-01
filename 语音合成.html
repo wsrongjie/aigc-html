@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>语音合成 - 音频工具</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+        --primary: #2559D6;
+        --primary-hover: #1948B8;
+        --primary-light: #EDF3FF;
+        --primary-border: #BCD1F9;
+        --bg: #F1F4F8;
+        --card: #FFFFFF;
+        --surface: #F7F9FC;
+        --border: #E0E7F0;
+        --border-strong: #C6D0DE;
+        --text: #172439;
+        --text-secondary: #4B5C73;
+        --text-muted: #596A81;
+        --shadow: 0 3px 12px rgba(23,36,57,.04);
+        --radius: 14px;
+    }
+    body {
+        font-family: 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        font-size: 14px;
+    }
+    button, input, select, textarea { font-family: inherit; }
+    button:focus-visible, a:focus-visible, .side-select:focus-visible, input[type="range"]:focus-visible {
+        outline: 2px solid var(--primary); outline-offset: 2px;
+    }
+
+    /* ===== 顶部 ===== */
+    .topbar {
+        background: #fff;
+        border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner, .page-shell { width: min(100%, 1392px); margin: 0 auto; padding-inline: clamp(16px, 4vw, 42px); }
+    .topbar-inner { min-height: 66px; display: flex; align-items: center; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
+    .brand-logo {
+        width: 34px; height: 34px; border-radius: 9px;
+        background: #203752; color: #D6E6FF;
+        display: flex; align-items: center; justify-content: center; gap: 3px;
+    }
+    .brand-logo i { width: 2px; height: 10px; border-radius: 2px; background: currentColor; }
+    .brand-logo i:nth-child(2), .brand-logo i:nth-child(4) { height: 15px; }
+    .brand-logo i:nth-child(3) { height: 21px; }
+    .brand-title { font-size: 15px; font-weight: 600; letter-spacing: .02em; }
+    .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+    .credit-pill {
+        display: flex; align-items: center; gap: 5px;
+        font-size: 12px; color: var(--text-secondary);
+        background: var(--surface); border: 1px solid var(--border); padding: 6px 10px; border-radius: 7px;
+    }
+    .credit-pill strong { color: var(--text); font-weight: 600; }
+    .avatar {
+        width: 30px; height: 30px; border-radius: 50%;
+        background: var(--primary-light); color: var(--primary); font-size: 12px; font-weight: 600;
+        display: flex; align-items: center; justify-content: center;
+    }
+
+    /* ===== 工作区 ===== */
+    .page-shell { padding-block: 28px 44px; }
+    .page-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+    .page-heading h1 { font-size: clamp(26px, 3.2vw, 36px); letter-spacing: -.045em; font-weight: 700; line-height: 1.2; }
+    .demo-label { border: 1px solid var(--border-strong); color: var(--text-muted); font-size: 11px; padding: 3px 8px; border-radius: 6px; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 342px); gap: 20px; align-items: start; }
+
+    /* ===== 左侧编辑 ===== */
+    .editor-panel { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+    .editor-card {
+        min-height: clamp(438px, 61vh, 650px); background: var(--card);
+        border: 1px solid var(--border); border-radius: var(--radius);
+        display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow);
+    }
+    .editor-heading { font-size: 16px; font-weight: 650; padding: 16px 22px 13px; }
+    .editor-scroll { flex: 1; display: flex; padding: 24px clamp(18px, 3.5vw, 42px); }
+    .editor {
+        min-width: 0; width: 100%; min-height: 220px; outline: none;
+        font-size: 16px; line-height: 2.1; color: var(--text);
+        word-break: break-word;
+    }
+    .editor-card:focus-within { border-color: var(--primary-border); }
+    .editor:empty::before {
+        content: attr(data-placeholder);
+        color: var(--text-muted); pointer-events: none;
+    }
+
+    /* 内联指令标记：与正文同基线，不改变正文颜色 */
+    .st-tag {
+        display: inline-block; vertical-align: baseline;
+        font-size: 13px; line-height: 1.5;
+        padding: 1px 3px; border-radius: 3px;
+        margin: 0 1px; cursor: default;
+        white-space: nowrap;
+    }
+    .st-tag::selection { background: #DBEAFE; }
+    .st-emotion-tag { background: #E5F5EF; color: #1A6754; padding: 1px 4px; border-radius: 4px; }
+    .st-pause-tag {
+        padding: 1px 4px; margin: 0 1px; background: #EDF3FF;
+        color: #2958A6; font-size: 12.5px; letter-spacing: -.2px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    /* 语气词：[轻笑] */
+    .st-filler-tag { background: #FFF0DE; color: #8A5314; }
+    /* 编辑工具条 */
+    .editor-toolbar {
+        display: flex; align-items: center; gap: 8px;
+        padding: 0 22px 12px; border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
+    }
+    .tool-chip {
+        height: 32px; padding: 0 11px; border-radius: 7px;
+        border: 1px solid var(--border); background: #fff;
+        font-size: 12px; color: var(--text-secondary);
+        cursor: pointer; transition: all .15s;
+        display: inline-flex; align-items: center; gap: 4px;
+    }
+    .tool-chip:hover { border-color: var(--primary-border); color: var(--primary); background: var(--primary-light); }
+    .tool-chip.primary {
+        background: var(--primary-light); color: var(--primary);
+        border-color: var(--primary-border); font-weight: 500;
+    }
+    .tool-chip.primary:hover { background: #DFEBFF; }
+    .tool-chip .chip-key { color: var(--text-muted); font-size: 11px; }
+    .char-count { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+    .editor-footer {
+        display: flex; align-items: center; gap: 10px;
+        padding: 14px 22px; border-top: 1px solid var(--border); background: var(--surface);
+    }
+    .footer-spacer { flex: 1; }
+    .cost { font-size: 12px; color: var(--text-muted); }
+    .cost strong { color: var(--primary); font-weight: 600; }
+
+    .btn-primary {
+        height: 36px; padding: 0 22px; border-radius: 8px;
+        background: var(--primary); color: #fff; border: none;
+        font-size: 13px; font-weight: 500; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        transition: background .15s;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-ghost {
+        height: 32px; padding: 0 14px; border-radius: 7px;
+        border: 1px solid var(--border); background: #fff;
+        font-size: 12px; color: var(--text-secondary); cursor: pointer;
+        display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn-ghost:hover { border-color: var(--border-strong); color: var(--text); }
+
+    /* ===== 结果卡片 ===== */
+    .result-card {
+        background: var(--card); border: 1px solid var(--border);
+        border-radius: var(--radius); padding: 15px 18px; box-shadow: var(--shadow);
+        display: flex; align-items: center; gap: 14px;
+        animation: slideUp .2s ease;
+    }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .play-btn {
+        width: 34px; height: 34px; border-radius: 50%;
+        background: var(--primary); color: #fff; border: none;
+        cursor: pointer; font-size: 12px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        transition: background .15s;
+    }
+    .play-btn:hover { background: var(--primary-hover); }
+    .result-main { flex: 1; min-width: 0; }
+    .result-title {
+        font-size: 12px; color: var(--text-secondary); margin-bottom: 7px;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .wave { display: flex; align-items: center; gap: 2px; height: 22px; }
+    .wave span {
+        flex: 1; background: #E4E4E7; border-radius: 1px;
+        transition: background .12s;
+    }
+    .wave span.on { background: var(--primary); }
+    .result-time {
+        font-size: 12px; color: var(--text-muted);
+        font-variant-numeric: tabular-nums; flex-shrink: 0;
+    }
+
+    /* ===== 右侧调试台 ===== */
+    .side-panel {
+        min-width: 0; background: var(--card);
+        border: 1px solid var(--border); border-radius: var(--radius);
+        overflow: hidden; box-shadow: var(--shadow);
+    }
+    .side-tabs {
+        display: flex; gap: 4px; padding: 5px; margin: 14px 16px 0;
+        border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+    }
+    .side-tab {
+        flex: 1; padding: 7px 4px; border: 1px solid transparent; border-radius: 6px;
+        background: none; font-size: 13px; color: var(--text-secondary); cursor: pointer;
+    }
+    .side-tab.active { color: var(--primary); font-weight: 650; background: var(--card); border-color: var(--border); box-shadow: var(--shadow); }
+    .side-body { padding: 16px; }
+
+    .side-head {
+        display: flex; align-items: center; justify-content: space-between;
+        margin-bottom: 10px;
+    }
+    .side-title { font-size: 13px; font-weight: 650; }
+    .link-btn {
+        border: none; background: none; font-size: 11px;
+        color: var(--text-secondary); cursor: pointer; padding: 0;
+    }
+    .link-btn:hover { color: var(--primary); }
+
+    .voice-card {
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px; border: 1px solid var(--border); background: var(--surface);
+        border-radius: 9px; margin-bottom: 14px;
+        transition: border-color .15s;
+    }
+    .voice-card:hover { border-color: var(--primary-border); }
+    .voice-avatar {
+        width: 38px; height: 38px; border-radius: 8px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        color: #fff; font-size: 15px; font-weight: 600;
+    }
+    .voice-meta { flex: 1; min-width: 0; }
+    .voice-name { font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
+    .voice-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .voice-tag {
+        font-size: 10px; padding: 1px 6px; border-radius: 3px;
+        background: #F4F4F5; color: var(--text-secondary);
+    }
+    .voice-lang { font-size: 10px; padding: 1px 6px; border-radius: 3px; background: var(--primary-light); color: var(--primary); }
+    .btn-xs {
+        height: 26px; padding: 0 9px; border-radius: 6px;
+        border: 1px solid var(--border); background: #fff;
+        font-size: 11px; color: var(--text-secondary); cursor: pointer;
+        flex-shrink: 0;
+    }
+    .btn-xs:hover { border-color: var(--primary); color: var(--primary); }
+
+    .parameter-setting { padding: 13px 12px 11px; margin-bottom: 14px; border-radius: 9px; background: var(--surface); border: 1px solid var(--border); }
+    .slider-row + .slider-row { margin-top: 11px; }
+    .slider-head {
+        display: flex; justify-content: space-between;
+        font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;
+    }
+    .slider-val {
+        color: var(--text); font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        min-width: 26px; text-align: right;
+    }
+    input[type="range"] {
+        -webkit-appearance: none; appearance: none;
+        display: block; width: 100%; height: 5px; border-radius: 3px; margin: 5px 0;
+        background: #DCE5F2; cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none; appearance: none;
+        width: 14px; height: 14px; border-radius: 50%;
+        background: var(--primary); border: 2px solid #fff;
+        box-shadow: 0 1px 3px rgba(0,0,0,.25); cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+        width: 14px; height: 14px; border-radius: 50%;
+        background: var(--primary); border: 2px solid #fff; cursor: pointer;
+    }
+
+    .side-select {
+        display: block; width: 100%; height: 37px; padding: 0 10px;
+        border: 1px solid var(--border-strong); border-radius: 8px;
+        background: #fff; font-size: 13px; color: var(--text); cursor: pointer;
+    }
+
+    .model-setting { margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    .model-setting .side-title, .format-setting .side-title { display: block; margin-bottom: 7px; }
+    .model-setting .side-select { margin-bottom: 6px; }
+    .model-note-desc { font-size: 11px; color: var(--text-muted); line-height: 1.6; }
+
+    /* 历史 */
+    .history-item {
+        padding: 12px 0; border-bottom: 1px solid var(--border);
+    }
+    .history-item:last-child { border-bottom: none; }
+    .hi-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .hi-voice { font-size: 11px; color: var(--primary); background: var(--primary-light); padding: 1px 6px; border-radius: 3px; }
+    .hi-time { font-size: 10px; color: var(--text-muted); margin-left: auto; }
+    .hi-text {
+        font-size: 12px; color: var(--text-secondary); line-height: 1.6;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .hi-actions { display: flex; gap: 12px; margin-top: 8px; }
+    .hi-link {
+        border: none; background: none; font-size: 11px;
+        color: var(--text-muted); cursor: pointer; padding: 0;
+    }
+    .hi-link:hover { color: var(--primary); }
+    .empty-tip {
+        text-align: center; font-size: 12px; color: var(--text-muted);
+        padding: 40px 0; line-height: 1.8;
+    }
+
+    /* ===== 内联小浮层（情绪 / 停顿 / 语气词） ===== */
+    .pop-panel {
+        position: fixed; z-index: 60; display: none;
+        background: #fff; border: 1px solid #ECECEF;
+        border-radius: 10px;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, .10), 0 1px 2px rgba(0, 0, 0, .04);
+    }
+
+    /* 情绪：两列网格 */
+    .emotion-panel { grid-template-columns: repeat(2, 96px); gap: 7px; padding: 8px; }
+    .emotion-panel.show { display: grid; }
+    .emotion-opt {
+        height: 26px; border-radius: 4px;
+        border: 1px solid #E9E9EC; background: #fff;
+        font-size: 12px; color: #52525B; cursor: pointer;
+        transition: all .12s;
+    }
+    .emotion-opt:hover { background: var(--primary-light); border-color: var(--primary-border); color: var(--primary); }
+
+    /* 停顿：一条时长选择条 */
+    .pause-panel {
+        align-items: center; gap: 2px;
+        background: #F7F7F8; border-color: #F0F0F3;
+        border-radius: 8px; padding: 4px;
+    }
+    .pause-panel.show { display: flex; }
+    .pause-opt {
+        height: 24px; padding: 0 9px; border-radius: 4px;
+        border: none; background: transparent;
+        font-size: 12px; color: #71717A; cursor: pointer;
+        font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .pause-opt:hover { color: var(--primary); }
+    .pause-opt.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0, 0, 0, .10); }
+    .pause-custom { display: none; align-items: center; gap: 4px; }
+    .pause-custom input {
+        width: 46px; height: 24px; border-radius: 4px;
+        border: 1px solid #E4E4E8; background: #fff;
+        font-size: 12px; text-align: center; color: var(--text);
+        outline: none;
+    }
+    .pause-custom input:focus { border-color: var(--primary); }
+    .pause-custom .unit { font-size: 12px; color: #A1A1AA; }
+    .pause-custom button {
+        height: 24px; padding: 0 8px; border-radius: 4px; border: none;
+        background: var(--primary); color: #fff; font-size: 12px; cursor: pointer;
+    }
+
+    /* 语气词：竖向菜单 */
+    .filler-panel { width: 156px; padding: 4px; border-radius: 8px; }
+    .filler-panel.show { display: block; }
+    .filler-opt {
+        display: block; width: 100%; height: 28px;
+        padding: 0 9px; border: none; border-radius: 4px;
+        background: transparent; text-align: left;
+        font-size: 12px; color: #52525B; cursor: pointer;
+    }
+    .filler-opt:hover { background: #F4F4F6; }
+
+    /* ===== 弹窗 ===== */
+    .modal-mask {
+        position: fixed; inset: 0; background: rgba(16,29,47,.46);
+        display: none; align-items: center; justify-content: center;
+        z-index: 100; padding: 24px;
+    }
+    .modal-mask.show { display: flex; }
+    .modal {
+        width: 680px; max-width: 100%; max-height: 88dvh;
+        background: #fff; border-radius: 14px;
+        display: flex; flex-direction: column; overflow: hidden;
+        box-shadow: 0 28px 60px rgba(0,0,0,.22);
+        animation: modalIn .18s ease;
+    }
+    @keyframes modalIn { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
+    .modal-head {
+        padding: 18px 22px; border-bottom: 1px solid var(--border);
+        display: flex; align-items: center; justify-content: space-between;
+        flex-shrink: 0;
+    }
+    .modal-title { font-size: 15px; font-weight: 600; }
+    .modal-close {
+        width: 28px; height: 28px; border-radius: 6px; border: none;
+        background: none; color: var(--text-muted); font-size: 14px;
+        cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .modal-close:hover { background: #F4F4F5; color: var(--text); }
+    .modal-tabs {
+        display: flex; gap: 24px; padding: 0 22px;
+        border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .mtab {
+        padding: 12px 0; border: none; border-bottom: 2px solid transparent;
+        background: none; font-size: 13px; color: var(--text-secondary);
+        cursor: pointer; margin-bottom: -1px;
+    }
+    .mtab.active { color: var(--text); font-weight: 500; border-bottom-color: var(--primary); }
+    .mtab .count {
+        font-size: 10px; background: #F4F4F5; color: var(--text-secondary);
+        padding: 1px 5px; border-radius: 999px; margin-left: 3px;
+    }
+    .modal-body { flex: 1; overflow-y: auto; padding: 18px 22px 22px; }
+    .modal-foot {
+        padding: 14px 22px; border-top: 1px solid var(--border);
+        display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+    }
+    .foot-tip { font-size: 12px; color: var(--text-muted); flex: 1; }
+    .foot-actions { display: flex; gap: 10px; }
+
+    .search-input {
+        width: 100%; height: 34px; padding: 0 12px;
+        border: 1px solid var(--border); border-radius: 7px;
+        font-size: 12px; outline: none; margin-bottom: 14px;
+    }
+    .search-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+
+    .voice-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .voice-item {
+        display: flex; align-items: center; gap: 10px;
+        padding: 11px 12px; border: 1px solid var(--border);
+        border-radius: 10px; cursor: pointer; transition: all .14s;
+    }
+    .voice-item:hover { border-color: var(--primary-border); background: var(--surface); }
+    .voice-item.selected { border-color: var(--primary); background: var(--primary-light); }
+    .vi-avatar {
+        width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        color: #fff; font-size: 14px; font-weight: 600;
+    }
+    .vi-meta { flex: 1; min-width: 0; }
+    .vi-name { font-size: 12.5px; font-weight: 500; margin-bottom: 3px; }
+    .vi-desc {
+        font-size: 10.5px; color: var(--text-muted);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .vi-play {
+        width: 24px; height: 24px; border-radius: 50%;
+        border: 1px solid var(--border); background: #fff;
+        color: var(--text-secondary); font-size: 9px;
+        cursor: pointer; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .vi-play:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* 复刻 */
+    .clone-upload {
+        border: 1.5px dashed var(--border-strong); border-radius: 10px;
+        display: block; width: 100%; background: #fff;
+        padding: 18px; text-align: center; cursor: pointer;
+        transition: all .15s; margin-bottom: 16px;
+    }
+    .clone-upload:hover { border-color: var(--primary); background: var(--surface); }
+    .clone-upload[hidden] { display: none; }
+    .clone-upload span { display: block; }
+    .clone-upload .cu-icon { display: flex; }
+    .clone-sample { padding: 10px 12px; background: #FAFAFB; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 14px; }
+    .clone-sample-head, .clone-result-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .clone-sample-head .foot-actions[hidden] { display: none; }
+    .clone-sample-head { justify-content: space-between; margin-bottom: 8px; }
+    .clone-sample-name { font-size: 12px; overflow-wrap: anywhere; }
+    .clone-sample audio { display: block; width: 100%; height: 36px; }
+    .clone-help { font-size: 11px; color: var(--text-muted); margin: 6px 0 12px; line-height: 1.6; }
+    .clone-error { color: #B42318; }
+    .clone-result { margin-top: 14px; }
+    .clone-result-actions { justify-content: space-between; }
+    #voiceConfirm:disabled, #cloneSubmit:disabled,
+    .clone-result-actions button:disabled, .vi-play:disabled { opacity: .55; cursor: not-allowed; }
+    .cu-icon {
+        width: 36px; height: 36px; border-radius: 50%;
+        background: var(--primary-light); color: var(--primary);
+        font-size: 16px; margin: 0 auto 10px;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .cu-title { font-size: 13px; font-weight: 500; margin-bottom: 5px; }
+    .cu-desc { font-size: 11px; color: var(--text-muted); line-height: 1.6; }
+    .clone-form { border: 0; margin: 0; padding: 0; min-width: 0; }
+    .form-row { margin-bottom: 14px; }
+    .form-label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+    .form-input, .form-textarea {
+        width: 100%; border: 1px solid var(--border); border-radius: 7px;
+        padding: 9px 11px; font-size: 13px; outline: none;
+        font-family: inherit; background: #fff;
+    }
+    .form-input:focus, .form-textarea:focus {
+        border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light);
+    }
+    .form-textarea { resize: vertical; min-height: 66px; line-height: 1.6; }
+    .clone-agree {
+        display: flex; align-items: flex-start; gap: 8px;
+        font-size: 11px; color: var(--text-secondary);
+        line-height: 1.6; cursor: pointer; margin-bottom: 16px;
+    }
+    .clone-agree input { margin-top: 2px; accent-color: var(--primary); }
+    .btn-block { width: 100%; height: 38px; }
+    .clone-status {
+        margin-top: 14px; padding: 11px 13px; border-radius: 8px;
+        font-size: 12px; line-height: 1.6; display: none;
+    }
+    .clone-status.processing { display: block; background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+    .clone-status.done { display: block; background: #F0FDF4; color: #15803D; border: 1px solid #BBF7D0; }
+
+    /* Toast */
+    .toast {
+        position: fixed; top: 22px; left: 50%; transform: translate(-50%, -8px);
+        background: #18181B; color: #fff; padding: 10px 18px;
+        border-radius: 8px; font-size: 13px; z-index: 200;
+        opacity: 0; pointer-events: none; transition: all .22s;
+        box-shadow: 0 8px 24px rgba(0,0,0,.2);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 800px) {
+        .workspace { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+        .editor-card { min-height: 380px; }
+        .page-shell { padding-block: 19px 28px; }
+        .page-heading { margin-bottom: 15px; }
+    }
+    @media (max-width: 490px) {
+        .topbar-inner { min-height: 56px; }
+        .editor-heading, .editor-toolbar, .editor-footer { padding-inline: 14px; }
+        .editor-footer { flex-wrap: wrap; }
+        .editor-footer .btn-primary { padding-inline: 13px; }
+        .footer-spacer { flex: 1 0 0; }
+        .result-card { gap: 8px; padding-inline: 10px; }
+        .result-time { font-size: 10px; }
+        .modal-mask { padding: 10px; }
+        .modal-head, .modal-tabs, .modal-body, .modal-foot { padding-inline: 14px; }
+        .modal-tabs { gap: 16px; }
+        .voice-grid { grid-template-columns: minmax(0, 1fr); }
+        .modal-foot { flex-wrap: wrap; }
+        .modal-foot .foot-actions { margin-left: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .modal, .result-card { animation: none; }
+    }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+    <div class="topbar-inner">
+        <a class="brand" href="猩造AI-首页.html" aria-label="猩造 AI 首页">
+            <span class="brand-logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="brand-title">猩造 AI</span>
+        </a>
+        <div class="topbar-right">
+            <div class="credit-pill">积分 <strong id="creditVal">5,000</strong></div>
+            <div class="avatar">王</div>
+        </div>
+    </div>
+</header>
+
+<div class="page-shell">
+<div class="page-heading">
+    <h1>语音合成</h1><span class="demo-label">原型演示</span>
+</div>
+<main class="workspace">
+    <section class="editor-panel" aria-labelledby="editorTitle">
+        <div class="editor-card">
+            <h2 class="editor-heading" id="editorTitle">台词编辑</h2>
+            <div class="editor-toolbar">
+                <button class="tool-chip primary" data-action="emotion" title="需先选中一段文字">+ 情绪</button>
+                <button class="tool-chip" data-action="pause"><span class="chip-key">&lt;#&gt;</span> 停顿</button>
+                <button class="tool-chip" data-action="filler"><span class="chip-key">( )</span> 语气词</button>
+            </div>
+            <div class="editor-scroll">
+                <div class="editor" id="editor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="editorTitle"
+                     data-placeholder="输入台词。选中文字可加情绪，光标定位后可插入停顿和语气词。"></div>
+            </div>
+
+            <div class="editor-footer">
+                <span class="char-count"><span id="charCount">0</span> / <span id="charLimit">5000</span> 字符</span>
+                <div class="footer-spacer"></div>
+                <span class="cost">预计消耗 <strong id="costVal">0</strong> 积分</span>
+                <button class="btn-primary" id="generateBtn">生成音频</button>
+            </div>
+        </div>
+
+        <div class="result-card" id="resultCard" style="display:none;">
+            <button class="play-btn" id="playBtn">▶</button>
+            <div class="result-main">
+                <div class="result-title" id="resultTitle">合成结果</div>
+                <div class="wave" id="wave"></div>
+            </div>
+            <span class="result-time" id="resultTime">00:00 / 00:00</span>
+            <button class="btn-ghost" id="downloadBtn">下载</button>
+        </div>
+    </section>
+
+    <aside class="side-panel">
+        <div class="side-tabs">
+            <button class="side-tab active" data-tab="adjust">调试台</button>
+            <button class="side-tab" data-tab="history">生成历史</button>
+        </div>
+
+        <div class="side-body" id="tabAdjust">
+            <div class="model-setting">
+                <label class="side-title" for="modelSelect">合成模型</label>
+                <select class="side-select" id="modelSelect" aria-describedby="modelNoteDesc">
+                    <option value="cosyvoice-v3.5-plus">CosyVoice</option>
+                    <option value="indextts-2.5">IndexTTS</option>
+                </select>
+                <div class="model-note-desc" id="modelNoteDesc"></div>
+            </div>
+            <div class="side-head">
+                <span class="side-title">音色</span>
+            </div>
+
+            <div class="voice-card">
+                <div class="voice-avatar" id="voiceAvatar" style="background:linear-gradient(135deg,#3B82F6,#1D4ED8);">沉</div>
+                <div class="voice-meta">
+                    <div class="voice-name" id="voiceName">沉稳高管</div>
+                    <div class="voice-tags">
+                        <span class="voice-tag" id="voiceStyle">低沉浑厚</span>
+                        <span class="voice-lang" id="voiceLang">中文-普通话</span>
+                    </div>
+                </div>
+                <button class="btn-xs" id="changeVoiceBtn">更换</button>
+            </div>
+
+            <div class="parameter-setting">
+                <div class="side-head">
+                    <span class="side-title">合成参数</span>
+                    <button class="link-btn" id="resetBtn">参数重置</button>
+                </div>
+                <div class="slider-row">
+                    <div class="slider-head"><label for="speed">语速</label><span class="slider-val" id="speedVal">1.0</span></div>
+                    <input type="range" id="speed" min="0.5" max="2" step="0.1" value="1">
+                </div>
+                <div class="slider-row">
+                    <div class="slider-head"><label for="pitch">声调</label><span class="slider-val" id="pitchVal">0</span></div>
+                    <input type="range" id="pitch" min="-12" max="12" step="1" value="0">
+                </div>
+                <div class="slider-row">
+                    <div class="slider-head"><label for="volume">音量</label><span class="slider-val" id="volumeVal">1.0</span></div>
+                    <input type="range" id="volume" min="0.1" max="2" step="0.1" value="1">
+                </div>
+            </div>
+            <div class="format-setting">
+                <label class="side-title" for="formatSelect">输出格式</label>
+                <select class="side-select" id="formatSelect">
+                    <option>MP3 · 44.1kHz · 128kbps</option>
+                    <option>WAV · 48kHz · 16bit</option>
+                    <option>AAC · 44.1kHz · 192kbps</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="side-body" id="tabHistory" style="display:none;">
+            <div class="empty-tip" id="historyEmpty">还没有生成记录<br>合成后会出现在这里</div>
+            <div id="historyList"></div>
+        </div>
+    </aside>
+</main>
+</div>
+
+<!-- 情绪面板：选中文字后点「+ 情绪」 -->
+<div class="pop-panel emotion-panel" id="emotionPanel">
+    <button class="emotion-opt" data-emotion="开心">开心</button>
+    <button class="emotion-opt" data-emotion="难过">难过</button>
+    <button class="emotion-opt" data-emotion="生气">生气</button>
+    <button class="emotion-opt" data-emotion="害怕">害怕</button>
+    <button class="emotion-opt" data-emotion="厌恶">厌恶</button>
+    <button class="emotion-opt" data-emotion="惊讶">惊讶</button>
+    <button class="emotion-opt" data-emotion="中性">中性</button>
+    <button class="emotion-opt" data-emotion="生动">生动</button>
+</div>
+
+<!-- 停顿时长：光标定位后点「停顿」 -->
+<div class="pop-panel pause-panel" id="pausePanel">
+    <button class="pause-opt" data-sec="0.25">0.25s</button>
+    <button class="pause-opt active" data-sec="0.5">0.5s</button>
+    <button class="pause-opt" data-sec="1">1.0s</button>
+    <button class="pause-opt" data-sec="1.5">1.5s</button>
+    <button class="pause-opt" data-act="custom">自定义</button>
+    <div class="pause-custom" id="pauseCustom">
+        <input type="number" id="pauseInput" min="0.1" max="10" step="0.1" value="0.5">
+        <span class="unit">s</span>
+        <button id="pauseConfirm">插入</button>
+    </div>
+</div>
+
+<!-- 语气词菜单 -->
+<div class="pop-panel filler-panel" id="fillerMenu">
+    <button class="filler-opt" data-filler="笑声">笑声</button>
+    <button class="filler-opt" data-filler="轻笑">轻笑</button>
+    <button class="filler-opt" data-filler="咳嗽">咳嗽</button>
+    <button class="filler-opt" data-filler="清嗓子">清嗓子</button>
+    <button class="filler-opt" data-filler="呻吟">呻吟</button>
+    <button class="filler-opt" data-filler="正常换气">正常换气</button>
+    <button class="filler-opt" data-filler="喘气">喘气</button>
+    <button class="filler-opt" data-filler="吸气">吸气</button>
+</div>
+
+<!-- 音色弹窗 -->
+<div class="modal-mask" id="voiceModal">
+    <div class="modal">
+        <div class="modal-head">
+            <span class="modal-title">选择音色</span>
+            <button class="modal-close" id="voiceModalClose">✕</button>
+        </div>
+        <div class="modal-tabs" id="voiceTabs">
+            <button class="mtab active" data-vtab="market">市场音色</button>
+            <button class="mtab" data-vtab="mine">我的音色 <span class="count" id="mineCount">0</span></button>
+            <button class="mtab" data-vtab="clone">复刻音色</button>
+        </div>
+
+        <div class="modal-body">
+            <div data-panel="market">
+                <input class="search-input" id="voiceSearch" placeholder="搜索音色名称、风格或语言">
+                <div class="voice-grid" id="marketGrid"></div>
+            </div>
+
+            <div data-panel="mine" style="display:none;">
+                <div class="voice-grid" id="mineGrid"></div>
+                <div class="empty-tip" id="mineEmpty">还没有复刻的音色<br>切换到「复刻音色」创建一个</div>
+            </div>
+
+            <div data-panel="clone" style="display:none;">
+                <input type="file" id="cloneFile" accept=".mp3,.wav,.m4a" hidden>
+                <button class="clone-upload" id="cloneUpload" type="button">
+                    <span class="cu-icon" aria-hidden="true">↑</span>
+                    <span class="cu-title">上传音色样本</span>
+                    <span class="cu-desc">3 秒至 5 分钟，支持 MP3 / WAV / M4A<br>建议使用单人、无背景音乐的清晰录音</span>
+                </button>
+                <div class="clone-sample" id="cloneSample" hidden>
+                    <div class="clone-sample-head">
+                        <span class="clone-sample-name" id="cloneSampleName"></span>
+                        <div class="foot-actions" id="cloneSampleActions">
+                            <button class="btn-xs" id="cloneReplace" type="button">更换</button>
+                            <button class="link-btn" id="cloneRemove" type="button">移除</button>
+                        </div>
+                    </div>
+                    <audio id="cloneAudio" controls preload="metadata" aria-label="试听原始样本"></audio>
+                </div>
+                <p class="clone-help clone-error" id="cloneFileError" role="alert" hidden></p>
+                <fieldset class="clone-form" id="cloneForm">
+                    <div class="form-row">
+                        <label class="form-label" for="cloneName">音色名称</label>
+                        <input class="form-input" id="cloneName" placeholder="例如：品牌主理人、栏目主播" maxlength="20">
+                    </div>
+                    <label class="clone-agree">
+                        <input type="checkbox" id="cloneAgree">
+                        <span>我确认已获得该声音权利人的合法授权，并同意平台的声音复刻使用规范</span>
+                    </label>
+                    <button class="btn-primary btn-block" id="cloneSubmit">开始复刻</button>
+                </fieldset>
+                <div class="clone-status" id="cloneStatus" role="status"></div>
+                <div class="clone-result" id="cloneResult" hidden>
+                    <label class="form-label" for="clonePreviewText">合成试听文本</label>
+                    <textarea class="form-textarea" id="clonePreviewText" maxlength="500"></textarea>
+                    <p class="clone-help">先合成，再试听。当前为演示，播放时使用浏览器中文语音。</p>
+                    <div class="clone-result-actions">
+                        <div class="foot-actions">
+                            <button class="btn-primary" id="cloneSynthesize" type="button">合成</button>
+                            <button class="btn-xs" id="clonePreview" type="button" disabled>▶ 试听</button>
+                        </div>
+                        <button class="link-btn" id="cloneRetry" type="button">重新复刻</button>
+                    </div>
+                    <p class="clone-help" id="clonePreviewStatus" role="status" hidden></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-foot">
+            <span class="foot-tip" id="selectedTip">未选择音色</span>
+            <div class="foot-actions">
+                <button class="btn-ghost" id="voiceCancel">取消</button>
+                <button class="btn-primary" id="voiceConfirm">使用该音色</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var editor = $('editor');
+
+    /* ========== 数据 ========== */
+    /* 编辑器内的演示标记：
+       情绪 [生动] / 停顿 <#1.5#> / 语气词 [轻笑] */
+
+    var MARKET_VOICES = [
+        { id: 'v1', name: '沉稳高管', style: '低沉浑厚', lang: '中文-普通话', color: '#3B82F6', initial: '沉', desc: '适合品牌宣传、企业介绍' },
+        { id: 'v2', name: '知性女声', style: '温和清晰', lang: '中文-普通话', color: '#16A34A', initial: '知', desc: '适合知识科普、产品讲解' },
+        { id: 'v3', name: '活力主播', style: '明亮轻快', lang: '中文-普通话', color: '#F59E0B', initial: '活', desc: '适合短视频口播、带货' },
+        { id: 'v4', name: '磁性男声', style: '浑厚有力', lang: '中文-普通话', color: '#7C3AED', initial: '磁', desc: '适合预告片、纪录片旁白' },
+        { id: 'v5', name: '甜美女声', style: '亲和解说', lang: '中文-普通话', color: '#EC4899', initial: '甜', desc: '适合生活类、情感类内容' },
+        { id: 'v6', name: '英文男声', style: '标准美音', lang: '英文', color: '#0891B2', initial: 'EN', desc: '适合海外投放素材' },
+        { id: 'v7', name: '粤语女声', style: '自然口语', lang: '中文-粤语', color: '#DC2626', initial: '粤', desc: '适合区域本地化内容' },
+        { id: 'v8', name: '清朗少年', style: '清爽干净', lang: '中文-普通话', color: '#65A30D', initial: '少', desc: '适合游戏、二次元内容' }
+    ];
+    var myVoices = [];
+
+    var currentVoice = MARKET_VOICES[0];
+    var pendingVoice = MARKET_VOICES[0];
+    var savedRange = null;
+    var history = [];
+
+    /* ========== Toast ========== */
+    var toastTimer;
+    function toast(msg) {
+        var t = $('toast');
+        t.textContent = msg;
+        t.className = 'toast show';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.className = 'toast'; }, 2200);
+    }
+
+    /* ========== 字数 ========== */
+    function countChars() {
+        var clone = editor.cloneNode(true);
+        var tags = clone.querySelectorAll('.st-tag');
+        for (var i = 0; i < tags.length; i++) tags[i].parentNode.removeChild(tags[i]);
+        var text = (clone.innerText || '').replace(/\s/g, '');
+        return text.length;
+    }
+
+    function updateCount() {
+        var n = countChars();
+        $('charCount').textContent = n;
+        var cost = Math.max(1, Math.ceil(n / 50) * 2);
+        $('costVal').textContent = n ? cost : 0;
+    }
+
+    editor.addEventListener('input', updateCount);
+
+    /* ========== 选区记录 ========== */
+    /* 选中或点光标只记录位置，不主动弹面板（面板由工具条触发） */
+    function rememberSelection() {
+        var sel = window.getSelection();
+        if (!sel || !sel.rangeCount) return;
+        var range = sel.getRangeAt(0);
+        if (!editor.contains(range.commonAncestorContainer)) return;
+        savedRange = range.cloneRange();
+    }
+
+    editor.addEventListener('mouseup', rememberSelection);
+    editor.addEventListener('keyup', rememberSelection);
+
+    function resolveRange() {
+        var sel = window.getSelection();
+        var live = (sel && sel.rangeCount && editor.contains(sel.getRangeAt(0).commonAncestorContainer))
+            ? sel.getRangeAt(0) : null;
+
+        if (savedRange && editor.contains(savedRange.startContainer) && !savedRange.collapsed) return savedRange;
+        if (live) { savedRange = live.cloneRange(); return savedRange; }
+        if (savedRange && editor.contains(savedRange.startContainer)) return savedRange;
+        if (!editor.innerText.trim()) return null;
+
+        var tail = document.createRange();
+        tail.selectNodeContents(editor);
+        tail.collapse(false);
+        savedRange = tail;
+        return savedRange;
+    }
+
+    /* ========== 浮层定位 ========== */
+    var POP_IDS = ['emotionPanel', 'pausePanel', 'fillerMenu'];
+    var lastPauseSec = '0.5';
+
+    function hidePops() {
+        for (var i = 0; i < POP_IDS.length; i++) $(POP_IDS[i]).classList.remove('show');
+    }
+
+    function anchorRect() {
+        if (savedRange && editor.contains(savedRange.startContainer)) {
+            var r = savedRange.getBoundingClientRect();
+            if (r && (r.width > 0 || r.height > 0)) return r;
+
+            /* 折叠位置取不到矩形时，退到光标所在元素 */
+            var node = savedRange.startContainer;
+            var holder = node.nodeType === 1 ? node : node.parentElement;
+            if (holder && holder !== editor) {
+                var b = holder.getBoundingClientRect();
+                if (b.width || b.height) return b;
+            }
+        }
+        var box = editor.getBoundingClientRect();
+        return { left: box.left + 16, top: box.top + 24, bottom: box.top + 24, width: 0, height: 0 };
+    }
+
+    function showPop(el, align) {
+        hidePops();
+        el.classList.add('show');
+        var rect = anchorRect();
+        var w = el.offsetWidth, h = el.offsetHeight;
+        var left = align === 'left' ? rect.left : rect.left + rect.width / 2 - w / 2;
+        left = Math.max(12, Math.min(left, window.innerWidth - w - 12));
+        var top = rect.bottom + 8;
+        if (top + h > window.innerHeight - 12) top = Math.max(64, rect.top - h - 8);
+        el.style.left = left + 'px';
+        el.style.top = top + 'px';
+    }
+
+    document.addEventListener('mousedown', function (e) {
+        if (e.target.closest('.pop-panel') || e.target.closest('.editor-toolbar')) return;
+        hidePops();
+    });
+
+    window.addEventListener('scroll', hidePops, true);
+    window.addEventListener('resize', hidePops);
+
+    /* ========== 生成内联标记 ========== */
+    function createTag(cls, text, attrs) {
+        var tag = document.createElement('span');
+        tag.className = 'st-tag ' + cls;
+        tag.contentEditable = 'false';
+        tag.textContent = text;
+        if (attrs) for (var k in attrs) tag.setAttribute('data-' + k, attrs[k]);
+        return tag;
+    }
+
+    function placeCaretAfter(node, offsetNode) {
+        editor.focus();
+        var sel = window.getSelection();
+        var r = document.createRange();
+        if (offsetNode) r.setStart(offsetNode, 1);
+        else r.setStartAfter(node);
+        r.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(r);
+    }
+
+    /* 若光标落在已有标记内部，向外挪一个位置，避免标签嵌套 */
+    function normalizeRange(range, moveAfter) {
+        var anchor = range.startContainer;
+        var holder = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+        var host = holder && holder.closest ? holder.closest('.st-tag') : null;
+        if (!host) return range;
+        var r = document.createRange();
+        if (moveAfter) r.setStartAfter(host); else r.setStartBefore(host);
+        r.collapse(true);
+        return r;
+    }
+
+    /* ========== 情绪 ========== */
+    function applyEmotion(emotion) {
+        if (!savedRange || savedRange.collapsed) return;
+        var range = normalizeRange(savedRange.cloneRange(), false);
+        range.collapse(true);
+
+        var tag = createTag('st-emotion-tag', '[' + emotion + ']', { emotion: emotion });
+        tag.title = '情绪指令：作用于其后的文本';
+        range.insertNode(tag);
+        placeCaretAfter(tag);
+
+        savedRange = null;
+        hidePops();
+        updateCount();
+        toast('已插入情绪 [' + emotion + ']');
+    }
+
+    /* ========== 插入标记 ========== */
+    function insertTag(cls, text, dataset, trailingSpace) {
+        var sel = window.getSelection();
+        var range;
+        if (savedRange) {
+            range = savedRange.cloneRange();
+        } else if (sel && sel.rangeCount && editor.contains(sel.anchorNode)) {
+            range = sel.getRangeAt(0).cloneRange();
+        } else {
+            range = document.createRange();
+            range.selectNodeContents(editor);
+            range.collapse(false);
+        }
+
+        /* 有选区时插到选区末尾，不吞掉正文 */
+        if (!range.collapsed) {
+            var tail = range.cloneRange();
+            tail.collapse(false);
+            range = tail;
+        }
+        range = normalizeRange(range, true);
+
+        var tag = createTag(cls, text, dataset);
+        range.insertNode(tag);
+
+        var caretTarget = null;
+        if (trailingSpace) {
+            caretTarget = document.createTextNode(' ');
+            tag.parentNode.insertBefore(caretTarget, tag.nextSibling);
+        }
+        placeCaretAfter(tag, caretTarget);
+
+        savedRange = null;
+        hidePops();
+        updateCount();
+    }
+
+    function insertPause(sec) {
+        insertTag('st-pause-tag', '<#' + sec + '#>', { seconds: sec }, true);
+        toast('已插入 ' + sec + ' 秒停顿');
+    }
+
+    /* ========== 情绪面板 ========== */
+    var emotionPanel = $('emotionPanel');
+    emotionPanel.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    emotionPanel.addEventListener('click', function (e) {
+        var btn = e.target.closest('.emotion-opt');
+        if (!btn) return;
+        applyEmotion(btn.dataset.emotion);
+    });
+
+    /* ========== 停顿时长 ========== */
+    var pausePanel = $('pausePanel');
+
+    pausePanel.addEventListener('mousedown', function (e) {
+        if (!e.target.closest('.pause-custom')) e.preventDefault();
+    });
+
+    pausePanel.addEventListener('click', function (e) {
+        var btn = e.target.closest('.pause-opt');
+        if (!btn) return;
+
+        if (btn.dataset.act === 'custom') {
+            var opts = pausePanel.querySelectorAll('.pause-opt');
+            for (var i = 0; i < opts.length; i++) opts[i].style.display = 'none';
+            $('pauseCustom').style.display = 'flex';
+            showPop(pausePanel, 'center');
+            var input = $('pauseInput');
+            input.value = lastPauseSec;
+            input.focus();
+            input.select();
+            return;
+        }
+
+        lastPauseSec = btn.dataset.sec;
+        insertPause(btn.dataset.sec);
+        hidePops();
+    });
+
+    function resetPausePanel() {
+        var opts = pausePanel.querySelectorAll('.pause-opt');
+        for (var i = 0; i < opts.length; i++) {
+            opts[i].style.display = '';
+            opts[i].classList.toggle('active', opts[i].dataset.sec === lastPauseSec);
+        }
+        $('pauseCustom').style.display = 'none';
+        $('pauseInput').value = lastPauseSec;
+    }
+
+    $('pauseConfirm').addEventListener('click', function () {
+        var v = parseFloat($('pauseInput').value);
+        if (!v || v < 0.1 || v > 10) { toast('请输入 0.1–10 秒的停顿'); return; }
+        var s = String(Math.round(v * 100) / 100);
+        lastPauseSec = s;
+        insertPause(s);
+        hidePops();
+    });
+
+    $('pauseInput').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); $('pauseConfirm').click(); }
+    });
+
+    /* ========== 语气词 ========== */
+    var fillerMenu = $('fillerMenu');
+    fillerMenu.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    fillerMenu.addEventListener('click', function (e) {
+        var btn = e.target.closest('.filler-opt');
+        if (!btn) return;
+        insertTag('st-filler-tag', '[' + btn.dataset.filler + ']', { filler: btn.dataset.filler });
+        hidePops();
+    });
+
+    /* ========== 工具条入口 ========== */
+    document.querySelector('.editor-toolbar').addEventListener('click', function (e) {
+        var chip = e.target.closest('.tool-chip');
+        if (!chip) return;
+
+        var action = chip.dataset.action;
+        var range = resolveRange();
+
+        /* 情绪必须作用在一段选中的文字上 */
+        if (action === 'emotion') {
+            if (!range) {
+                toast('请先输入台词');
+                editor.focus();
+                return;
+            }
+            if (range.collapsed) {
+                toast('请先选中要设置情绪的文字');
+                return;
+            }
+            showPop(emotionPanel, 'center');
+            return;
+        }
+
+        if (!range) {
+            toast('请先输入台词');
+            editor.focus();
+            return;
+        }
+
+        if (action === 'pause') {
+            resetPausePanel();
+            showPop(pausePanel, 'center');
+        } else if (action === 'filler') {
+            showPop(fillerMenu, 'left');
+        }
+    });
+
+    /* ========== 滑块 ========== */
+    var speed = $('speed'), pitch = $('pitch'), volume = $('volume');
+
+    function bindSlider(input, label, format) {
+        var sync = function () {
+            label.textContent = format ? format(input.value) : input.value;
+            updateCount();
+        };
+        input.addEventListener('input', sync);
+        sync();
+    }
+    bindSlider(speed, $('speedVal'), function (v) { return Number(v).toFixed(1); });
+    bindSlider(pitch, $('pitchVal'), function (v) { return v > 0 ? '+' + v : v; });
+    bindSlider(volume, $('volumeVal'), function (v) { return Number(v).toFixed(1); });
+
+    $('resetBtn').addEventListener('click', function () {
+        speed.value = 1; pitch.value = 0; volume.value = 1;
+        speed.dispatchEvent(new Event('input'));
+        pitch.dispatchEvent(new Event('input'));
+        volume.dispatchEvent(new Event('input'));
+        toast('参数已重置');
+    });
+
+    /* ========== 模型 ========== */
+    var MODEL_INFO = {
+        'cosyvoice-v3.5-plus': 'v3.5-plus · 阿里云百炼语音合成，支持指定发音和停顿。当前为演示。',
+        'indextts-2.5': '2.5 · B 站语音模型，可本地部署，支持指定发音和语速调节。当前为演示。'
+    };
+    var modelSelect = $('modelSelect');
+    function updateModelNote() {
+        $('modelNoteDesc').textContent = MODEL_INFO[modelSelect.value] || '';
+    }
+    updateModelNote();
+    modelSelect.addEventListener('change', function () {
+        updateModelNote();
+        toast('已切换模型：' + this.options[this.selectedIndex].text);
+    });
+
+    /* ========== 音色弹窗 ========== */
+    var voiceModal = $('voiceModal');
+    var selectedId = currentVoice.id;
+
+    function voiceItemHtml(v) {
+        var previewDisabled = v.previewText === '';
+        return '<div class="voice-item' + (v.id === selectedId ? ' selected' : '') + '" data-id="' + v.id + '">' +
+            '<div class="vi-avatar" style="background:linear-gradient(135deg,' + v.color + ',' + v.color + 'CC);">' + escapeHtml(v.initial) + '</div>' +
+            '<div class="vi-meta">' +
+                '<div class="vi-name">' + escapeHtml(v.name) + '</div>' +
+                '<div class="vi-desc">' + v.style + ' · ' + v.lang + '</div>' +
+            '</div>' +
+            '<button class="vi-play" data-preview="' + v.id + '" title="' + (previewDisabled ? '未合成试听' : '试听') + '"' + (previewDisabled ? ' disabled' : '') + '>▶</button>' +
+        '</div>';
+    }
+
+    function renderMarket(keyword) {
+        var kw = (keyword || '').trim().toLowerCase();
+        var list = MARKET_VOICES.filter(function (v) {
+            if (!kw) return true;
+            return (v.name + v.style + v.lang).toLowerCase().indexOf(kw) > -1;
+        });
+        $('marketGrid').innerHTML = list.length
+            ? list.map(voiceItemHtml).join('')
+            : '<div class="empty-tip" style="grid-column:1/-1;">没有匹配的音色</div>';
+    }
+
+    function renderMine() {
+        $('mineCount').textContent = myVoices.length;
+        if (!myVoices.length) {
+            $('mineGrid').innerHTML = '';
+            $('mineEmpty').style.display = 'block';
+            return;
+        }
+        $('mineEmpty').style.display = 'none';
+        $('mineGrid').innerHTML = myVoices.map(voiceItemHtml).join('');
+    }
+
+    function allVoices() {
+        return MARKET_VOICES.concat(myVoices);
+    }
+
+    function findVoice(id) {
+        var list = allVoices();
+        for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+        return null;
+    }
+
+    $('changeVoiceBtn').addEventListener('click', function () {
+        selectedId = currentVoice.id;
+        renderMarket('');
+        renderMine();
+        $('voiceSearch').value = '';
+        $('selectedTip').textContent = '当前：' + currentVoice.name;
+        switchVoiceTab('market');
+        voiceModal.classList.add('show');
+    });
+
+    function closeVoiceModal() {
+        stopClonePreview();
+        $('cloneAudio').pause();
+        voiceModal.classList.remove('show');
+    }
+    $('voiceModalClose').addEventListener('click', closeVoiceModal);
+    $('voiceCancel').addEventListener('click', closeVoiceModal);
+    voiceModal.addEventListener('click', function (e) {
+        if (e.target === voiceModal) closeVoiceModal();
+    });
+
+    document.querySelector('.modal-tabs').addEventListener('click', function (e) {
+        var tab = e.target.closest('.mtab');
+        if (!tab) return;
+        switchVoiceTab(tab.dataset.vtab);
+    });
+
+    function switchVoiceTab(name) {
+        stopClonePreview();
+        $('cloneAudio').pause();
+        var tabs = document.querySelectorAll('.mtab');
+        for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('active', tabs[i].dataset.vtab === name);
+        var panels = document.querySelectorAll('[data-panel]');
+        for (var j = 0; j < panels.length; j++) {
+            panels[j].style.display = panels[j].dataset.panel === name ? 'block' : 'none';
+        }
+        syncCloneConfirm();
+    }
+
+    voiceModal.addEventListener('click', function (e) {
+        var play = e.target.closest('[data-preview]');
+        if (play) {
+            e.stopPropagation();
+            var voice = findVoice(play.dataset.preview);
+            if (voice && voice.previewText) speakClonePreview(voice.previewText, false);
+            else if (voice) toast('试听中：' + voice.name + '（原型模拟）');
+            return;
+        }
+        var item = e.target.closest('.voice-item');
+        if (!item) return;
+        selectedId = item.dataset.id;
+        var grid = item.parentNode;
+        var items = grid.querySelectorAll('.voice-item');
+        for (var i = 0; i < items.length; i++) items[i].classList.toggle('selected', items[i].dataset.id === selectedId);
+        var v = findVoice(selectedId);
+        if (v) $('selectedTip').textContent = '已选：' + v.name + ' · ' + v.lang;
+    });
+
+    $('voiceSearch').addEventListener('input', function () { renderMarket(this.value); });
+
+    $('voiceConfirm').addEventListener('click', function () {
+        var fromClone = isCloneTab();
+        var v = fromClone ? cloneResult : findVoice(selectedId);
+        if (!v) { toast('请先选择一个音色'); return; }
+        if (fromClone) {
+            v.previewText = cloneReadyText;
+            myVoices.unshift(v);
+            renderMine();
+            resetCloneResult();
+            clearCloneSample();
+            $('cloneName').value = '';
+        }
+        currentVoice = v;
+        $('voiceAvatar').textContent = v.initial;
+        $('voiceAvatar').style.background = 'linear-gradient(135deg,' + v.color + ',' + v.color + 'CC)';
+        $('voiceName').textContent = v.name;
+        $('voiceStyle').textContent = v.style;
+        $('voiceLang').textContent = v.lang;
+        closeVoiceModal();
+        toast('已切换音色：' + v.name);
+    });
+
+    /* ========== 复刻 ========== */
+    var cloneSampleUrl = '';
+    var cloneFileRequest = 0;
+    var cloneFilePending = false;
+    var cloneResult = null;
+    var cloneReadyText = '';
+    var cloneSynthesisTimer = null;
+    var cloneUtterance = null;
+    var cloneVoiceNumber = 0;
+    var cloneAudio = $('cloneAudio');
+    var cloneFile = $('cloneFile');
+
+    function isCloneTab() {
+        return document.querySelector('.mtab[data-vtab="clone"]').classList.contains('active');
+    }
+
+    function syncCloneConfirm() {
+        var inClone = isCloneTab();
+        $('voiceConfirm').disabled = inClone && !cloneResult;
+        $('voiceConfirm').textContent = inClone ? '保存并使用' : '使用该音色';
+        var selected = findVoice(selectedId);
+        $('selectedTip').textContent = inClone
+            ? (cloneResult ? '待保存：' + cloneResult.name : '上传样本后可复刻')
+            : (selected ? '已选：' + selected.name + ' · ' + selected.lang : '未选择音色');
+    }
+
+    function setCloneFileError(message) {
+        $('cloneFileError').textContent = message;
+        $('cloneFileError').hidden = !message;
+    }
+
+    function clearCloneSample() {
+        cloneFileRequest += 1;
+        cloneFilePending = false;
+        cloneAudio.pause();
+        cloneAudio.removeAttribute('src');
+        cloneAudio.load();
+        if (cloneSampleUrl) URL.revokeObjectURL(cloneSampleUrl);
+        cloneSampleUrl = '';
+        cloneFile.value = '';
+        $('cloneAgree').checked = false;
+        $('cloneSample').hidden = true;
+        $('cloneUpload').hidden = false;
+        setCloneFileError('');
+    }
+
+    function chooseCloneFile() { cloneFile.click(); }
+    $('cloneUpload').addEventListener('click', chooseCloneFile);
+    $('cloneReplace').addEventListener('click', chooseCloneFile);
+    $('cloneRemove').addEventListener('click', clearCloneSample);
+    cloneFile.addEventListener('change', function () {
+        var file = cloneFile.files[0];
+        if (!file) return;
+        clearCloneSample();
+        if (!/\.(mp3|wav|m4a)$/i.test(file.name)) {
+            setCloneFileError('请选择 MP3、WAV 或 M4A 音频');
+            return;
+        }
+        var request = cloneFileRequest;
+        var url = URL.createObjectURL(file);
+        var probe = new Audio();
+        cloneFilePending = true;
+        setCloneFileError('');
+        function finish(error) {
+            if (request !== cloneFileRequest || error) URL.revokeObjectURL(url);
+            if (request !== cloneFileRequest) return;
+            cloneFilePending = false;
+            if (error) { setCloneFileError(error); return; }
+            cloneSampleUrl = url;
+            cloneAudio.src = url;
+            $('cloneSampleName').textContent = file.name + ' · ' + probe.duration.toFixed(1) + ' 秒';
+            $('cloneSample').hidden = false;
+            $('cloneUpload').hidden = true;
+        }
+        probe.onloadedmetadata = function () {
+            var valid = Number.isFinite(probe.duration) && probe.duration >= 3 && probe.duration <= 300;
+            finish(valid ? '' : '音频时长需为 3 秒至 5 分钟');
+        };
+        probe.onerror = function () { finish('无法读取此音频，请换一个文件'); };
+        probe.preload = 'metadata';
+        probe.src = url;
+    });
+
+    function stopClonePreview() {
+        if (cloneUtterance) {
+            cloneUtterance = null;
+            window.speechSynthesis.cancel();
+            setClonePreviewStatus(cloneReadyText ? '合成完成，可以试听' : '');
+        }
+        $('clonePreview').textContent = '▶ 试听';
+    }
+
+    function setClonePreviewStatus(message) {
+        $('clonePreviewStatus').textContent = message;
+        $('clonePreviewStatus').hidden = !message;
+    }
+
+    function resetCloneSynthesis(message) {
+        clearTimeout(cloneSynthesisTimer);
+        cloneSynthesisTimer = null;
+        stopClonePreview();
+        cloneReadyText = '';
+        $('clonePreview').disabled = true;
+        $('cloneSynthesize').disabled = !$('clonePreviewText').value.trim();
+        $('cloneSynthesize').textContent = '合成';
+        setClonePreviewStatus(message || '');
+    }
+
+    function speakClonePreview(text, inClone) {
+        stopClonePreview();
+        cloneAudio.pause();
+        if (!text) { toast('请填写试听文本'); return; }
+        if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+            toast('当前浏览器不支持中文朗读试听');
+            return;
+        }
+        var utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'zh-CN';
+        cloneUtterance = utterance;
+        function finish(message) {
+            if (cloneUtterance !== utterance) return;
+            stopClonePreview();
+            if (inClone) {
+                setClonePreviewStatus(message);
+            } else {
+                toast(message);
+            }
+        }
+        utterance.onend = function () { finish('演示试听结束'); };
+        utterance.onerror = function () { finish('无法朗读，请检查浏览器可用的中文语音'); };
+        if (inClone) {
+            $('clonePreview').textContent = '■ 停止试听';
+            setClonePreviewStatus('正在用浏览器中文语音试听');
+        } else {
+            toast('正在用浏览器中文语音试听');
+        }
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function resetCloneResult() {
+        resetCloneSynthesis();
+        cloneResult = null;
+        $('cloneResult').hidden = true;
+        $('cloneForm').disabled = false;
+        $('cloneForm').hidden = false;
+        $('cloneSampleActions').hidden = false;
+        $('cloneStatus').className = 'clone-status';
+        $('cloneStatus').textContent = '';
+        $('cloneSubmit').textContent = '开始复刻';
+        syncCloneConfirm();
+    }
+
+    cloneAudio.addEventListener('play', stopClonePreview);
+    $('clonePreviewText').addEventListener('input', function () {
+        resetCloneSynthesis('台词已修改，请重新合成');
+    });
+    $('cloneSynthesize').addEventListener('click', function () {
+        var text = $('clonePreviewText').value.trim();
+        if (!cloneResult || !text || cloneSynthesisTimer !== null) return;
+        resetCloneSynthesis('正在合成，请稍候…');
+        this.disabled = true;
+        this.textContent = '合成中…';
+        cloneSynthesisTimer = setTimeout(function () {
+            cloneSynthesisTimer = null;
+            cloneReadyText = text;
+            $('cloneSynthesize').disabled = false;
+            $('cloneSynthesize').textContent = '重新合成';
+            $('clonePreview').disabled = false;
+            setClonePreviewStatus('合成完成，可以试听');
+        }, 1400);
+    });
+    $('clonePreview').addEventListener('click', function () {
+        if (!cloneReadyText) return;
+        if (cloneUtterance) stopClonePreview();
+        else speakClonePreview(cloneReadyText, true);
+    });
+    $('cloneRetry').addEventListener('click', function () {
+        resetCloneResult();
+        $('cloneName').focus();
+    });
+    $('cloneSubmit').addEventListener('click', function () {
+        if ($('cloneForm').disabled) return;
+        if (cloneFilePending) { toast('正在读取音频，请稍候'); return; }
+        if (!cloneSampleUrl) { toast('请先上传可试听的音色样本'); return; }
+        var name = $('cloneName').value.trim();
+        if (!name) { toast('请填写音色名称'); return; }
+        if (!$('cloneAgree').checked) { toast('请先确认声音授权'); return; }
+
+        cloneAudio.pause();
+        var previewText = '你好，这是一段音色试听。你可以替换为自己的台词。';
+        var status = $('cloneStatus');
+        status.className = 'clone-status processing';
+        status.textContent = '正在演示复刻流程…';
+        $('cloneForm').disabled = true;
+        $('cloneSampleActions').hidden = true;
+        this.textContent = '复刻中…';
+
+        setTimeout(function () {
+            cloneResult = {
+                id: 'mine_' + (++cloneVoiceNumber),
+                name: name,
+                style: '复刻演示',
+                lang: '中文-普通话',
+                color: '#6C4CF1',
+                initial: name.charAt(0),
+                previewText: ''
+            };
+            $('cloneForm').hidden = true;
+            status.className = 'clone-status done';
+            status.textContent = '复刻演示完成：「' + name + '」。试听满意后可保存并使用。';
+            $('clonePreviewText').value = previewText;
+            resetCloneSynthesis();
+            $('cloneResult').hidden = false;
+            syncCloneConfirm();
+            if (isCloneTab() && voiceModal.classList.contains('show')) $('clonePreviewText').focus();
+        }, 700);
+    });
+
+    /* ========== 生成 ========== */
+    var totalSeconds = 0;
+    var elapsed = 0;
+    var playing = false;
+    var playTimer = null;
+
+    function estimateDuration(chars, speedVal) {
+        var perSec = 4.2 * Number(speedVal || 1);
+        return Math.max(2, Math.round(chars / perSec));
+    }
+
+    /* 编辑部里所有 <#x#> 停顿的时长合计 */
+    function sumPauses() {
+        var tags = editor.querySelectorAll('.st-pause-tag');
+        var total = 0;
+        for (var i = 0; i < tags.length; i++) {
+            total += Number(tags[i].getAttribute('data-seconds') || 0);
+        }
+        return total;
+    }
+
+    function fmt(sec) {
+        sec = Math.max(0, Math.round(sec));
+        var m = Math.floor(sec / 60), s = sec % 60;
+        return (m < 10 ? '0' + m : m) + ':' + (s < 10 ? '0' + s : s);
+    }
+
+    function buildWave() {
+        var wave = $('wave');
+        wave.innerHTML = '';
+        for (var i = 0; i < 50; i++) {
+            var bar = document.createElement('span');
+            bar.style.height = (18 + Math.random() * 72) + '%';
+            wave.appendChild(bar);
+        }
+    }
+
+    function paintWave() {
+        var bars = $('wave').children;
+        var active = totalSeconds ? Math.floor((elapsed / totalSeconds) * bars.length) : 0;
+        for (var i = 0; i < bars.length; i++) {
+            bars[i].classList.toggle('on', i < active);
+        }
+    }
+
+    function updateResultTime() {
+        $('resultTime').textContent = fmt(elapsed) + ' / ' + fmt(totalSeconds);
+    }
+
+    function stopPlay() {
+        playing = false;
+        clearInterval(playTimer);
+        $('playBtn').textContent = '▶';
+    }
+
+    $('playBtn').addEventListener('click', function () {
+        if (!totalSeconds) return;
+        if (playing) { stopPlay(); return; }
+        playing = true;
+        this.textContent = '❚❚';
+        playTimer = setInterval(function () {
+            elapsed += 0.25;
+            if (elapsed >= totalSeconds) {
+                elapsed = totalSeconds;
+                paintWave();
+                updateResultTime();
+                stopPlay();
+                setTimeout(function () { elapsed = 0; paintWave(); updateResultTime(); }, 400);
+                return;
+            }
+            paintWave();
+            updateResultTime();
+        }, 250);
+    });
+
+    $('generateBtn').addEventListener('click', function () {
+        var chars = countChars();
+        if (!chars) { toast('请输入要合成的台词'); editor.focus(); return; }
+
+        var btn = this;
+        btn.disabled = true;
+        btn.textContent = '合成中…';
+
+        setTimeout(function () {
+            totalSeconds = estimateDuration(chars, speed.value) + Math.round(sumPauses());
+            elapsed = 0;
+            buildWave();
+            paintWave();
+            updateResultTime();
+            $('resultTitle').textContent = currentVoice.name + ' · ' + chars + ' 字 · ' + $('formatSelect').value.split('·')[0].trim();
+            $('resultCard').style.display = 'flex';
+            $('resultCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            history.unshift({
+                id: 'h' + Date.now(),
+                voice: currentVoice.name,
+                text: editor.innerText.replace(/\s+/g, ' ').slice(0, 80),
+                duration: totalSeconds,
+                format: $('formatSelect').value.split('·')[0].trim(),
+                time: new Date()
+            });
+            renderHistory();
+
+            btn.disabled = false;
+            btn.textContent = '重新生成';
+            toast('合成完成，时长 ' + fmt(totalSeconds));
+        }, 1400);
+    });
+
+    $('downloadBtn').addEventListener('click', function () {
+        if (!totalSeconds) { toast('请先生成音频'); return; }
+        var ext = $('formatSelect').value.indexOf('WAV') > -1 ? 'wav' : ($('formatSelect').value.indexOf('AAC') > -1 ? 'aac' : 'mp3');
+        toast('已开始下载 audio_' + Date.now() + '.' + ext + '（原型模拟）');
+    });
+
+    /* ========== 历史 ========== */
+    function renderHistory() {
+        if (!history.length) {
+            $('historyEmpty').style.display = 'block';
+            $('historyList').innerHTML = '';
+            return;
+        }
+        $('historyEmpty').style.display = 'none';
+        $('historyList').innerHTML = history.map(function (h) {
+            var d = h.time;
+            var p = function (n) { return n < 10 ? '0' + n : n; };
+            var timeStr = p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+            return '<div class="history-item">' +
+                '<div class="hi-top">' +
+                    '<span class="hi-voice">' + escapeHtml(h.voice) + '</span>' +
+                    '<span style="font-size:11px;color:#A1A1AA;">' + h.duration + 's</span>' +
+                    '<span class="hi-time">' + timeStr + '</span>' +
+                '</div>' +
+                '<div class="hi-text">' + escapeHtml(h.text) + (h.text.length >= 80 ? '…' : '') + '</div>' +
+                '<div class="hi-actions">' +
+                    '<button class="hi-link" data-hplay="' + h.id + '">播放</button>' +
+                    '<button class="hi-link" data-hdown="' + h.id + '">下载 ' + h.format + '</button>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+    }
+
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    $('historyList').addEventListener('click', function (e) {
+        var play = e.target.closest('[data-hplay]');
+        if (play) { toast('播放历史音频（原型模拟）'); return; }
+        var down = e.target.closest('[data-hdown]');
+        if (down) { toast('已开始下载（原型模拟）'); }
+    });
+
+    /* ========== Tab ========== */
+    document.querySelector('.side-tabs').addEventListener('click', function (e) {
+        var tab = e.target.closest('.side-tab');
+        if (!tab) return;
+        var tabs = document.querySelectorAll('.side-tab');
+        for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('active', tabs[i] === tab);
+        $('tabAdjust').style.display = tab.dataset.tab === 'adjust' ? 'block' : 'none';
+        $('tabHistory').style.display = tab.dataset.tab === 'history' ? 'block' : 'none';
+    });
+
+    /* ========== 其他 ========== */
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            closeVoiceModal();
+            hidePops();
+        }
+    });
+
+    /* ========== 初始化 ========== */
+    /* 初始示例：展示情绪 / 停顿 / 语气词三种标记的实际形态，可直接改写 */
+    editor.innerHTML =
+        '欢迎使用猩造语音合成<span class="st-tag st-emotion-tag" contenteditable="false" data-emotion="生动" title="情绪指令：作用于其后的文本">[生动]</span>：' +
+        '<span class="st-tag st-pause-tag" contenteditable="false" data-seconds="1.5">&lt;#1.5#&gt;</span> ' +
+        '先挑音色，再写台词；选中文字可以加情绪，把光标停在句尾可以插停顿，' +
+        '<span class="st-tag st-filler-tag" contenteditable="false" data-filler="轻笑">[轻笑]</span>' +
+        '整段听完再下载。';
+
+    renderMarket('');
+    renderMine();
+    buildWave();
+    updateCount();
+})();
+</script>
+</body>
+</html>
