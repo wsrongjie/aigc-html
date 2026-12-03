@@ -6331,9 +6331,8 @@ function fdeArcSetTab(t){
   FDE.arc.tab = (t === 'group' ? 'group' : 'client');
   FDE.arc.cid = null; FDE.arc.gid = null; FDE.arc.kwChat = ''; FDE.arc.tFrom = 0; FDE.arc.tTo = 0;
   FDE.arc.level = []; FDE.arc.evType = '全部'; FDE.arc.gtype = '全部';
-  if(FDE.arc.tab === 'group' && ['全部','hit','clean'].indexOf(FDE.arc.risk) < 0) FDE.arc.risk = '全部';
-  /* 客户态已无风险标记筛选，从群组态切回时必须清掉，否则会变成看不见的暗筛 */
-  if(FDE.arc.tab === 'client') FDE.arc.risk = '全部';
+  /* 风险标记筛选已移除，两态都不再有该维度，切 Tab 时一并归零 */
+  FDE.arc.risk = '全部';
   render();
 }
 function fdeArcRoleCls(role){
@@ -6368,7 +6367,7 @@ fdeArcCompute = function(){
   var kwG = String(FDE.arc.kwGroup || '').trim();
   var kw = String(FDE.arc.kwMsg || '').trim().toLowerCase();
   var msgActive = fdeArcMsgFiltersActive();
-  var anyFilter = !!(kw || FDE.arc.evType !== '全部' || (FDE.arc.level || []).length || FDE.arc.risk !== '全部' ||
+  var anyFilter = !!(kw || FDE.arc.evType !== '全部' || (FDE.arc.level || []).length ||
     (tab === 'group' && FDE.arc.gtype !== '全部') || msgActive);
 
   function clientPass(x){
@@ -6393,7 +6392,7 @@ fdeArcCompute = function(){
     return broad || hits.length > 0;
   }
 
-  /* 群组级条件：群类型 / 风险标记 / 群名与成员 / 消息内容 */
+  /* 群组级条件：群类型 / 群名与成员 / 消息内容 */
   function groupPass(g){
     var all = g.msgs || [];
     var base = all.filter(function(m){ return fdeArcMsgMatch(m, true); });
@@ -6406,9 +6405,6 @@ fdeArcCompute = function(){
     g._hitN = hits.length;
     g._nameHit = nameHit;
     if(FDE.arc.gtype !== '全部' && g.type !== FDE.arc.gtype) return false;
-    var hN = all.filter(function(m){ return m.hit; }).length;
-    if(FDE.arc.risk === 'hit' && !hN) return false;
-    if(FDE.arc.risk === 'clean' && hN) return false;
     if(kwG && !nameHit) return false;
     if(kw && !(kwTeamHit || hits.length)) return false;
     return true;
@@ -6483,8 +6479,6 @@ function fdeArcGroupItems(c){
 function fdeArcGroupNote(c){
   var bits = [];
   if(FDE.arc.gtype !== '全部') bits.push(FDE.arc.gtype);
-  if(FDE.arc.risk === 'hit') bits.push('仅命中片段');
-  if(FDE.arc.risk === 'clean') bits.push('无风险命中');
   if(FDE.arc.time !== '全部时间') bits.push(fdeArcTimeHint());
   if(FDE.arc.kwMsg) bits.push('关键词');
   if(FDE.arc.kwGroup) bits.push('群名');
@@ -6760,20 +6754,16 @@ fdeArcFilterBar = function(){
   var ty = '<select id="fdeArcType" aria-label="消息类型" onchange="fdeArcSet(\\'msgType\\', this.value)">' + FDE_ARC_TYPES.map(function(x){
     return '<option value="' + x[0] + '"' + (FDE.arc.msgType === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
   }).join('') + '</select>';
-  /* 风险标记只保留在群组态：客户态的「销售违规 / 高危 / 命中片段」已由事件类型与等级覆盖 */
-  var rk = isG ? '<select id="fdeArcRisk" aria-label="风险标记" onchange="fdeArcSet(\\'risk\\', this.value)">' + FDE_ARC_RISKS_G.map(function(x){
-    return '<option value="' + x[0] + '"' + (FDE.arc.risk === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
-  }).join('') + '</select>' : '';
+  /* 风险标记下拉已移除：客户态的销售违规/命中片段由事件类型与等级覆盖，群组态也不再提供标记筛选 */
   var active = fdeArcActiveCount();
-  return '<div class="toolbar arc-filterbar">' + kws + mid + tm + dates + ty + rk
+  return '<div class="toolbar arc-filterbar">' + kws + mid + tm + dates + ty
     + '<button class="fde-btn" id="fdeArcResetBtn" onclick="fdeArcReset()">重置筛选' + (active ? ' · ' + active : '') + '</button>'
     + '</div>';
 };
 /* 勾选等级时只刷新列表、不重建筛选条，重置按钮的计数要单独重算 */
 function fdeArcActiveCount(){
-  var isG = FDE.arc.tab === 'group';
   return [FDE.arc.kwMsg, FDE.arc.evType !== '全部', (FDE.arc.level || []).length, FDE.arc.gtype !== '全部',
-          FDE.arc.time !== '全部时间', FDE.arc.msgType !== '全部', isG && FDE.arc.risk !== '全部'].filter(Boolean).length;
+          FDE.arc.time !== '全部时间', FDE.arc.msgType !== '全部'].filter(Boolean).length;
 }
 
 /* 页面 */
