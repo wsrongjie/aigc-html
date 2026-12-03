@@ -275,17 +275,6 @@
 
     .format-setting .side-title { display: block; margin-bottom: 7px; }
 
-    /* 全局情绪 */
-    .global-emotion .side-title { display: block; margin-bottom: 9px; }
-    .emotion-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
-    .emotion-option {
-        height: 30px; border-radius: 7px; border: 1px solid var(--border);
-        background: #fff; font-size: 12px; color: var(--text-secondary);
-        cursor: pointer; transition: all .15s;
-    }
-    .emotion-option:hover { border-color: var(--primary-border); color: var(--primary); background: var(--primary-light); }
-    .emotion-option.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); font-weight: 500; }
-
     /* 历史 */
     .history-item {
         padding: 12px 0; border-bottom: 1px solid var(--border);
@@ -597,22 +586,6 @@
                 <button class="btn-xs" id="changeVoiceBtn">更换</button>
             </div>
 
-            <div class="global-emotion">
-                <div class="side-head">
-                    <span class="side-title">情绪</span>
-                </div>
-                <div class="emotion-grid" id="globalEmotion">
-                    <button class="emotion-option" data-emotion="开心">开心</button>
-                    <button class="emotion-option" data-emotion="悲伤">悲伤</button>
-                    <button class="emotion-option" data-emotion="厌恶">厌恶</button>
-                    <button class="emotion-option" data-emotion="惊讶">惊讶</button>
-                    <button class="emotion-option" data-emotion="愤怒">愤怒</button>
-                    <button class="emotion-option" data-emotion="害怕">害怕</button>
-                    <button class="emotion-option" data-emotion="忧郁">忧郁</button>
-                    <button class="emotion-option active" data-emotion="平静">平静</button>
-                </div>
-            </div>
-
             <div class="parameter-setting">
                 <div class="side-head">
                     <span class="side-title">合成参数</span>
@@ -751,7 +724,7 @@
     var editor = $('editor');
 
     /* ========== 数据 ========== */
-    /* 编辑器内的演示标记：停顿 <#1.5#>；情绪为全局配置 */
+    /* 编辑器内的演示标记：停顿 <#1.5#> */
 
     var MARKET_VOICES = [
         { id: 'v1', name: '沉稳高管', style: '低沉浑厚', lang: '中文-普通话', color: '#3B82F6', initial: '沉', desc: '适合品牌宣传、企业介绍' },
@@ -769,9 +742,6 @@
     var pendingVoice = MARKET_VOICES[0];
     var savedRange = null;
     var history = [];
-
-    /* 全局情绪，默认「平静」 */
-    var globalEmotion = '平静';
 
     /* ========== Toast ========== */
     var toastTimer;
@@ -957,16 +927,6 @@
         insertTag('st-pause-tag', '<#' + sec + '#>', { seconds: sec }, true);
         toast('已插入 ' + sec + ' 秒停顿');
     }
-
-    /* ========== 全局情绪 ========== */
-    $('globalEmotion').addEventListener('click', function (e) {
-        var btn = e.target.closest('.emotion-option');
-        if (!btn) return;
-        globalEmotion = btn.dataset.emotion;
-        var opts = this.querySelectorAll('.emotion-option');
-        for (var i = 0; i < opts.length; i++) opts[i].classList.toggle('active', opts[i] === btn);
-        toast('情绪已设为：' + globalEmotion);
-    });
 
     /* ========== 停顿时长 ========== */
     var pausePanel = $('pausePanel');
@@ -1496,7 +1456,7 @@
             buildWave();
             paintWave();
             updateResultTime();
-            $('resultTitle').textContent = currentVoice.name + ' · ' + globalEmotion + ' · ' + chars + ' 字 · ' + $('formatSelect').value.split('·')[0].trim();
+            $('resultTitle').textContent = currentVoice.name + ' · ' + chars + ' 字 · ' + $('formatSelect').value.split('·')[0].trim();
             $('resultCard').style.display = 'flex';
             $('resultCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
