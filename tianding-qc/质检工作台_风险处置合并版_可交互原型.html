@@ -3104,7 +3104,6 @@ function fdeWODetailFlow(){
  const evidence=\`<section class="fde-wo-panel"><h3>风险证据与客户</h3><blockquote class="fde-wo-quote">\${fdeTxt(e.text||'暂无原始内容')}</blockquote><div class="fde-wo-note"><b>AI 识别</b><p>\${fdeTxt(e.rule||fdeEventKind(e))}\${e.conf!=null?' · 置信度 '+fdeTxt(e.conf)+'%':''} · 原始等级 \${fdeTxt(aiLv||'—')} → 事件等级 \${fdeTxt(e.level||'—')}</p></div><div class="fde-wo-tags">\${(e.matchedConditions||[]).map(x=>fdeWOBadge(x,'is-blue')).join('')||fdeWOBadge('无独立标签快照')}</div>\${fdeClick('查看完整证据链',\`openEvent('\${fdeTxt(e.id)}')\`,'fde-wo-link')}<h4>客户 / 关联业务</h4><div class="fde-wo-info-grid"><div><small>客户</small><b>\${fdeTxt(e.client)}</b></div><div><small>客户ID</small><b>\${fdeTxt(e.cid||'—')}</b></div><div><small>归属销售</small><b>\${fdeTxt(e.sales||'—')}</b></div><div><small>所属团队</small><b>\${fdeTxt(e.team||'—')}</b></div><div><small>关联订单</small><b>\${fdeTxt(e.order||'未关联')}</b></div><div><small>累计风险记录</small><b>\${his.length} 条</b></div></div><h4>客户历史风险</h4>\${history}</section>\`;
  const filesHtml=(files)=>\`<div class="fde-wo-filelist">\${(files||[]).map(f=>\`<span class="fde-wo-file">▤ \${fdeTxt(f)}</span>\`).join('')||'<span class="fde-wo-muted">未上传附件</span>'}</div>\`;
  const remindList=(t.reminders||[]).length?(t.reminders||[]).slice().reverse().map(r=>\`<div class="fde-wo-record"><b>\${fdeTxt(fdeWONotifyChannelsText(r))}\${r.stage?' · '+fdeTxt(fdeWONotifyStageName(r.stage)):''} · 提醒 \${fdeTxt(r.target)}</b><small>\${fdeTxt(r.time)} · \${fdeTxt(r.by||'质检')}</small><p>\${fdeTxt(r.note)}</p></div>\`).join(''):'<p class="fde-wo-muted">尚未发起提醒。</p>';
- const followList=(t.followNotes||[]).length?(t.followNotes||[]).slice().reverse().map(r=>\`<div class="fde-wo-record"><b>销售跟进</b><small>\${fdeTxt(r.time)} · \${fdeTxt(r.owner||t.owner)}</small><p>\${fdeTxt(r.text)}</p></div>\`).join(''):'<p class="fde-wo-muted">暂无跟进记录。</p>';
  let act='';
  if(stage===4){
   const lastAccept=(t.acceptances||[]).slice().reverse().find(a=>String(a.decision||'').indexOf('验收通过')===0)||{};
@@ -3114,7 +3113,7 @@ function fdeWODetailFlow(){
  }else if(stage===3){
   act=\`<section class="fde-wo-panel"><h3>等待质检验收</h3><div class="fde-wo-note"><b>材料已回传</b><p>工单已进入质检验收环节，销售侧不能修改或覆盖已提交的材料，如需补充请等待质检退回。</p></div>\${latest?\`<div class="fde-wo-sub"><b>第 \${latest.round} 轮提交 · \${fdeTxt(latest.time)}</b><p>\${fdeTxt(latest.result)}</p><small>证明材料：\${fdeTxt(latest.proof||'未说明')}</small>\${filesHtml(latest.files)}</div>\`:''}</section>\`;
  }else if(role==='sales'){
-  act=\`<section class="fde-wo-panel"><h3>销售处理（CRM 模拟）</h3><div class="fde-wo-note">真实流程中该操作发生在 CRM，此处仅模拟回传结果，便于演示质检验收环节。</div><h4>追加跟进记录</h4><textarea id="fde-wo-follow" rows="3" placeholder="记录客户沟通进展（不改变工单阶段）"></textarea><div class="fde-wo-actions">\${fdeClick('保存跟进',\`fdeWOSalesFollowSave('\${fdeTxt(t.id)}')\`)}</div><h4>提交质检验收</h4><label class="fde-wo-formlabel">处理结果说明 *</label><textarea id="fde-wo-result" rows="4" placeholder="处理经过、客户反馈与解决结果"></textarea><label class="fde-wo-formlabel">证明材料说明 *</label><input id="fde-wo-proof" placeholder="例如：客户回访录音、退款审批单号"><label class="fde-wo-formlabel">处理附件 *（可多选）</label><div class="fde-wo-filepick"><button type="button" onclick="fdeWOSalesPickFiles()">＋ 选择文件</button><span class="fde-wo-filelist" id="fde-wo-picked"><span class="fde-wo-muted">未选择附件</span></span></div><p class="fde-wo-footnote">离线演示仅保存文件名，不上传文件内容。</p><div class="fde-wo-actions">\${fdeClick('提交质检验收',\`fdeWOSalesSubmitSave('\${fdeTxt(t.id)}')\`,'fde-active-btn')}</div><h4>跟进记录</h4>\${followList}</section>\`;
+  act=\`<section class="fde-wo-panel"><h3>销售处理（CRM 模拟）</h3><div class="fde-wo-note">真实流程中该操作发生在 CRM，此处仅模拟回传结果，便于演示质检验收环节。</div><h4>提交质检验收</h4><label class="fde-wo-formlabel">处理结果说明 *</label><textarea id="fde-wo-result" rows="4" placeholder="处理经过、客户反馈与解决结果"></textarea><label class="fde-wo-formlabel">证明材料说明 *</label><input id="fde-wo-proof" placeholder="例如：客户回访录音、退款审批单号"><label class="fde-wo-formlabel">处理附件 *（可多选）</label><div class="fde-wo-filepick"><button type="button" onclick="fdeWOSalesPickFiles()">＋ 选择文件</button><span class="fde-wo-filelist" id="fde-wo-picked"><span class="fde-wo-muted">未选择附件</span></span></div><p class="fde-wo-footnote">离线演示仅保存文件名，不上传文件内容。</p><div class="fde-wo-actions">\${fdeClick('提交质检验收',\`fdeWOSalesSubmitSave('\${fdeTxt(t.id)}')\`,'fde-active-btn')}</div></section>\`;
  }else{
   act=\`<section class="fde-wo-panel"><h3>质检催办</h3><div class="fde-wo-note"><b>处理责任在销售侧</b><p>销售需在 CRM 内完成客户沟通与整改并回传材料；质检只负责提醒与验收，不能代为提交或修改处理结果。</p></div>\${overdue?\`<div class="fde-wo-alert">工单已逾期 \${fdeTxt(fdeWODueText(t).replace('已逾期 ',''))}，建议立即提醒责任销售并同步其主管。</div>\`:''}\${fdeWONotifyDetailBlock(t)}<div class="fde-wo-actions">\${fdeClick('提醒销售尽快处理',\`fdeWORemindOpen('\${fdeTxt(t.id)}')\`,'fde-active-btn')}</div><h4>提醒记录（\${(t.reminders||[]).length}）</h4>\${remindList}</section>\`;
  }
@@ -3135,14 +3134,6 @@ function fdeWORemindSave(id){
  t.reminders=t.reminders||[];t.reminders.push({time:fdeNow(),ts:Date.now(),note,channel,by:'周敏',target:t.owner||e.sales||'—'});
  fdeLog(e,'质检通过'+channel+'提醒 '+(t.owner||e.sales)+' 尽快处理：'+note);
  save('提醒工单 '+id);closeModal();render();toast('已登记提醒并通知责任销售（演示）');
-}
-function fdeWOSalesFollowSave(id){
- const t=state.tickets.find(x=>x.id===id),e=t&&eventBy(t.eid);if(!t)return toast('工单不存在');
- if(fdeWOStage(t)!==2)return toast('当前阶段不能追加跟进');
- const text=($('#fde-wo-follow')?.value||'').trim();if(!text)return toast('请填写跟进记录');
- t.followNotes=t.followNotes||[];t.followNotes.push({time:fdeNow(),ts:Date.now(),owner:t.owner||e?.sales||'销售',text});
- if(e)fdeLog(e,'销售在 CRM 记录跟进：'+text);
- save('追加工单跟进 '+id);render();toast('跟进记录已保存');
 }
 function fdeWOSalesSubmitSave(id){
  const t=state.tickets.find(x=>x.id===id),e=t&&eventBy(t.eid);if(!t||!e)return toast('工单不存在');
