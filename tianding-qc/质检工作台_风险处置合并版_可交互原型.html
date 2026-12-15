@@ -4565,7 +4565,8 @@ fdeWOSetup();
 /* ===================== V10 · 风险处置合并版 ===================== */
 /* 原则：合并信息架构与视图，不合并数据。events 与 tickets 仍保持 1:1 存储、既有深链与报表联动不变。 */
 FDE.ux = { mode:'list', preset:'全部事件', id:null, keyword:'', type:'全部类型', level:'全部', time:'全部时间', timeFrom:'', timeTo:'', onlyRepeat:false, backTo:'list' };
-var FDEUX_PRESETS = ['全部事件','待复核','处置中','待验收','已闭环','逾期','重复风险客户'];
+var FDEUX_PRESETS = ['全部事件','待复核','处置中','待验收','已闭环','误报结案','逾期','重复风险客户'];
+function fdeUXFalse(e){ return !!e && ([e.status, e.reviewState, e.dispositionState].indexOf('误报') >= 0 || e.dispositionState === '误报结案'); }
 
 /* ---------- 基础判定 ---------- */
 function fdeUXTicket(e){ return e ? (state.tickets.find(function(t){ return t.eid === e.id; }) || null) : null; }
@@ -4580,7 +4581,8 @@ function fdeUXStage(e){
 }
 function fdeUXStageLabel(e){
   var t = fdeUXTicket(e), st = fdeUXStage(e);
-  if(st === 4) return e.status === '误报' ? '误报结案' : '已闭环';
+  if(fdeUXFalse(e)) return '误报结案';
+  if(st === 4) return '已闭环';
   if(st === 3) return '待质检验收';
   if(st === 2) return '销售处理中';
   if(e.status === '待补证') return '待补证'; if(e.reviewState === '已确认' && (e.dispositionState || '未启动') === '未启动') return '待处置'; return '待复核';
@@ -4626,7 +4628,8 @@ function fdeUXFiltered(){
     if(f.preset === '待复核') return !t && ['待确认','待补证'].indexOf(e.status) >= 0;
     if(f.preset === '处置中') return st === 2;
     if(f.preset === '待验收') return st === 3;
-    if(f.preset === '已闭环') return st === 4;
+    if(f.preset === '已闭环') return st === 4 && !fdeUXFalse(e);
+    if(f.preset === '误报结案') return fdeUXFalse(e);
     if(f.preset === '逾期') return !!t && fdeWOOverdue(t);
     if(f.preset === '重复风险客户') return fdeRiskSeq(e).n >= 2;
     return true;
