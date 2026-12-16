@@ -979,6 +979,22 @@ body.arc-lock{overflow:hidden}
 .lv-selinfo{flex:0 0 auto;font-size:10.5px;color:#93a1b5;font-weight:600}
 .lv-selinfo.is-on{color:#2f6bff}
 .lv-row.is-sel{border-color:#bcd2ff;background:#f7faff;box-shadow:0 0 0 2px #2f6bff14}
+/* 文字直播间 · 右侧复核详情：默认空白，按选中评论展示 */
+.lv-row{cursor:pointer}
+.lv-row:hover{border-color:#c9d8ee}
+.lv-row.is-picked{border-color:#9db8ff;background:#f4f8ff;box-shadow:inset 3px 0 #2f6bff}
+.lv-pick-user{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:10.5px;color:#93a1b5}
+.lv-pick-user b{font-size:11.5px;color:#20304a;font-weight:600}
+.lv-pick-text{margin-top:7px;font-size:13px;line-height:1.65;color:#20304a;word-break:break-word}
+.lv-pick-text.is-blocked{color:#a9b3c2;text-decoration:line-through}
+.lv-pick-done{margin-top:8px;padding:6px 9px;border-radius:6px;background:#f2f6fd;border:1px solid #dbe6f8;font-size:10.5px;color:#5a7aa8}
+.lv-pick-state{margin-left:auto;font-size:10px;line-height:17px;padding:0 6px;border-radius:4px;font-weight:600}
+.lv-pick-state.is-wait{background:#fff2f0;color:#cf3b3b}
+.lv-pick-state.is-pass{background:#eaf9f0;color:#128a5b}
+.lv-pick-state.is-reject{background:#fff2f0;color:#cf3b3b}
+.lv-pick-state.is-mute{background:#eef4ff;color:#2f6bff}
+.lv-okcard{background:#f7fdf9;border-color:#d3efdf}
+.lv-pick-ok{font-size:10px;line-height:17px;padding:0 6px;border-radius:4px;font-weight:700;background:#e3f7ec;color:#128a5b}
 .lv-bulkbtn.is-mute{background:#f0f4ff;color:#2f6bff;border-color:#cfdfff}
 .lv-bulkbtn.is-mute:hover{background:#e2ecff}
 .lv-bulkbtn.is-dis{background:#f3f5f9;color:#b3bdcb;border-color:#e6ebf3;cursor:not-allowed;pointer-events:none;box-shadow:none}
@@ -6853,6 +6869,7 @@ fdeArcSalesItems = function(c){
 /* ===================== 文字直播间：AI 命中清单 + 三连处置（不建单） ===================== */
 FDE.live = {};                 /* eid -> { room, slot, host, msgs:[...] } */
 FDE.liveSel = {};              /* eid -> { mid: 1 } 勾选状态 */
+FDE.livePick = {};             /* eid -> mid 右侧复核详情选中的评论（默认无，空白） */
 
 var FDE_LIVE_SESSIONS = ['闪电核心弟子班','藏金阁','寻龙掘金班','金股训练营'];
 var FDE_LIVE_HOSTS = ['张老师','王老师','李老师','赵老师'];
@@ -7112,6 +7129,7 @@ function fdeLiveRow(e, m){
   var isHit = m.kind === 'hit';
   var sel = fdeLiveSelOf(e.id);
   var checked = !m.act && !!sel[m.mid];
+  var picked = FDE.livePick[e.id] === m.mid;
 
   var box = m.act
     ? '<div class="lv-check is-off" title="已处置，不可选择"></div>'
@@ -7137,7 +7155,8 @@ function fdeLiveRow(e, m){
       + '</div>';
   }
 
-  return '<div class="lv-row ' + (isHit ? 'is-hit' : 'is-chat') + (m.act ? ' is-done' : '') + (checked ? ' is-sel' : '') + '" data-mid="' + fdeTxt(m.mid) + '">'
+  return '<div class="lv-row ' + (isHit ? 'is-hit' : 'is-chat') + (m.act ? ' is-done' : '') + (checked ? ' is-sel' : '') + (picked ? ' is-picked' : '') + '" data-mid="' + fdeTxt(m.mid) + '" title="点击查看该条评论的复核详情"'
+    + ' onclick="fdeLivePickRow(event,' + q + fdeTxt(e.id) + q + ',' + q + fdeTxt(m.mid) + q + ')">'
     + box
     + '<div class="lv-ava' + (isHit ? ' is-hit' : '') + '">' + ch(m.nick) + '</div>'
     + '<div class="lv-main">' + meta
@@ -7184,7 +7203,7 @@ function fdeLiveList(e){
       + (left ? ' onclick="fdeLiveSelAll(' + q + fdeTxt(e.id) + q + ',' + (allOn ? 'false' : 'true') + ')"' : '')
       + '>' + (allOn ? '✓' : '') + '</div>'
     + '<span class="lv-selinfo' + (selN ? ' is-on' : '') + '">' + (selN ? '已选 ' + selN + ' 条' : (left ? '全选未处置 ' + left + ' 条' : '本场已全部处置')) + '</span>'
-    + '<span class="lv-note">红色为 AI 命中 · 命中与普通评论均可处置，不生成工单</span>'
+    + '<span class="lv-note">红色为 AI 命中 · 点击任意评论查看复核详情 · 处置不生成工单</span>'
     + '<div class="lv-bulkwrap">'
     + fdeLiveBulkBtn(e, 'pass', '批量通过')
     + fdeLiveBulkBtn(e, 'reject', '批量拒绝')
@@ -7201,9 +7220,7 @@ function fdeLiveList(e){
 var fdeLivePrevRiskHist = reviewRiskHistory;
 reviewRiskHistory = function(e){
   if(e && fdeRVChannel(e) === '文字直播间'){
-    return '<div class="review-event-id">' + esc(e.id) + '</div>'
-      + '<div class="meta">来源：文字直播间 · ' + esc(e.source) + '</div>'
-      + '<h3>历史风险</h3>'
+    return '<h3>历史风险</h3>'
       + '<div class="lv-hist-empty"><b>暂无历史风险记录</b>'
       + '<p>文字直播间评论为主播与观众实时互动，未绑定客户档案，因此不产生客户历史风险记录。</p></div>';
   }
@@ -7513,34 +7530,56 @@ function fdeLiveLocate(eid){
   setTimeout(function(){ node.classList.remove('is-flash'); }, 1800);
 }
 
-/* 详情主体（直播渠道专属） */
+/* 评论行点击：选中该条评论（复选框与处置按钮不触发选中） */
+function fdeLivePickRow(ev, eid, mid){
+  var t = ev && ev.target;
+  if(t && t.closest && t.closest('.lv-check,.lv-acts,.lv-state')) return;
+  if(FDE.livePick[eid] === mid) return;
+  FDE.livePick[eid] = mid;
+  var box = document.querySelector('.review-chat-scroll');
+  var top = box ? box.scrollTop : 0;
+  render();
+  var box2 = document.querySelector('.review-chat-scroll');
+  if(box2) box2.scrollTop = top;
+}
+
+/* 详情主体（直播渠道专属）：默认空白，按选中的单条评论展示是否有风险 */
 function fdeLiveDetail(e){
-  var d = fdeLiveData(e), hits = fdeLiveHits(e);
-  var lv = fdeLiveTopLevel(hits);
-  var why = FDE_LIVE_WHY[lv] || '客诉风险';
+  var d = fdeLiveData(e);
+  var q = FDE_LIVE_Q;
+  var mid = FDE.livePick[e.id];
+  var m = mid ? d.msgs.filter(function(x){ return x.mid === mid; })[0] : null;
+  if(!m) return '';
+
+  var isHit = m.kind === 'hit';
+  var lv = m.level || 'T3';
   var nameMap = { T0:'外诉风险', T1:'内诉风险', T2:'退款风险', T3:'抱怨风险' };
-  var conf = fdeLiveMaxConf(hits);
+  var actMap = { pass:'审核通过', reject:'审核拒绝', mute:'禁言用户' };
+  var stateTxt = m.act ? (actMap[m.act] || m.act) : (isHit ? '待处置' : '无风险');
 
-  var sess = '<section class="lv-card">'
-    + '<div class="lv-card-head">场次概览</div>'
-    + '<div class="lv-sess-row"><span>房间号</span><b>' + d.room + '</b><span>主播</span><b>' + fdeTxt(d.host) + '</b></div>'
-    + '<div class="lv-sess-row is-wide"><span>场次</span><b>' + fdeTxt(d.slot) + '</b></div>'
-    + '<div class="lv-sess-row"><span>参与观众</span><b>' + d.viewers + ' 人</b><span>命中评论</span><b>' + hits.length + ' 条</b></div>'
+  var acts = !m.act ? '<div class="lv-acts">'
+    + '<div class="lv-btn is-pass" role="button" tabindex="0" onclick="fdeLiveAct(' + q + fdeTxt(e.id) + q + ',' + q + fdeTxt(m.mid) + q + ',' + q + 'pass' + q + ')">通过</div>'
+    + '<div class="lv-btn is-reject" role="button" tabindex="0" onclick="fdeLiveAct(' + q + fdeTxt(e.id) + q + ',' + q + fdeTxt(m.mid) + q + ',' + q + 'reject' + q + ')">拒绝</div>'
+    + '<div class="lv-btn is-mute" role="button" tabindex="0" onclick="fdeLiveAct(' + q + fdeTxt(e.id) + q + ',' + q + fdeTxt(m.mid) + q + ',' + q + 'mute' + q + ')">禁言</div>'
+    + '</div>' : '';
+
+  var title = isHit
+    ? esc(lv) + ' ' + esc(nameMap[lv] || m.why) + badge(stateTxt)
+    : '无风险' + badge(stateTxt);
+  var desc = isHit
+    ? '请结合直播评论上下文核查，最终以人工结论为准。'
+    : '当前评论未命中明确风险，无需处置；仍可人工通过 / 拒绝 / 禁言。';
+  var pair = isHit
+    ? '<span>置信度 <b>' + fdeTxt(m.conf) + '%</b></span><span>命中规则 <b>直播评论风险识别 · ' + fdeTxt(lv) + '</b></span>'
+    : '<span>情感 <b>' + fdeTxt(m.sent) + '</b></span><span>命中规则 <b>未命中</b></span>';
+
+  return '<section class="review-risk-card">'
+    + '<div class="meta">△ 风险结论</div>'
+    + '<div class="review-risk-title">' + title + '</div>'
+    + '<p>' + desc + '</p>'
+    + '<div class="review-result-pair">' + pair + '</div>'
+    + acts
     + '</section>';
-
-  var hitCard = '<section class="lv-card lv-hitcard">'
-    + '<div class="lv-hit-top"><span class="lv-hit-lv is-' + fdeTxt(lv) + '">' + fdeTxt(lv) + '</span>'
-    + '<b>' + fdeTxt(why) + '</b>' + badge(e.status) + '</div>'
-    + '<div class="lv-hit-line">等级分布 <b>' + fdeTxt(fdeLiveDist(hits)) + '</b></div>'
-    + '<div class="lv-hit-line">最高置信度 <b>' + (conf || '—') + (conf ? '%' : '') + '</b> · 首次命中 <b>' + fdeTxt(fdeLiveFirstTime(hits)) + '</b></div>'
-    + '<div class="lv-hit-note">本场直播进行中，命中评论实时进入待处置 · 主等级按最高命中项取（T0 封顶）</div>'
-    + '<div class="lv-hit-acts">' + btn('◎ 定位最高风险评论', "fdeLiveLocate('" + e.id + "')", 'link')
-    + btn('调整主等级', "correct('" + e.id + "')", 'link') + '</div>'
-    + '</section>';
-
-  return '<div class="review-event-id">' + esc(e.id) + '</div>'
-    + '<div class="meta">来源：文字直播间 · 直播间 ' + d.room + ' · 实时</div>'
-    + sess + hitCard + fdeLiveEvidence(e);
 }
 
 /* 直播证据：去掉重复的处置进度 */
@@ -9871,6 +9910,42 @@ reviewDetailContent = function(e){
     + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px">' + btn('◎ 定位原文','reviewLocateHit()','link') + btn('修正等级 / 评分', "correct('" + e.id + "')", 'link') + '</div></section>'
     + '<section class="review-rule-card"><small>命中质检规则</small><h3>' + esc(e.rule) + '</h3><p class="muted">' + (lv === '—' ? '因置信度不足进入复核' : '依据识别时证据快照核查') + ' · 质检责任人：' + esc(supervisorOwnerFor(e) || '未分配') + '</p>' + btn('查看事件完整依据', "openEvent('" + e.id + "')", 'link') + '</section>'
     + '<h3>业务证据链</h3>' + business(e);
+};
+
+/* 处理轨迹（直播渠道）：跟随选中评论；未选评论空白，不展示事件级风险识别轨迹 */
+function fdeLiveHistory(e){
+  var d = fdeLiveData(e);
+  var mid = FDE.livePick[e.id];
+  var m = mid ? d.msgs.filter(function(x){ return x.mid === mid; })[0] : null;
+  if(!m) return '';
+  var human = false;
+  try{ human = (fdeLivePolOf(e).mode === 'human'); }catch(err){ human = false; }
+  var actMap = { pass:'审核通过', reject:'审核拒绝', mute:'禁言用户' };
+  var rows = [];
+  if(!human){
+    if(m.kind === 'hit'){
+      rows.push(fdeTxt(m.time) + ' AI 识别命中 ' + fdeTxt(m.level) + ' ' + fdeTxt(m.why) + '（置信度 ' + fdeTxt(m.conf) + '%）');
+    } else {
+      rows.push(fdeTxt(m.time) + ' AI 判定：未命中质检规则（普通评论 · 情感' + fdeTxt(m.sent) + '），不产生风险预警');
+    }
+  }
+  if(m.act){
+    rows.push(fdeTxt(m.at || m.time) + ' ' + fdeTxt(m.by || '周敏') + ' ' + fdeTxt(actMap[m.act] || m.act) + ' · ' + fdeTxt(m.nick) + '（' + fdeTxt(m.mid) + '）');
+  } else {
+    rows.push(human ? '待人工审核 · 尚未通过 / 拒绝 / 禁言' : '待人工处置 · 尚未通过 / 拒绝 / 禁言');
+  }
+  return '<h3>处理轨迹</h3><div class="timeline">' + rows.map(function(l){ return '<div>' + l + '</div>'; }).join('') + '</div>'
+    + '<p class="muted">' + (human ? '纯人工审核模式：不产生 AI 判定；仅记录当前选中评论的人工处置过程。' : '仅记录当前选中评论的判定与人工处置过程。') + '</p>';
+}
+
+/* 文字直播间：复核详情 / 处理轨迹优先级最高（默认空白，按选中评论展示） */
+var fdeLivePrevDetailFinal = reviewDetailContent;
+reviewDetailContent = function(e){
+  if(e && typeof fdeRVChannel === 'function' && fdeRVChannel(e) === '文字直播间'){
+    if(reviewDetailTab === 'details') return fdeLiveDetail(e);
+    if(reviewDetailTab === 'history') return fdeLiveHistory(e);
+  }
+  return fdeLivePrevDetailFinal(e);
 };
 
 /* ---------- 导航 / 路由 / 图标 ---------- */
