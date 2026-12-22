@@ -130,9 +130,11 @@
             opacity .18s ease;
     }
 
-    .ads-open main { max-width: 1560px; }
+    body.ads-open main,
+    body.site-open main { max-width: 1560px; }
 
-    .ads-open .detail {
+    body.ads-open #adsDetail,
+    body.site-open #siteDetail {
         width: 412px;
         padding-left: 18px;
         opacity: 1;
@@ -204,19 +206,24 @@
                     box-shadow .18s ease, border-color .18s ease;
     }
 
-    .ads-open .sub-card { opacity: 1; transform: none; }
-    .ads-open .sub-card.gzh { transition-delay: .12s; }
-    .ads-open .sub-card.client { transition-delay: .19s; }
+    body.ads-open #adsDetail .sub-card,
+    body.site-open #siteDetail .sub-card { opacity: 1; transform: none; }
+    body.ads-open #adsDetail .sub-card.gzh { transition-delay: .12s; }
+    body.ads-open #adsDetail .sub-card.client { transition-delay: .19s; }
+    body.site-open #siteDetail .sub-card.front { transition-delay: .12s; }
+    body.site-open #siteDetail .sub-card.cms { transition-delay: .19s; }
 
-    .ads-open .sub-card:hover,
-    .ads-open .sub-card:focus-visible {
+    body.ads-open #adsDetail .sub-card:hover,
+    body.ads-open #adsDetail .sub-card:focus-visible,
+    body.site-open #siteDetail .sub-card:hover,
+    body.site-open #siteDetail .sub-card:focus-visible {
         transform: translateY(-2px);
         transition-delay: 0s;
     }
 
     @media (prefers-reduced-motion: reduce) {
         main, .detail, .sub-card, .detail-close { transition-duration: .01s !important; }
-        .ads-open .sub-card { transition-delay: 0s !important; }
+        body.ads-open .sub-card, body.site-open .sub-card { transition-delay: 0s !important; }
     }
 
     .page-head h1 {
@@ -303,6 +310,7 @@
     .product.client { --brand: #157d72; --brand-light: #eaf5f2; }
     .product.tianding { --brand: #e60012; --brand-light: #fdeef1; }
     .product.site { --brand: #475569; --brand-light: #eef1f5; }
+    .product.cms { --brand: #ff6a00; --brand-light: #fff3eb; }
     .product.fde { --brand: #1f63c9; --brand-light: #e9f1ff; }
 
     .prod-top {
@@ -439,8 +447,8 @@
 
     .product:hover .enter { filter: brightness(1.08); }
 
-    /* ---------- 广告运营平台：展开态指示 ---------- */
-    .product.ads .caret {
+    /* ---------- 可展开卡片（广告运营平台 / 官网）：展开态指示 ---------- */
+    .product.expandable .caret {
         display: inline-block;
         font-style: normal;
         font-size: 9px;
@@ -448,13 +456,17 @@
         transition: transform .3s cubic-bezier(.4, 0, .2, 1);
     }
 
-    .product.ads .lbl-close { display: none; }
+    .product.expandable .lbl-close { display: none; }
 
-    body.ads-open .product.ads .lbl-open { display: none; }
-    body.ads-open .product.ads .lbl-close { display: inline; }
-    body.ads-open .product.ads .caret { transform: rotate(180deg); }
+    body.ads-open #adsCard .lbl-open,
+    body.site-open #siteCard .lbl-open { display: none; }
+    body.ads-open #adsCard .lbl-close,
+    body.site-open #siteCard .lbl-close { display: inline; }
+    body.ads-open #adsCard .caret,
+    body.site-open #siteCard .caret { transform: rotate(180deg); }
 
-    body.ads-open .product.ads {
+    body.ads-open #adsCard,
+    body.site-open #siteCard {
         border-color: var(--brand);
         box-shadow: var(--shadow-md), 0 0 0 3px var(--brand-light);
     }
@@ -522,11 +534,13 @@
 
     /* ---------- 响应式 ---------- */
     @media (max-width: 1280px) {
-        .ads-open .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        body.ads-open .grid,
+        body.site-open .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     @media (max-width: 1024px) {
-        .ads-open main { max-width: 100%; }
+        body.ads-open main,
+        body.site-open main { max-width: 100%; }
     }
 
     @media (max-width: 860px) {
@@ -556,7 +570,8 @@
             transform: translateX(102%);
             transition: transform .38s cubic-bezier(.4, 0, .2, 1);
         }
-        .ads-open .detail {
+        body.ads-open #adsDetail,
+        body.site-open #siteDetail {
             transform: translateX(0);
             transition: transform .38s cubic-bezier(.4, 0, .2, 1);
         }
@@ -643,7 +658,7 @@
         </div>
 
         <!-- 产品 3：广告运营平台（合并「公众号运营平台」+「甲方看板」，点击向右展开） -->
-        <div class="product ads" id="adsCard" role="button" tabindex="0"
+        <div class="product ads expandable" id="adsCard" role="button" tabindex="0"
              aria-expanded="false" aria-controls="adsDetail">
             <div class="prod-top">
                 <div class="prod-id">
@@ -691,8 +706,9 @@
             </div>
         </a>
 
-        <!-- 产品 5：通灵云双模型官网 -->
-        <a class="product site" href="tianding-qc/通灵云双模型官网-能力优势展示优化版-单文件.html">
+        <!-- 产品 5：通灵云双模型官网（官网前台 + 官网内容管理后台，点击向右展开） -->
+        <div class="product site expandable" id="siteCard" role="button" tabindex="0"
+             aria-expanded="false" aria-controls="siteDetail">
             <div class="prod-top">
                 <div class="prod-id">
                     <div class="prod-icon">通</div>
@@ -701,18 +717,20 @@
                 <span class="stage-pill is-building"><i></i>开发中</span>
             </div>
             <h2 class="prod-name">通灵云双模型官网</h2>
-            <p class="prod-desc">双模型官网原型：模型档案、在线体验、场景赋能与留资转化。</p>
+            <p class="prod-desc">双模型官网前台 + 官网内容管理后台，覆盖模型展示、在线体验与文章编辑发布。</p>
             <div class="flow">
-                <span>官网首页</span><i>→</i><span>模型档案</span><i>→</i><span>在线体验</span>
+                <span>官网前台</span><i>→</i><span>内容后台</span><i>→</i><span>编辑发布</span>
             </div>
             <div class="chips">
-                <span>质检大模型</span><span>营销大模型</span><span>场景赋能</span>
+                <span>官网前台</span><span>内容管理后台</span><span>质检大模型</span><span>营销大模型</span>
             </div>
             <div class="prod-foot">
-                <span class="scale">1 个官网原型</span>
-                <span class="enter">进入官网 →</span>
+                <span class="scale">2 个入口</span>
+                <span class="enter">
+                    <span class="lbl-open">展开</span><span class="lbl-close">收起</span><i class="caret">▾</i>
+                </span>
             </div>
-        </a>
+        </div>
 
         <!-- 产品 6：AI 场景工作台（FDE 对话 + 金融质检） -->
         <a class="product fde" href="智能营销demo.html">
@@ -796,6 +814,63 @@
             </a>
         </div>
     </aside>
+
+    <!-- 官网展开面板：官网前台 + 官网内容管理后台 -->
+    <aside class="detail" id="siteDetail" aria-label="官网子入口" aria-hidden="true">
+        <div class="detail-inner">
+            <div class="detail-head">
+                <div>
+                    <h2>通灵云双模型官网</h2>
+                    <p>两个入口：官网前台负责展示与在线体验，内容管理后台负责文章编辑发布。</p>
+                </div>
+                <button type="button" class="detail-close" id="siteClose" aria-label="收起面板">×</button>
+            </div>
+
+            <!-- 子入口 1：官网前台 -->
+            <a class="product site sub-card front" href="tianding-qc/通灵云双模型官网-能力优势展示优化版-单文件.html">
+                <div class="prod-top">
+                    <div class="prod-id">
+                        <div class="prod-icon">通</div>
+                        <span class="prod-tag">时微科技 · 官网前台</span>
+                    </div>
+                </div>
+                <h2 class="prod-name">通灵云双模型官网</h2>
+                <p class="prod-desc">双模型官网原型：模型档案、在线体验、场景赋能与留资转化。</p>
+                <div class="flow">
+                    <span>官网首页</span><i>→</i><span>模型档案</span><i>→</i><span>在线体验</span>
+                </div>
+                <div class="chips">
+                    <span>质检大模型</span><span>营销大模型</span><span>场景赋能</span>
+                </div>
+                <div class="prod-foot">
+                    <span class="scale">1 个官网前台原型</span>
+                    <span class="enter">进入官网 →</span>
+                </div>
+            </a>
+
+            <!-- 子入口 2：官网内容管理后台 -->
+            <a class="product cms sub-card" href="后台web/官网内容管理后台页面.html">
+                <div class="prod-top">
+                    <div class="prod-id">
+                        <div class="prod-icon">后</div>
+                        <span class="prod-tag">官网 · 内容管理</span>
+                    </div>
+                </div>
+                <h2 class="prod-name">官网内容管理后台</h2>
+                <p class="prod-desc">官网内容中心的后台管理原型：文章编辑发布、分类标签、封面 16:9 裁剪与前台预览。</p>
+                <div class="flow">
+                    <span>编辑文章</span><i>→</i><span>裁剪封面</span><i>→</i><span>前台预览</span><i>→</i><span>发布</span>
+                </div>
+                <div class="chips">
+                    <span>文章管理</span><span>分类标签</span><span>封面裁剪</span><span>预览发布</span>
+                </div>
+                <div class="prod-foot">
+                    <span class="scale">1 个后台原型</span>
+                    <span class="enter">进入后台 →</span>
+                </div>
+            </a>
+        </div>
+    </aside>
     </div>
 </main>
 
@@ -803,46 +878,56 @@
 
 <script>
 (function () {
-    var card = document.getElementById('adsCard');
-    var panel = document.getElementById('adsDetail');
-    var closeBtn = document.getElementById('adsClose');
-    if (!card || !panel) return;
+    var groups = [
+        { card: document.getElementById('adsCard'), panel: document.getElementById('adsDetail'), closeBtn: document.getElementById('adsClose'), cls: 'ads-open' },
+        { card: document.getElementById('siteCard'), panel: document.getElementById('siteDetail'), closeBtn: document.getElementById('siteClose'), cls: 'site-open' }
+    ].filter(function (g) { return g.card && g.panel; });
+    if (!groups.length) return;
 
-    var isOpen = false;
+    function isOpen(g) { return document.body.classList.contains(g.cls); }
 
-    function setOpen(open) {
-        if (open === isOpen) return;
-        isOpen = open;
-        document.body.classList.toggle('ads-open', open);
-        card.setAttribute('aria-expanded', String(open));
-        panel.setAttribute('aria-hidden', String(!open));
+    function setOpen(g, open) {
+        if (open === isOpen(g)) return;
         if (open) {
+            // 同一时间只展开一个面板
+            groups.forEach(function (other) {
+                if (other !== g && isOpen(other)) setOpen(other, false);
+            });
+        }
+        document.body.classList.toggle(g.cls, open);
+        g.card.setAttribute('aria-expanded', String(open));
+        g.panel.setAttribute('aria-hidden', String(!open));
+        if (open && g.closeBtn) {
             // 等面板展开到位再聚焦关闭按钮，避免焦点跳到屏外
             window.setTimeout(function () {
-                if (isOpen && closeBtn) closeBtn.focus({ preventScroll: true });
+                if (isOpen(g)) g.closeBtn.focus({ preventScroll: true });
             }, 460);
         }
     }
 
-    card.addEventListener('click', function () { setOpen(!isOpen); });
+    groups.forEach(function (g) {
+        g.card.addEventListener('click', function () { setOpen(g, !isOpen(g)); });
 
-    card.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-            e.preventDefault();
-            setOpen(!isOpen);
+        g.card.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+                e.preventDefault();
+                setOpen(g, !isOpen(g));
+            }
+        });
+
+        if (g.closeBtn) {
+            g.closeBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                setOpen(g, false);
+                g.card.focus({ preventScroll: true });
+            });
         }
     });
 
-    if (closeBtn) {
-        closeBtn.addEventListener('click', function (e) {
-            e.stopPropagation();
-            setOpen(false);
-            card.focus({ preventScroll: true });
-        });
-    }
-
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && isOpen) setOpen(false);
+        if (e.key === 'Escape') {
+            groups.forEach(function (g) { if (isOpen(g)) setOpen(g, false); });
+        }
     });
 })();
 </script>
