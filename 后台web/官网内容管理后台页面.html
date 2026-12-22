@@ -54,17 +54,23 @@ body{font:14px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:va
 .table td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
 .table tr:hover td{background:#fafbfc}
 .col-check{width:36px}
-.col-idx{width:56px}
+.col-idx{width:48px}
+.col-status{width:84px}
+.col-rec{width:112px}
 input[type=checkbox]{accent-color:var(--brand);width:15px;height:15px;cursor:pointer}
 .td-idx{font-size:13px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.td-time{font-size:12px;color:var(--text-3);white-space:nowrap}
+.rec-cell{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.rec-txt{font-size:12px;color:var(--text-3)}
+.rec-txt.on{color:var(--brand);font-weight:500}
 
 .art-title{display:flex;align-items:center;gap:8px}
 .t-text{font-weight:500;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;cursor:pointer}
 .t-text:hover{color:var(--brand)}
+.t-sub{font-size:12px;color:var(--text-3);margin-top:2px;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tag-badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;line-height:18px}
 .tb-orange{background:var(--brand-light);color:var(--brand)}
-.tb-blue{background:#eaf1ff;color:var(--blue)}
-.status{display:inline-flex;align-items:center;gap:5px;font-size:13px}
+.status{display:inline-flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap}
 .status::before{content:"";width:6px;height:6px;border-radius:50%}
 .status.pub{color:var(--green)}.status.pub::before{background:var(--green)}
 .status.draft{color:var(--text-3)}.status.draft::before{background:var(--text-3)}
@@ -258,7 +264,7 @@ input[type=checkbox]{accent-color:var(--brand);width:15px;height:15px;cursor:poi
     <table class="table">
       <thead><tr>
         <th class="col-check"><input type="checkbox" id="checkAll"></th>
-        <th class="col-idx">序号</th><th>文章</th><th>状态</th><th>浏览量</th><th>发布时间</th><th>操作</th>
+        <th class="col-idx">序号</th><th>文章</th><th class="col-status">状态</th><th class="col-rec">热门推荐</th><th>浏览量</th><th>发布时间</th><th>操作</th>
       </tr></thead>
       <tbody id="artBody"></tbody>
     </table>
@@ -452,13 +458,14 @@ function renderList(){
       <td class="td-idx">${(state.filters.page-1)*PAGE_SIZE+rowIndex+1}</td>
       <td><div class="art-title">
         <div>
-          <span class="t-text" data-preview="${a.id}" title="点击预览文章">${a.pinned?'<span class="tag-badge tb-orange">置顶</span> ':''}${a.recommended?'<span class="tag-badge tb-blue">推荐</span> ':''}${esc(a.title)}</span>
-          <div style="font-size:12px;color:var(--text-3);margin-top:2px">${esc(a.author)} · ${esc(a.summary.slice(0,30))}…</div>
+          <span class="t-text" data-preview="${a.id}" title="点击预览文章">${a.pinned?'<span class="tag-badge tb-orange">置顶</span> ':''}${esc(a.title)}</span>
+          <div class="t-sub">${esc(a.author)} · ${esc(a.summary.slice(0,30))}…</div>
         </div>
       </div></td>
       <td>${statusHtml(a.status)}</td>
+      <td><div class="rec-cell"><label class="switch" title="${a.recommended?'点击关闭热门推荐':'点击设为热门推荐'}"><input type="checkbox" data-rec="${a.id}" ${a.recommended?'checked':''} aria-label="热门推荐"><i></i></label><span class="rec-txt ${a.recommended?'on':''}">${a.recommended?'已推荐':'未推荐'}</span></div></td>
       <td style="font-variant-numeric:tabular-nums">${a.views.toLocaleString()}</td>
-      <td style="font-size:12px;color:var(--text-3)">${a.publishedAt||'—'}</td>
+      <td class="td-time">${a.publishedAt||'—'}</td>
       <td><div class="op-group">
         <button class="btn-text" data-preview="${a.id}">预览</button>
         <button class="btn-text" data-move-up="${a.id}" ${state.filters.page===1&&rowIndex===0?'disabled':''}>上移</button>
@@ -467,7 +474,7 @@ function renderList(){
         ${a.status==='published'?`<button class="btn-text warn" data-off="${a.id}">下线</button>`:`<button class="btn-text" data-pub="${a.id}">发布</button>`}
         <button class="btn-text danger" data-del="${a.id}">删除</button>
       </div></td>
-    </tr>`).join('')||'<tr><td colspan="7"><div class="empty">没有符合条件的内容</div></td></tr>';
+    </tr>`).join('')||'<tr><td colspan="8"><div class="empty">没有符合条件的内容</div></td></tr>';
 
   // 分页
   let ph=`<span class="p-total">共 ${list.length} 条，第 ${state.filters.page}/${pages} 页</span>`;
@@ -507,8 +514,16 @@ $('#artBody').addEventListener('change',e=>{
     e.target.checked?state.selected.add(id):state.selected.delete(id);
     $('#selInfo').textContent=`已选 ${state.selected.size} 项 · 共 ${filteredArticles().length} 条`;
     $('#checkAll').checked=false;
+  }else if(e.target.type==='checkbox'&&e.target.dataset.rec){
+    toggleRecommend(+e.target.dataset.rec,e.target.checked);
   }
 });
+function toggleRecommend(id,on){
+  const a=DB.articles.find(x=>x.id===id);if(!a||a.recommended===on)return;
+  a.recommended=on;a.updatedAt=now();
+  toast(on?'已设为热门推荐':'已关闭热门推荐');
+  render();
+}
 
 function applyFilter(){state.filters.kw=$('#fKw').value.trim();state.filters.cat=$('#fCat').value;state.filters.status=$('#fStatus').value;state.filters.page=1;renderList()}
 function resetFilter(){$('#fKw').value='';$('#fCat').value='';$('#fStatus').value='';state.filters={kw:'',cat:'',status:'',page:1};renderList()}
@@ -666,7 +681,7 @@ function renderEditorForm(){
         <button type="button" class="btn-link" data-addlink="${f}">＋ 添加${label}</button>
       </div>`).join('')}
     <div class="switch-row"><label>置顶展示</label><label class="switch"><input type="checkbox" id="edFPinned" ${a.pinned?'checked':''}><i></i></label></div>
-    <div class="switch-row"><label>首页推荐</label><label class="switch"><input type="checkbox" id="edFRec" ${a.recommended?'checked':''}><i></i></label></div>`;
+    <div class="switch-row"><label>热门推荐</label><label class="switch"><input type="checkbox" id="edFRec" ${a.recommended?'checked':''}><i></i></label></div>`;
 
   // 绑定编辑器内事件
   const coverBox=$('#edCoverBox'),coverFile=$('#edCoverFile');
