@@ -54,11 +54,13 @@ body{font:14px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:va
 .table td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
 .table tr:hover td{background:#fafbfc}
 .col-check{width:36px}
+.col-idx{width:56px}
 input[type=checkbox]{accent-color:var(--brand);width:15px;height:15px;cursor:pointer}
+.td-idx{font-size:13px;color:var(--text-3);font-variant-numeric:tabular-nums}
 
 .art-title{display:flex;align-items:center;gap:8px}
-.cover-thumb{width:56px;height:36px;border-radius:5px;flex:none;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.9);font-size:10px;letter-spacing:1px}
-.t-text{font-weight:500;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.t-text{font-weight:500;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;cursor:pointer}
+.t-text:hover{color:var(--brand)}
 .tag-badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;line-height:18px}
 .tb-orange{background:var(--brand-light);color:var(--brand)}
 .tb-blue{background:#eaf1ff;color:var(--blue)}
@@ -106,14 +108,12 @@ input[type=checkbox]{accent-color:var(--brand);width:15px;height:15px;cursor:poi
 .rte-foot{border-top:1px solid var(--line);padding:4px 12px;font-size:12px;color:var(--text-3);background:#fafbfc;display:flex;justify-content:space-between}
 
 .cover-row{display:flex;gap:12px;align-items:flex-start}
-.cover-box{border:1px dashed var(--line);border-radius:8px;width:140px;height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--text-3);font-size:12px;cursor:pointer;transition:.15s;flex:none}
+.cover-box{border:1px dashed var(--line);border-radius:8px;width:160px;height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--text-3);font-size:12px;cursor:pointer;transition:.15s;flex:none;position:relative;overflow:hidden}
 .cover-box:hover{border-color:var(--brand);color:var(--brand)}
 .cover-box.filled{color:#fff;border-style:solid}
 .cover-box.filled .cv-tip{color:rgba(255,255,255,.85)}
-.cover-box{position:relative;overflow:hidden}
 .cover-box img{width:100%;height:100%;object-fit:cover}
 .cover-box .cv-tip{position:absolute;bottom:0;left:0;right:0;padding:4px;background:rgba(0,0,0,.55);text-align:center}
-.cover-thumb img{width:100%;height:100%;object-fit:cover;border-radius:5px}
 .color-chips{display:flex;flex-wrap:wrap;gap:6px}
 .cchip{width:28px;height:28px;border-radius:6px;border:2px solid transparent;cursor:pointer;transition:.15s}
 .cchip.on{border-color:var(--text-1);box-shadow:0 0 0 2px #fff inset}
@@ -130,6 +130,16 @@ input[type=checkbox]{accent-color:var(--brand);width:15px;height:15px;cursor:poi
 .switch input:checked+i{background:var(--brand)}
 .switch input:checked+i::after{left:20px}
 
+/* 封面裁剪（固定 16:9） */
+.modal.crop{width:760px}
+.crop-viewport{background:#1b1f26;border-radius:8px;padding:18px;display:flex;align-items:center;justify-content:center;min-height:300px;overflow:hidden}
+.crop-stage{position:relative;line-height:0;user-select:none;touch-action:none}
+.crop-stage img{display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.crop-box{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(10,12,16,.62);cursor:move;touch-action:none}
+.crop-box::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.35) 1px,transparent 1px);background-size:33.333% 33.333%;background-position:-1px -1px}
+.crop-handle{position:absolute;right:-9px;bottom:-9px;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--brand);cursor:nwse-resize;box-shadow:0 1px 4px rgba(0,0,0,.35);touch-action:none}
+.crop-tip{font-size:12px;color:var(--text-3);text-align:center;margin-top:10px}
+
 /* 分类/标签小管理弹窗 */
 .mgmt-list{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px;margin-bottom:10px}
 .mgmt-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px}
@@ -145,6 +155,50 @@ input[type=checkbox]{accent-color:var(--brand);width:15px;height:15px;cursor:poi
 .toast.ok::before{content:"✓ ";color:#4ade80}
 .toast.warn::before{content:"! ";color:#fbbf24}
 
+/* 链接配置（关联产品及方案） */
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.link-hint{font-size:12px;color:var(--text-3);margin-left:6px}
+.link-list{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.link-row{display:flex;gap:8px;align-items:center}
+.link-row .input{flex:1.35;min-width:0}
+.link-row .input.lk-url{flex:1;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.lk-del{width:28px;height:28px;flex:none;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--text-3);font-size:15px;line-height:1;cursor:pointer;padding:0}
+.lk-del:hover{border-color:var(--red);color:var(--red)}
+.link-empty{font-size:12px;color:var(--text-3);border:1px dashed var(--line);border-radius:6px;padding:9px 10px;text-align:center}
+
+/* 预览弹窗 */
+.modal.preview{width:860px}
+.modal.preview .modal-body{padding:0;background:#fff}
+.pv-mode{font-size:12px;font-weight:400;color:var(--text-3);margin-left:8px}
+.pv-wrap{padding-bottom:10px}
+.pv-cover{aspect-ratio:16/9;width:100%;position:relative;overflow:hidden;display:flex;align-items:flex-start;background:#eef0f3}
+.pv-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.pv-cat{position:absolute;top:16px;left:28px;background:rgba(255,255,255,.94);color:var(--brand);font-size:12px;font-weight:600;padding:3px 10px;border-radius:12px;line-height:18px}
+.pv-inner{padding:22px 32px 26px}
+.pv-draft{display:inline-block;margin-bottom:12px;font-size:12px;color:#b45309;background:#fff7e6;border:1px solid #ffe0a3;border-radius:5px;padding:4px 10px}
+.pv-title{font-size:24px;line-height:1.4;font-weight:700;letter-spacing:-.2px;color:var(--text-1)}
+.pv-meta{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--text-3);margin-top:10px}
+.pv-meta .pv-tags{color:var(--brand)}
+.pv-summary{margin-top:16px;padding:12px 16px;background:var(--brand-light);border-left:3px solid var(--brand);border-radius:0 6px 6px 0;color:var(--text-2);font-size:14px;line-height:1.75}
+.pv-content{margin-top:20px;font-size:15px;line-height:1.9;color:#2b3038}
+.pv-content p{margin:0 0 12px}
+.pv-content h3{font-size:17px;margin:18px 0 8px;color:var(--text-1)}
+.pv-content blockquote{margin:12px 0;padding:8px 14px;border-left:3px solid var(--line);background:#fafbfc;color:var(--text-2);font-size:14px}
+.pv-content img{max-width:100%;border-radius:6px;display:block;margin:10px 0}
+.pv-content a{color:var(--brand)}
+.pv-sec{margin-top:26px;padding-top:18px;border-top:1px dashed var(--line)}
+.pv-sec-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--text-1);margin-bottom:10px}
+.pv-sec-h::before{content:"";width:3px;height:14px;border-radius:2px;background:var(--brand);flex:none}
+.pv-sec-sub{font-weight:400;font-size:12px;color:var(--text-3)}
+.pv-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pv-card{display:block;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:11px 13px;background:#fff;transition:.15s;min-width:0}
+.pv-card:hover{border-color:var(--brand);box-shadow:0 4px 14px rgba(255,106,0,.1)}
+.pv-card-tag{display:inline-block;font-size:11px;line-height:16px;padding:0 7px;border-radius:9px;background:var(--brand-light);color:var(--brand);margin-bottom:6px}
+.pv-card-title{display:block;font-size:13px;font-weight:600;color:var(--text-1);line-height:1.55}
+.pv-card:hover .pv-card-title{color:var(--brand)}
+.pv-card-url{display:block;font-size:11.5px;color:var(--text-3);font-family:ui-monospace,Menlo,Consolas,monospace;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pv-foot-tip{font-size:12px;color:var(--text-3);margin-right:auto;align-self:center}
+
 .empty{text-align:center;color:var(--text-3);padding:40px 0;font-size:13px}
 
 @media(max-width:800px){
@@ -153,6 +207,12 @@ input[type=checkbox]{accent-color:var(--brand);width:15px;height:15px;cursor:poi
   .stat-chip .sc-val{font-size:18px}
   .modal{width:96vw}
   .cover-row{flex-direction:column}
+  .field-grid{grid-template-columns:1fr}
+  .pv-cards{grid-template-columns:1fr}
+  .pv-inner{padding:18px 18px 22px}
+  .pv-title{font-size:20px}
+  .link-row{flex-wrap:wrap}
+  .link-row .input.lk-url{flex-basis:100%}
 }
 </style>
 </head>
@@ -198,7 +258,7 @@ input[type=checkbox]{accent-color:var(--brand);width:15px;height:15px;cursor:poi
     <table class="table">
       <thead><tr>
         <th class="col-check"><input type="checkbox" id="checkAll"></th>
-        <th>文章</th><th>状态</th><th>浏览量</th><th>发布时间</th><th>操作</th>
+        <th class="col-idx">序号</th><th>文章</th><th>状态</th><th>浏览量</th><th>发布时间</th><th>操作</th>
       </tr></thead>
       <tbody id="artBody"></tbody>
     </table>
@@ -216,8 +276,33 @@ input[type=checkbox]{accent-color:var(--brand);width:15px;height:15px;cursor:poi
     <div class="modal-body" id="edBody"></div>
     <div class="modal-foot">
       <button class="btn" onclick="closeEditor()">取 消</button>
+      <button class="btn" onclick="previewEditing()">预 览</button>
       <button class="btn" onclick="saveArticle('draft')">保存草稿</button>
       <button class="btn btn-primary" onclick="saveArticle('published')">发 布</button>
+    </div>
+  </div>
+</div>
+
+<!-- 封面裁剪弹窗 -->
+<div class="modal-mask" id="cropMask" hidden>
+  <div class="modal crop">
+    <div class="modal-head">
+      <span>裁剪封面图<span class="pv-mode">比例 16:9</span></span>
+      <button class="modal-close" onclick="closeCrop()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="crop-viewport" id="cropViewport">
+        <div class="crop-stage" id="cropStage">
+          <img id="cropImg" alt="待裁剪图片" draggable="false">
+          <div class="crop-box" id="cropBox"><span class="crop-handle" data-handle="se" title="拖动缩放"></span></div>
+        </div>
+      </div>
+      <div class="crop-tip">拖动裁剪框调整位置 · 拖动右下角手柄缩放（比例锁定 16:9）</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeCrop()">取 消</button>
+      <button class="btn" onclick="chooseCoverAgain()">重新选择</button>
+      <button class="btn btn-primary" onclick="confirmCrop()">确认裁剪</button>
     </div>
   </div>
 </div>
@@ -243,6 +328,22 @@ input[type=checkbox]{accent-color:var(--brand);width:15px;height:15px;cursor:poi
   </div>
 </div>
 
+<!-- 文章预览弹窗 -->
+<div class="modal-mask" id="previewMask" hidden>
+  <div class="modal preview">
+    <div class="modal-head">
+      <span>文章预览<span class="pv-mode" id="pvMode"></span></span>
+      <button class="modal-close" onclick="closePreview()">×</button>
+    </div>
+    <div class="modal-body" id="pvBody"></div>
+    <div class="modal-foot">
+      <span class="pv-foot-tip">模拟官网内容中心文章详情页展示效果</span>
+      <button class="btn" id="pvEditBtn" onclick="previewToEdit()">编辑本文</button>
+      <button class="btn" onclick="closePreview()">关 闭</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -253,7 +354,7 @@ const DB={
     {id:1,name:'产品动态',color:COVERS.orange},
     {id:2,name:'行业洞察',color:COVERS.blue},
     {id:3,name:'客户案例',color:COVERS.green},
-    {id:4,name:'公司公告',color:COVERS.purple},
+    {id:4,name:'行业政策',color:COVERS.purple},
   ],
   tags:[
     {id:1,name:'猩造AI'},{id:2,name:'智能质检'},{id:3,name:'智慧触达'},
@@ -276,6 +377,24 @@ const DB={
   ]
 };
 let nextId=13,nextCatId=5,nextTagId=9;
+
+/* ===== 文章关联配置（标题 + 链接） ===== */
+const LINK_FIELDS=[
+  ['products','关联产品及方案','产品 / 方案名称 + 官网落地页，展示为文末产品卡片']
+];
+const cloneLinks=v=>Array.isArray(v)?v.map(x=>({title:String(x?.title??''),url:String(x?.url??'')})):[];
+DB.articles.forEach(a=>{LINK_FIELDS.forEach(([f])=>{a[f]=cloneLinks(a[f])})});
+Object.assign(DB.articles[0],{
+  products:[
+    {title:'猩造AI · 营销短视频批量生成',url:'/products/xingzao-ai'},
+    {title:'智慧触达 · 多波次触达编排',url:'/products/smart-reach'}
+  ]
+});
+Object.assign(DB.articles[1],{
+  products:[
+    {title:'智能质检 · 大模型语义质检平台',url:'/products/smart-qc'}
+  ]
+});
 
 /* ===== 工具 ===== */
 const $=s=>document.querySelector(s);
@@ -330,10 +449,10 @@ function renderList(){
   $('#artBody').innerHTML=rows.map((a,rowIndex)=>`
     <tr>
       <td><input type="checkbox" data-id="${a.id}" ${state.selected.has(a.id)?'checked':''}></td>
+      <td class="td-idx">${(state.filters.page-1)*PAGE_SIZE+rowIndex+1}</td>
       <td><div class="art-title">
-        <span class="cover-thumb" style="background:${COVERS[a.cover]||COVERS.dark}">${a.coverImage?`<img src="${esc(a.coverImage)}" alt="文章封面">`:'封面'}</span>
         <div>
-          <span class="t-text">${a.pinned?'<span class="tag-badge tb-orange">置顶</span> ':''}${a.recommended?'<span class="tag-badge tb-blue">推荐</span> ':''}${esc(a.title)}</span>
+          <span class="t-text" data-preview="${a.id}" title="点击预览文章">${a.pinned?'<span class="tag-badge tb-orange">置顶</span> ':''}${a.recommended?'<span class="tag-badge tb-blue">推荐</span> ':''}${esc(a.title)}</span>
           <div style="font-size:12px;color:var(--text-3);margin-top:2px">${esc(a.author)} · ${esc(a.summary.slice(0,30))}…</div>
         </div>
       </div></td>
@@ -341,13 +460,14 @@ function renderList(){
       <td style="font-variant-numeric:tabular-nums">${a.views.toLocaleString()}</td>
       <td style="font-size:12px;color:var(--text-3)">${a.publishedAt||'—'}</td>
       <td><div class="op-group">
+        <button class="btn-text" data-preview="${a.id}">预览</button>
         <button class="btn-text" data-move-up="${a.id}" ${state.filters.page===1&&rowIndex===0?'disabled':''}>上移</button>
         <button class="btn-text" data-move-down="${a.id}" ${(state.filters.page-1)*PAGE_SIZE+rowIndex===list.length-1?'disabled':''}>下移</button>
         <button class="btn-text" data-edit="${a.id}">编辑</button>
         ${a.status==='published'?`<button class="btn-text warn" data-off="${a.id}">下线</button>`:`<button class="btn-text" data-pub="${a.id}">发布</button>`}
         <button class="btn-text danger" data-del="${a.id}">删除</button>
       </div></td>
-    </tr>`).join('')||'<tr><td colspan="6"><div class="empty">没有符合条件的内容</div></td></tr>';
+    </tr>`).join('')||'<tr><td colspan="7"><div class="empty">没有符合条件的内容</div></td></tr>';
 
   // 分页
   let ph=`<span class="p-total">共 ${list.length} 条，第 ${state.filters.page}/${pages} 页</span>`;
@@ -362,6 +482,8 @@ function statusHtml(s){return{published:'<span class="status pub">已发布</spa
 /* ===== 事件委托 ===== */
 document.addEventListener('click',e=>{
   const t=e.target;
+  const pv=t.closest('[data-preview]');
+  if(pv){openPreview(+pv.dataset.preview);return}
   if(t.dataset.moveUp) moveArticle(+t.dataset.moveUp,-1);
   if(t.dataset.moveDown) moveArticle(+t.dataset.moveDown,1);
   if(t.dataset.edit) openEditor(+t.dataset.edit);
@@ -434,12 +556,63 @@ function bulkDelete(){
 /* ===== 编辑器 ===== */
 function openEditor(id){
   const src=DB.articles.find(a=>a.id===id);
-  state.editing=src?{...src,tagIds:[...src.tagIds]}:{id:0,title:'',summary:'',categoryId:DB.categories[0].id,tagIds:[],author:'运营管理员',cover:'orange',status:'draft',pinned:false,recommended:false,body:''};
+  state.editing=src
+    ?{...src,tagIds:[...src.tagIds],products:cloneLinks(src.products)}
+    :{id:0,title:'',summary:'',categoryId:DB.categories[0].id,tagIds:[],author:'运营管理员',cover:'orange',coverImage:'',status:'draft',pinned:false,recommended:false,views:0,publishedAt:'',body:'',products:[]};
   $('#edTitle').textContent=id?'编辑文章':'新建文章';
   renderEditorForm();
   $('#editorMask').hidden=false;
 }
 function closeEditor(){$('#editorMask').hidden=true;state.editing=null}
+
+/* 把表单当前值写回 state.editing（避免切换标签 / 预览时丢失未保存输入） */
+function syncFormToState(){
+  const a=state.editing;if(!a)return;
+  const t=$('#edFTitle'),s=$('#edFSummary'),r=$('#edFRte'),p=$('#edFPinned'),rc=$('#edFRec'),ct=$('#edFCat'),au=$('#edFAuthor');
+  if(t)a.title=t.value;
+  if(s)a.summary=s.value;
+  if(r)a.body=r.innerHTML;
+  if(p)a.pinned=p.checked;
+  if(rc)a.recommended=rc.checked;
+  if(ct)a.categoryId=+ct.value;
+  if(au)a.author=au.value.trim();
+  LINK_FIELDS.forEach(([f])=>{a[f]=readLinkList(f)});
+}
+
+/* 链接配置：读取 / 渲染 / 增删 */
+function readLinkList(field){
+  const box=$('#ed-'+field);
+  if(!box)return state.editing[field]||[];
+  return [...box.querySelectorAll('.link-row')].map(row=>({
+    title:row.querySelector('[data-lk="title"]').value.trim(),
+    url:row.querySelector('[data-lk="url"]').value.trim()
+  }));
+}
+function linkRowsHtml(list){
+  if(!list.length)return '<div class="link-empty">暂未添加，点击下方按钮新增一项</div>';
+  return list.map(r=>`
+    <div class="link-row">
+      <input class="input" data-lk="title" value="${esc(r.title)}" placeholder="标题（必填）">
+      <input class="input lk-url" data-lk="url" value="${esc(r.url)}" placeholder="链接，如 https://example.com/xxx 或 /news/xxx">
+      <button type="button" class="lk-del" data-dellink title="删除这一项" aria-label="删除这一项">×</button>
+    </div>`).join('');
+}
+function renderLinkList(field){
+  const box=$('#ed-'+field);if(!box)return;
+  box.innerHTML=linkRowsHtml(state.editing[field]||[]);
+}
+function addLinkRow(field){
+  syncFormToState();
+  state.editing[field]=(state.editing[field]||[]).concat({title:'',url:''});
+  renderLinkList(field);
+  const rows=$('#ed-'+field).querySelectorAll('.link-row');
+  rows[rows.length-1]?.querySelector('[data-lk="title"]').focus();
+}
+function delLinkRow(field,index){
+  syncFormToState();
+  state.editing[field]=(state.editing[field]||[]).filter((_,i)=>i!==index);
+  renderLinkList(field);
+}
 
 function renderEditorForm(){
   const a=state.editing;
@@ -448,13 +621,19 @@ function renderEditorForm(){
       <input class="input" id="edFTitle" value="${esc(a.title)}" placeholder="建议不超过 30 字"></div>
     <div class="field"><label>文章摘要 <span class="req">*</span></label>
       <textarea class="textarea" id="edFSummary" maxlength="120" placeholder="展示在内容中心列表页，建议 40~80 字">${esc(a.summary)}</textarea></div>
+    <div class="field-grid">
+      <div class="field"><label>所属分类</label>
+        <select class="select" id="edFCat">${DB.categories.map(c=>`<option value="${c.id}" ${c.id===a.categoryId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+      <div class="field"><label>作者 / 来源部门</label>
+        <input class="input" id="edFAuthor" value="${esc(a.author||'')}" placeholder="如：产品团队"></div>
+    </div>
     <div class="field"><label for="edCoverFile">封面图</label>
       <div class="cover-row">
         <div class="cover-box ${a.coverImage||a.cover?'filled':''}" id="edCoverBox" role="button" tabindex="0" aria-label="选择本地封面图片" style="${!a.coverImage&&a.cover?`background:${COVERS[a.cover]}`:''}">
           ${a.coverImage?`<img src="${esc(a.coverImage)}" alt="封面预览"><span class="cv-tip">点击更换</span>`:a.cover?'<span class="cv-tip">点击更换</span>':'<span style="font-size:18px">＋</span><span>选择图片</span>'}
         </div>
         <input id="edCoverFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
-        <span style="font-size:12px;color:var(--text-3);line-height:1.6">点击封面选择本地图片<br>支持 PNG、JPG、WebP、GIF，最大 3 MB</span>
+        <span style="font-size:12px;color:var(--text-3);line-height:1.6">点击封面选择本地图片<br>支持 PNG、JPG、WebP、GIF，最大 3 MB<br>上传后可手动裁剪，比例 16:9</span>
       </div></div>
     <div class="field"><label>正文内容 <span class="req">*</span></label>
       <div class="rte">
@@ -480,7 +659,14 @@ function renderEditorForm(){
       </div>
       <button class="btn-link" style="margin-top:4px" onclick="openMgmt('tag')">管理标签</button>
     </div>
-    <div class="switch-row"><label>置顶展示</label><label class="switch"><input type="checkbox" id="edFPinned" ${a.pinned?'checked':''}><i></i></label></div>`;
+    ${LINK_FIELDS.map(([f,label,hint])=>`
+      <div class="field">
+        <label>${label}<span class="link-hint">${hint}</span></label>
+        <div class="link-list" id="ed-${f}">${linkRowsHtml(a[f]||[])}</div>
+        <button type="button" class="btn-link" data-addlink="${f}">＋ 添加${label}</button>
+      </div>`).join('')}
+    <div class="switch-row"><label>置顶展示</label><label class="switch"><input type="checkbox" id="edFPinned" ${a.pinned?'checked':''}><i></i></label></div>
+    <div class="switch-row"><label>首页推荐</label><label class="switch"><input type="checkbox" id="edFRec" ${a.recommended?'checked':''}><i></i></label></div>`;
 
   // 绑定编辑器内事件
   const coverBox=$('#edCoverBox'),coverFile=$('#edCoverFile');
@@ -493,10 +679,13 @@ function renderEditorForm(){
     const reader=new FileReader();
     reader.onload=()=>{
       if(state.editing!==a)return;
-      a.coverImage=reader.result;
-      coverBox.style.background='';
-      coverBox.classList.add('filled');
-      coverBox.innerHTML=`<img src="${esc(a.coverImage)}" alt="封面预览"><span class="cv-tip">点击更换</span>`;
+      openCrop(reader.result,dataUrl=>{
+        if(state.editing!==a)return;
+        a.coverImage=dataUrl;
+        coverBox.style.background='';
+        coverBox.classList.add('filled');
+        coverBox.innerHTML=`<img src="${esc(a.coverImage)}" alt="封面预览"><span class="cv-tip">点击更换</span>`;
+      });
     };
     reader.onerror=()=>toast('图片读取失败，请重新选择','warn');
     reader.readAsDataURL(file);
@@ -504,6 +693,7 @@ function renderEditorForm(){
   });
   $('#edTags').addEventListener('click',e=>{
     const c=e.target.closest('.chip');if(!c)return;
+    syncFormToState();
     const id=+c.dataset.tag;
     const ids=state.editing.tagIds;
     state.editing.tagIds=ids.includes(id)?ids.filter(x=>x!==id):[...ids,id];
@@ -528,16 +718,132 @@ function renderEditorForm(){
 }
 function updateWordCount(){const el=$('#edFRte');if(el)$('#edWordCount').textContent=`字数：${el.innerText.replace(/\s/g,'').length}`}
 
+/* 链接配置项的增删（事件委托挂在 #edBody 上，重渲染后仍生效） */
+$('#edBody').addEventListener('click',e=>{
+  const add=e.target.closest('[data-addlink]');
+  if(add){addLinkRow(add.dataset.addlink);return}
+  const del=e.target.closest('[data-dellink]');
+  if(del){
+    const box=del.closest('.link-list');
+    const field=box.id.replace(/^ed-/,'');
+    const index=[...box.querySelectorAll('.link-row')].indexOf(del.closest('.link-row'));
+    if(index>=0)delLinkRow(field,index);
+  }
+});
+
+/* ===== 封面裁剪（固定 16:9） ===== */
+const cropState={img:null,dataUrl:'',apply:null,scale:1,dispW:0,dispH:0,box:{x:0,y:0,w:0,h:0}};
+let cropDrag=null;
+const cropClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+function openCrop(dataUrl,apply){
+  const img=new Image();
+  img.onload=()=>{
+    if(!img.naturalWidth||!img.naturalHeight)return toast('图片尺寸异常，请更换图片','warn');
+    cropState.img=img;cropState.dataUrl=dataUrl;cropState.apply=apply;
+    $('#cropImg').src=dataUrl;
+    $('#cropMask').hidden=false;
+    layoutCrop();
+  };
+  img.onerror=()=>toast('图片加载失败，请重新选择','warn');
+  img.src=dataUrl;
+}
+function layoutCrop(){
+  const img=cropState.img;if(!img)return;
+  const vp=$('#cropViewport');
+  const maxW=Math.min(660,Math.max(220,vp.clientWidth-36));
+  const maxH=Math.min(400,Math.max(200,Math.round(window.innerHeight*0.5)));
+  const scale=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight);
+  const dw=Math.round(img.naturalWidth*scale),dh=Math.round(img.naturalHeight*scale);
+  cropState.scale=scale;cropState.dispW=dw;cropState.dispH=dh;
+  const view=$('#cropImg');view.style.width=dw+'px';view.style.height=dh+'px';
+  // 初始裁剪框：占画面约 86%，居中，比例 16:9
+  let bw=dw*0.86,bh=bw*9/16;
+  if(bh>dh*0.86){bh=dh*0.86;bw=bh*16/9}
+  bw=Math.round(bw);bh=Math.round(bw*9/16);
+  cropState.box={x:Math.round((dw-bw)/2),y:Math.round((dh-bh)/2),w:bw,h:bh};
+  paintCropBox();
+}
+function paintCropBox(){
+  const b=cropState.box,el=$('#cropBox');
+  el.style.left=b.x+'px';el.style.top=b.y+'px';el.style.width=b.w+'px';el.style.height=b.h+'px';
+}
+$('#cropBox').addEventListener('pointerdown',e=>{
+  if(!cropState.dataUrl)return;
+  e.preventDefault();
+  cropDrag={mode:e.target.closest('.crop-handle')?'resize':'move',px:e.clientX,py:e.clientY,box:{...cropState.box}};
+  $('#cropBox').setPointerCapture(e.pointerId);
+});
+$('#cropBox').addEventListener('pointermove',e=>{
+  if(!cropDrag)return;
+  const {dispW,dispH}=cropState;
+  const dx=e.clientX-cropDrag.px,dy=e.clientY-cropDrag.py;
+  const b=cropDrag.box;
+  if(cropDrag.mode==='move'){
+    cropState.box={...b,x:Math.round(cropClamp(b.x+dx,0,dispW-b.w)),y:Math.round(cropClamp(b.y+dy,0,dispH-b.h))};
+  }else{
+    // 右下角缩放：左上角固定，比例锁定 16:9
+    const minW=Math.max(64,Math.round(dispW*0.12));
+    const maxW=Math.min(dispW-b.x,Math.round((dispH-b.y)*16/9));
+    let w=cropClamp(b.w+Math.max(dx,dy*16/9),Math.min(minW,maxW),maxW);
+    w=Math.round(w);
+    cropState.box={...b,w,h:Math.round(w*9/16)};
+  }
+  paintCropBox();
+});
+$('#cropBox').addEventListener('pointerup',()=>{cropDrag=null});
+$('#cropBox').addEventListener('pointercancel',()=>{cropDrag=null});
+function closeCrop(){
+  cropDrag=null;
+  $('#cropMask').hidden=true;
+  cropState.img=null;cropState.dataUrl='';cropState.apply=null;
+}
+function chooseCoverAgain(){
+  closeCrop();
+  const input=$('#edCoverFile');
+  if(input)input.click();
+  else toast('请在编辑弹窗中重新选择封面图','warn');
+}
+function confirmCrop(){
+  const {img,box,scale,dataUrl,apply}=cropState;
+  if(!img||!dataUrl)return;
+  const sx=box.x/scale,sy=box.y/scale,sw=box.w/scale,sh=sw*9/16;
+  const outW=Math.min(1920,Math.max(16,Math.round(sw))),outH=Math.round(outW*9/16);
+  const canvas=document.createElement('canvas');
+  canvas.width=outW;canvas.height=outH;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,outW,outH);
+  ctx.imageSmoothingQuality='high';
+  ctx.drawImage(img,sx,sy,sw,sh,0,0,outW,outH);
+  const result=canvas.toDataURL('image/jpeg',0.9);
+  closeCrop();
+  if(apply)apply(result);
+}
+
+/* 校验并规整链接配置 */
+function validateLinks(a){
+  for(const [field,label] of LINK_FIELDS){
+    const rows=(a[field]||[]).filter(r=>r.title||r.url);
+    rows.forEach((r,i)=>{
+      if(!r.title||!r.url)throw new Error(`${label}第 ${i+1} 项：标题和链接需同时填写`);
+      if(!/^(https?:\/\/|\/)/i.test(r.url))throw new Error(`${label}第 ${i+1} 项：链接需以 http(s):// 或 / 开头`);
+    });
+    a[field]=rows;
+  }
+}
+
 function saveArticle(status){
+  syncFormToState();
   const a=state.editing;
-  a.title=$('#edFTitle').value.trim();
-  a.summary=$('#edFSummary').value.trim();
+  a.title=(a.title||'').trim();
+  a.summary=(a.summary||'').trim();
   a.body=$('#edFRte').innerHTML;
   a.pinned=$('#edFPinned').checked;
 
   if(!a.title)return toast('请填写文章标题','warn');
   if(!a.summary)return toast('请填写文章摘要','warn');
   if(!a.body||!a.body.replace(/<[^>]+>/g,'').trim())return toast('请填写正文内容','warn');
+  try{validateLinks(a)}catch(err){return toast(err.message,'warn')}
 
   a.status=status;a.updatedAt=now();
   if(status==='published'&&!a.publishedAt)a.publishedAt=now();
@@ -549,6 +855,77 @@ function saveArticle(status){
   closeEditor();
   toast(status==='published'?'发布成功，内容中心已可见':'草稿已保存');
   state.filters.page=1;render();
+}
+
+/* ===== 文章预览 ===== */
+const previewState={id:0,fromEditor:false};
+
+function openPreview(id){
+  const src=DB.articles.find(x=>x.id===id);
+  if(!src)return;
+  previewState.id=id;previewState.fromEditor=false;
+  renderPreview(src,false);
+  $('#previewMask').hidden=false;
+}
+function previewEditing(){
+  if(!state.editing)return;
+  syncFormToState();
+  const copy=JSON.parse(JSON.stringify(state.editing));
+  previewState.fromEditor=true;
+  renderPreview(copy,true);
+  $('#previewMask').hidden=false;
+}
+function closePreview(){$('#previewMask').hidden=true}
+function previewToEdit(){
+  const fromEditor=previewState.fromEditor,id=previewState.id;
+  closePreview();
+  if(!fromEditor)openEditor(id);
+}
+
+function pvSection(title,sub,inner){
+  return `<section class="pv-sec"><div class="pv-sec-h">${title}<span class="pv-sec-sub">${sub}</span></div>${inner}</section>`;
+}
+function pvLinkCards(list,kind){
+  return `<div class="pv-cards">${list.map(r=>`
+    <a class="pv-card" href="${esc(r.url)}" target="_blank" rel="noopener">
+      <span class="pv-card-tag">${kind}</span>
+      <span class="pv-card-title">${esc(r.title)}</span>
+      <span class="pv-card-url">${esc(r.url)} ↗</span>
+    </a>`).join('')}</div>`;
+}
+
+function renderPreview(a,isEditing){
+  const cat=DB.categories.find(c=>c.id===a.categoryId);
+  const tags=(a.tagIds||[]).map(id=>tagById(id)).filter(Boolean);
+  const products=(a.products||[]).filter(r=>r.title||r.url);
+  const modeText=isEditing?'编辑中 · 未保存':{published:'已发布',draft:'草稿',offline:'已下线'}[a.status]||'';
+  $('#pvMode').textContent=modeText?`· ${modeText}`:'';
+  $('#pvEditBtn').hidden=isEditing;
+
+  const coverStyle=a.coverImage?'':`background:${COVERS[a.cover]||COVERS.dark}`;
+  const meta=[
+    a.author?`<span>${esc(a.author)}</span>`:'',
+    a.publishedAt?`<span>${esc(a.publishedAt)}</span>`:'<span>尚未发布</span>',
+    `<span>${(a.views||0).toLocaleString()} 次浏览</span>`,
+    tags.length?`<span class="pv-tags">${tags.map(t=>`#${esc(t.name)}`).join(' ')}</span>`:''
+  ].filter(Boolean).join('');
+
+  $('#pvBody').innerHTML=`
+    <div class="pv-wrap">
+      <div class="pv-cover" style="${coverStyle}">
+        ${a.coverImage?`<img src="${esc(a.coverImage)}" alt="封面">`:''}
+        ${cat?`<span class="pv-cat">${esc(cat.name)}</span>`:''}
+      </div>
+      <div class="pv-inner">
+        ${isEditing?'<div class="pv-draft">编辑中预览 · 当前内容尚未保存</div>':''}
+        <h1 class="pv-title">${esc(a.title||'（未填写标题）')}</h1>
+        <div class="pv-meta">${meta}</div>
+        ${a.summary?`<div class="pv-summary">${esc(a.summary)}</div>`:''}
+        <div class="pv-content">${a.body||'<p style="color:var(--text-3)">（暂无正文）</p>'}</div>
+        ${products.length?pvSection('关联产品及方案','点击了解详情',pvLinkCards(products,'产品')):''}
+      </div>
+    </div>`;
+  $('#pvBody').scrollTop=0;
 }
 
 /* ===== 分类/标签管理小弹窗 ===== */
