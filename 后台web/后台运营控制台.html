@@ -373,6 +373,12 @@
         }
         .pricing-group-header .badge { font-size: 11px; font-weight: 400; color: var(--text-muted); }
         .pricing-name { font-size: 13px; font-weight: 600; }
+        /* 视频生成计费矩阵 */
+        .vp-input { width: 78px; text-align: center; padding: 4px 6px; }
+        .vp-input::placeholder { color: #c2c6d0; font-size: 11px; }
+        .vp-hint { font-size: 11px; color: var(--text-muted); }
+        .vp-default-row, .vp-default-row:hover { background: #F7F9FF; }
+        .vp-default-row td { border-top: 1px solid var(--border); }
         .pricing-value { font-size: 14px; font-weight: 700; color: var(--primary); }
         .pricing-unit { font-size: 12px; color: var(--text-muted); font-weight: 400; }
 
@@ -1482,15 +1488,20 @@
         <div class="panel" id="view-credit-config">
             <div class="section-title">邀请码奖励</div>
             <div class="pricing-grid" id="inviteRewardGrid" style="margin-bottom:24px;max-width:800px"></div>
-            <div class="section-title">积分账户规则</div>
+            <div class="section-title">积分兑换规则</div>
             <div class="pricing-grid" id="creditRateGrid" style="margin-bottom:24px;max-width:800px"></div>
-            <div class="section-title">并发商品配置</div>
+            <div class="section-title">视频生成计费</div>
             <div class="table-wrap" style="margin-bottom:24px">
                 <div class="table-toolbar">
-                    <span style="font-size:12px;color:var(--text-muted)">标准商品支持用户自助购买；价格、期限和赠送积分按订单快照保存。</span>
-                    <button class="btn btn-primary btn-sm" onclick="addConcurrencyProduct()" style="margin-left:auto">+ 新增档位</button>
+                    <span style="font-size:12px;color:var(--text-muted)">按「模型 × 分辨率」配置每秒消耗积分；模型单元格留空表示跟随默认单价（当前三个模型均走默认），新增模型默认也走默认单价。</span>
+                    <button class="btn btn-primary btn-sm" onclick="openVideoModelModal()" style="margin-left:auto">+ 新增模型</button>
                 </div>
-                <table><thead><tr><th>使用时长</th><th>单位并发价格</th><th>单位赠送积分</th><th>前台默认</th><th>状态</th><th>操作</th></tr></thead><tbody id="concurrencyProductTable"></tbody></table>
+                <div id="videoPricingTable"></div>
+                <div class="table-toolbar" style="border-top:1px solid var(--border);border-bottom:none;justify-content:flex-end;gap:10px">
+                    <span id="videoPricingDirtyTip" style="display:none;font-size:12px;color:var(--orange)">有未保存的改动</span>
+                    <button class="btn btn-sm" onclick="renderVideoPricing()">还原</button>
+                    <button class="btn btn-primary btn-sm" onclick="saveVideoPricingConfig()">保存视频计费配置</button>
+                </div>
             </div>
             <div class="section-title">功能计费规则</div>
             <div class="pricing-grid" id="pricingGrid" style="margin-bottom:24px"></div>
@@ -1689,6 +1700,53 @@
         <div class="modal-footer">
             <button class="btn" onclick="closeCreateTenantModal()">取消</button>
             <button class="btn btn-primary" onclick="submitCreateTenant()">创建</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal：新增视频模型 -->
+<div class="modal-overlay" id="videoModelOverlay" onclick="if(event.target===this)closeVideoModelModal()">
+    <div class="modal" style="width:560px;max-width:94vw">
+        <div class="modal-header">
+            <span class="modal-title">新增视频模型</span>
+            <button class="modal-close" onclick="closeVideoModelModal()">×</button>
+        </div>
+        <div class="form-group">
+            <label class="kv-label"><span style="color:var(--red)">*</span> 模型名称</label>
+            <select class="filter-select" id="videoModelName" style="width:100%"></select>
+            <div id="videoModelCatalogTip" style="font-size:11px;color:var(--text-muted);margin-top:6px;line-height:1.6"></div>
+        </div>
+        <div class="form-group">
+            <label class="kv-label">状态</label>
+            <select class="filter-select" id="videoModelStatus" style="width:100%">
+                <option value="启用">启用</option>
+                <option value="停用">停用</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="kv-label">每秒消耗积分（留空 = 跟随默认单价）</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+                <div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">480P</div>
+                    <input class="filter-input" id="videoModelPrice480" data-vmprice="480P" type="number" min="1" step="1" style="width:100%;text-align:center">
+                </div>
+                <div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">720P</div>
+                    <input class="filter-input" id="videoModelPrice720" data-vmprice="720P" type="number" min="1" step="1" style="width:100%;text-align:center">
+                </div>
+                <div>
+                    <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">1080P</div>
+                    <input class="filter-input" id="videoModelPrice1080" data-vmprice="1080P" type="number" min="1" step="1" style="width:100%;text-align:center">
+                </div>
+            </div>
+            <div id="videoModelPriceTip" style="font-size:11px;color:var(--text-muted);margin-top:6px;line-height:1.6"></div>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);line-height:1.7">
+            仅可新增尚未配置的模型（已配置的在列表中置灰）；三个分辨率都可留空，留空即跟随「默认单价」，新增后也能在表格里随时调整。
+        </div>
+        <div class="modal-footer">
+            <button class="btn" onclick="closeVideoModelModal()">取消</button>
+            <button class="btn btn-primary" onclick="submitVideoModel()">新增</button>
         </div>
     </div>
 </div>
@@ -2251,13 +2309,15 @@ function toast(msg, type) {
 }
 
 var _confirmCb = null;
-function showConfirm(title, desc, icon, cb) {
+function showConfirm(title, desc, icon, cb, okText) {
     document.getElementById('confirmTitle').textContent = title;
     document.getElementById('confirmDesc').textContent = desc;
     document.getElementById('confirmIcon').textContent = icon || '⚠️';
+    var okBtn = document.getElementById('confirmOkBtn');
+    okBtn.textContent = okText || '确认';
     document.getElementById('confirmOverlay').classList.add('show');
     _confirmCb = cb;
-    document.getElementById('confirmOkBtn').onclick = function() {
+    okBtn.onclick = function() {
         var run = _confirmCb;
         closeConfirm();
         if (run) run();
@@ -2766,7 +2826,7 @@ function initData() {
         AppState.creditRate = saved.creditRate || AppState.creditRate;
         AppState.creditValidityMonths = saved.creditValidityMonths || AppState.creditValidityMonths;
         AppState.inviteCreditReward = Number.isFinite(saved.inviteCreditReward) ? saved.inviteCreditReward : 200;
-        AppState.concurrencyProducts = (saved.concurrencyProducts || AppState.concurrencyProducts).map(function(p) { return { months:Math.max(1, Number(p.months) || 1), price:Math.max(1, Number(p.price) || 1), gift:Math.max(0, Number(p.gift) || 0), isDefault:!!p.isDefault, status:p.status === '停用' ? '停用' : '启用' }; });
+        AppState.videoPricing = normalizeVideoPricing(saved.videoPricing);
         AppState.pricingRules = normalizePricingRules(saved.pricingRules || AppState.pricingRules);
         AppState.templateConfigs = saved.templateConfigs || AppState.templateConfigs;
         AppState.propTemplateConfigs = saved.propTemplateConfigs || AppState.propTemplateConfigs;
@@ -2912,22 +2972,19 @@ var AppState = {
     creditRate: 10,
     creditValidityMonths: 1,
     inviteCreditReward: 200,
-    concurrencyProducts: [
-        { months:1, price:10000, gift:5000, isDefault:true, status:'启用' },
-        { months:3, price:30000, gift:15000, isDefault:false, status:'启用' },
-        { months:6, price:57000, gift:30000, isDefault:false, status:'启用' },
-        { months:12, price:108000, gift:60000, isDefault:false, status:'启用' }
-    ],
+    // 视频生成计费：默认单价 + 各模型按分辨率的单独覆盖（留空 = 跟随默认）
+    videoPricing: {
+        version: 2,
+        resolutions: ['480P', '720P', '1080P'],
+        defaults: { '480P': 1, '720P': 2, '1080P': 4 },
+        models: [
+            { id:'minimax_h3', name:'MiniMax H3', status:'启用', prices:{ '480P':'', '720P':'', '1080P':'' } },
+            { id:'seedance', name:'Seedance', status:'启用', prices:{ '480P':'', '720P':'', '1080P':'' } },
+            { id:'happywan', name:'HappyWan', status:'启用', prices:{ '480P':'', '720P':'', '1080P':'' } }
+        ]
+    },
     pricingRules: [
-        { name:'图片生成', value:20, unit:'积分/张', scope:'按生成图片张数计费', status:'生效中' },
-        { name:'视频生成', type:'group', children:[
-            { model:'wan2.7', resolution:'480p', label:'wan2.7 · 480p', value:15, unit:'积分/秒', scope:'wan2.7 模型 480p 视频计费' },
-            { model:'wan2.7', resolution:'720p', label:'wan2.7 · 720p', value:20, unit:'积分/秒', scope:'wan2.7 模型 720p 视频计费' },
-            { model:'wan2.1', resolution:'480p', label:'wan2.1 · 480p', value:12, unit:'积分/秒', scope:'wan2.1 模型 480p 视频计费' },
-            { model:'wan2.1', resolution:'720p', label:'wan2.1 · 720p', value:18, unit:'积分/秒', scope:'wan2.1 模型 720p 视频计费' },
-            { model:'ltx', resolution:'480p', label:'ltx · 480p', value:10, unit:'积分/秒', scope:'ltx 模型 480p 视频计费' },
-            { model:'ltx', resolution:'720p', label:'ltx · 720p', value:15, unit:'积分/秒', scope:'ltx 模型 720p 视频计费' }
-        ]}
+        { name:'图片生成', value:20, unit:'积分/张', scope:'按生成图片张数计费', status:'生效中' }
     ],
     templateConfigs: [
         { name:'市场收评模板', tags:'收盘解读,市场复盘', industry:'金融投顾', used:2456, status:'启用', hot:true, remark:'', workflow:'portrait_talking', promptConfig:'你是金融投顾视频台词优化助手，根据收盘数据和市场信息生成收评内容。', templateFile:'market_review_v3.zip', firstFrameFile:'market_first_frame.png' },
@@ -5907,7 +5964,74 @@ function normalizeReleaseLogs(logs) {
 }
 
 function normalizePricingRules(rules) {
-    return rules.filter(function(r) { return r.name !== '一键超分'; });
+    // 旧版「视频生成」分组已被 videoPricing 矩阵取代，「一键超分」为废弃项
+    return (rules || []).filter(function(r) { return r.name !== '一键超分' && r.name !== '视频生成'; });
+}
+
+// 视频生成计费：分辨率固定 480P / 720P / 1080P 三档
+function getVideoResolutions() { return ['480P', '720P', '1080P']; }
+
+function defaultVideoPricing() {
+    return {
+        version: 2,
+        resolutions: getVideoResolutions(),
+        defaults: { '480P': 1, '720P': 2, '1080P': 4 },
+        models: [
+            { id:'minimax_h3', name:'MiniMax H3', status:'启用', prices:{ '480P':'', '720P':'', '1080P':'' } },
+            { id:'seedance', name:'Seedance', status:'启用', prices:{ '480P':'', '720P':'', '1080P':'' } },
+            { id:'happywan', name:'HappyWan', status:'启用', prices:{ '480P':'', '720P':'', '1080P':'' } }
+        ]
+    };
+}
+
+function normalizeVideoPricing(vp) {
+    var res = getVideoResolutions();
+    var out = defaultVideoPricing();
+    if (!vp || vp.version !== 2) return out;
+    res.forEach(function(r) {
+        var v = parseInt(vp.defaults ? vp.defaults[r] : '', 10);
+        if (Number.isFinite(v) && v > 0) out.defaults[r] = v;
+    });
+    if (Array.isArray(vp.models)) {
+        out.models = vp.models.map(function(m, i) {
+            var prices = {};
+            res.forEach(function(r) {
+                var raw = (m && m.prices) ? m.prices[r] : '';
+                var v = parseInt(raw, 10);
+                prices[r] = (raw === '' || raw === null || raw === undefined || !Number.isFinite(v) || v <= 0) ? '' : v;
+            });
+            return {
+                id: (m && m.id) || ('model_' + i),
+                name: (m && m.name) || ('模型' + (i + 1)),
+                status: (m && m.status === '停用') ? '停用' : '启用',
+                prices: prices
+            };
+        });
+    }
+    return out;
+}
+
+// 单个模型 × 分辨率的生效单价：模型单独配置优先，否则走默认单价
+function getVideoDefaultPrice(resolution) {
+    var vp = AppState.videoPricing || {};
+    var res = String(resolution || '').toUpperCase();
+    var v = parseInt((vp.defaults || {})[res], 10);
+    return (Number.isFinite(v) && v > 0) ? v : 2;
+}
+
+function getVideoPrice(model, resolution) {
+    var vp = AppState.videoPricing || {};
+    var res = String(resolution || '').toUpperCase();
+    var name = String(model || '');
+    var list = vp.models || [];
+    for (var i = 0; i < list.length; i++) {
+        if (list[i].name === name) {
+            var v = parseInt(list[i].prices ? list[i].prices[res] : '', 10);
+            if (Number.isFinite(v) && v > 0) return v;
+            break;
+        }
+    }
+    return getVideoDefaultPrice(res);
 }
 
 function inferModelTypeByNode(node) {
@@ -5959,11 +6083,10 @@ function updateTaskTenantFilter() {
     if (current) sel.value = current;
 }
 
-var TASK_UNIT_PRICE = { '480P': 1, '720P': 2, '1080P': 4 };
-
+// 单价来源：任务自身的 unitPrice 快照 → 积分配置中的「模型 × 分辨率」→ 默认单价
 function getTaskUnitPrice(task) {
     if (task && task.unitPrice) return Number(task.unitPrice);
-    return TASK_UNIT_PRICE[task && task.resolution] || 2;
+    return getVideoPrice(task && task.model, task && task.resolution);
 }
 
 function getSubUnitPrice(task, sub) {
@@ -6256,8 +6379,36 @@ function getFilteredTasks() {
     });
 }
 
+function syncTaskModelFilterOptions() {
+    var sel = document.getElementById('taskModelFilter');
+    if (sel) {
+        var cur = sel.value;
+        var names = [];
+        ((AppState.videoPricing && AppState.videoPricing.models) || []).forEach(function(m) {
+            if (names.indexOf(m.name) === -1) names.push(m.name);
+        });
+        (AppState.opsTasks || []).forEach(function(t) {
+            if (t.model && names.indexOf(t.model) === -1) names.push(t.model);
+        });
+        var html = '<option value="">全部模型</option>';
+        names.forEach(function(n) { html += '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>'; });
+        sel.innerHTML = html;
+        sel.value = (cur && names.indexOf(cur) !== -1) ? cur : '';
+    }
+    var resSel = document.getElementById('taskResolutionFilter');
+    if (resSel) {
+        var curRes = resSel.value;
+        var resList = (AppState.videoPricing && AppState.videoPricing.resolutions) || getVideoResolutions();
+        var rhtml = '<option value="">全部分辨率</option>';
+        resList.forEach(function(r) { rhtml += '<option value="' + r + '">' + r + '</option>'; });
+        resSel.innerHTML = rhtml;
+        resSel.value = (curRes && resList.indexOf(curRes) !== -1) ? curRes : '';
+    }
+}
+
 function renderTasks() {
     updateTaskTenantFilter();
+    syncTaskModelFilterOptions();
     var tenantSel = document.getElementById('taskTenantFilter');
     if (_taskViewMode === 'tenant' && tenantSel) {
         if (!tenantSel.value && tenantSel.options.length > 1) {
@@ -7736,20 +7887,7 @@ function renderCreditRate() {
             '</span>' +
             '</div>';
     }
-    html += '<div class="pricing-item">' +
-        '<span><span class="pricing-name">积分统一有效期</span><br><span style="font-size:11px;color:var(--text-muted)">所有新到账积分按该期限生成独立批次；修改后不追溯历史批次</span></span>' +
-        '<span style="display:flex;align-items:center;gap:8px"><input class="filter-input" id="creditValidityInput" type="number" min="1" value="' + AppState.creditValidityMonths + '" style="width:72px;text-align:center"><span class="pricing-unit">个自然月</span><button class="btn btn-xs" onclick="saveCreditValidity()">保存</button></span></div>';
     document.getElementById('creditRateGrid').innerHTML = html;
-}
-
-function saveCreditValidity() {
-    var val = parseInt(document.getElementById('creditValidityInput').value);
-    if (!val || val < 1) { toast('有效期至少为1个自然月', 'error'); return; }
-    var old = AppState.creditValidityMonths + '个自然月';
-    AppState.creditValidityMonths = val;
-    addAuditLog('配置', '积分统一有效期', old, val + '个自然月', '仅影响后续到账积分，不追溯历史批次');
-    saveData();
-    toast('积分有效期已更新，仅影响后续到账积分', 'success');
 }
 
 function editCreditRate() {
@@ -7825,7 +7963,7 @@ function saveInviteReward() {
 function renderPricing() {
     renderInviteReward();
     renderCreditRate();
-    renderConcurrencyProducts();
+    renderVideoPricing();
     var html = '';
     for (var i = 0; i < AppState.pricingRules.length; i++) {
         var r = AppState.pricingRules[i];
@@ -7868,49 +8006,242 @@ function renderPricing() {
     document.getElementById('pricingGrid').innerHTML = html;
 }
 
-function renderConcurrencyProducts() {
-    var body = document.getElementById('concurrencyProductTable');
-    if (!body) return;
-    body.innerHTML = AppState.concurrencyProducts.map(function(p, index) {
-        return '<tr><td><strong>' + p.months + '个月</strong></td><td>¥' + p.price.toLocaleString() + ' / 个</td><td>' + p.gift.toLocaleString() + '积分 / 个</td>' +
-            '<td>' + (p.isDefault ? '<span class="status status-active">默认</span>' : '<button class="btn btn-xs" onclick="setDefaultConcurrencyProduct(' + index + ')">设为默认</button>') + '</td>' +
-            '<td><span class="status ' + (p.status === '启用' ? 'status-active' : 'status-stopped') + '">' + p.status + '</span></td>' +
-            '<td><button class="btn btn-xs" onclick="editConcurrencyProduct(' + index + ')">编辑</button> <button class="btn btn-xs" onclick="toggleConcurrencyProduct(' + index + ')">' + (p.status === '启用' ? '停用' : '启用') + '</button></td></tr>';
-    }).join('');
+function markVideoPricingDirty() {
+    var tip = document.getElementById('videoPricingDirtyTip');
+    if (tip) tip.style.display = '';
 }
 
-function addConcurrencyProduct() {
-    var months = parseInt(prompt('请输入使用时长（月）', '1'));
-    var price = parseInt(prompt('请输入单位并发价格（元）', '10000'));
-    var gift = parseInt(prompt('请输入单位赠送积分', '5000'));
-    if (!Number.isFinite(months) || months <= 0 || !Number.isFinite(price) || price <= 0 || !Number.isFinite(gift) || gift < 0) { toast('请输入有效的商品配置', 'error'); return; }
-    AppState.concurrencyProducts.push({ months:months, price:price, gift:gift, isDefault:false, status:'启用' });
-    addAuditLog('配置', '并发商品', '-', months + '个月 / ¥' + price + ' / 赠' + gift + '积分', '新增并发商品档位');
-    saveData(); renderConcurrencyProducts();
+function renderVideoPricing() {
+    var box = document.getElementById('videoPricingTable');
+    if (!box) return;
+    var vp = AppState.videoPricing || defaultVideoPricing();
+    var res = vp.resolutions || getVideoResolutions();
+    var defs = vp.defaults || {};
+    var html = '<table><thead><tr><th style="min-width:190px">模型</th>';
+    res.forEach(function(r) {
+        html += '<th style="text-align:center">' + r + '<br><span style="font-weight:400;font-size:11px;color:var(--text-muted)">积分/秒</span></th>';
+    });
+    html += '<th style="text-align:center">状态</th><th style="width:160px">操作</th></tr></thead><tbody>';
+
+    // 默认单价（兜底）
+    html += '<tr class="vp-default-row"><td><strong>默认单价</strong><br><span class="vp-hint">模型未单独配置时按此计费</span></td>';
+    res.forEach(function(r) {
+        html += '<td style="text-align:center"><input class="filter-input vp-input" data-vp="default" data-res="' + r + '" type="number" min="1" step="1" value="' + (defs[r] || '') + '" oninput="markVideoPricingDirty()"></td>';
+    });
+    html += '<td style="text-align:center"><span class="status status-active">生效中</span></td><td style="text-align:center;color:var(--text-muted);font-size:12px">固定不可删</td></tr>';
+
+    // 各模型
+    (vp.models || []).forEach(function(m, idx) {
+        var stopped = m.status === '停用';
+        html += '<tr' + (stopped ? ' style="opacity:.55"' : '') + '><td><strong>' + escapeHtml(m.name) + '</strong></td>';
+        res.forEach(function(r) {
+            var val = (m.prices && m.prices[r] !== undefined && m.prices[r] !== null) ? m.prices[r] : '';
+            html += '<td style="text-align:center"><input class="filter-input vp-input" data-vp="model" data-idx="' + idx + '" data-res="' + r + '" type="number" min="1" step="1" value="' + val + '" placeholder="默认 ' + (defs[r] || '') + '" oninput="markVideoPricingDirty()"></td>';
+        });
+        html += '<td style="text-align:center"><span class="status ' + (stopped ? 'status-stopped' : 'status-active') + '">' + m.status + '</span></td>';
+        html += '<td><button class="btn btn-xs" onclick="toggleVideoModelStatus(' + idx + ')">' + (stopped ? '启用' : '停用') + '</button> <button class="btn btn-xs btn-danger" onclick="deleteVideoModel(' + idx + ')">删除</button></td></tr>';
+    });
+    html += '</tbody></table>';
+    box.innerHTML = html;
+    var tip = document.getElementById('videoPricingDirtyTip');
+    if (tip) tip.style.display = 'none';
 }
 
-function editConcurrencyProduct(index) {
-    var p = AppState.concurrencyProducts[index];
-    var price = parseInt(prompt('单位并发价格（元）', p.price));
-    var gift = parseInt(prompt('单位赠送积分', p.gift));
-    if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(gift) || gift < 0) { toast('请输入有效的价格与赠送积分', 'error'); return; }
-    var before = p.months + '个月 / ¥' + p.price + ' / 赠' + p.gift;
-    p.price = price; p.gift = gift;
-    addAuditLog('配置', '并发商品', before, p.months + '个月 / ¥' + price + ' / 赠' + gift, '调整并发商品档位，仅影响后续订单');
-    saveData(); renderConcurrencyProducts();
+function saveVideoPricingConfig() {
+    var box = document.getElementById('videoPricingTable');
+    if (!box) return;
+    var vp = AppState.videoPricing || defaultVideoPricing();
+    var res = vp.resolutions || getVideoResolutions();
+    var newDefaults = {};
+    var invalid = '';
+    res.forEach(function(r) {
+        var el = box.querySelector('input[data-vp="default"][data-res="' + r + '"]');
+        var v = parseInt(el ? el.value : '', 10);
+        if (!Number.isFinite(v) || v <= 0) { if (!invalid) invalid = '默认单价 · ' + r; return; }
+        newDefaults[r] = v;
+    });
+    if (invalid) { toast('请输入有效的积分值：' + invalid, 'error'); return; }
+
+    var newPrices = [];
+    var newModels = (vp.models || []).map(function(m, idx) {
+        var prices = {};
+        res.forEach(function(r) {
+            var el = box.querySelector('input[data-vp="model"][data-idx="' + idx + '"][data-res="' + r + '"]');
+            var raw = el ? String(el.value || '').trim() : '';
+            if (raw === '') { prices[r] = ''; return; }
+            var v = parseInt(raw, 10);
+            if (!Number.isFinite(v) || v <= 0) { if (!invalid) invalid = m.name + ' · ' + r; return; }
+            prices[r] = v;
+        });
+        newPrices.push(prices);
+        return { id: m.id, name: m.name, status: m.status, prices: prices };
+    });
+    if (invalid) { toast('请输入有效的积分值：' + invalid, 'error'); return; }
+
+    // 审计：默认单价变更
+    res.forEach(function(r) {
+        var before = Number(vp.defaults[r]) || 0;
+        if (before !== newDefaults[r]) {
+            addAuditLog('配置', '视频生成计费 · 默认单价 · ' + r, before + ' 积分/秒', newDefaults[r] + ' 积分/秒', '调整视频生成默认计费单价');
+        }
+    });
+    // 审计：模型单价变更
+    (vp.models || []).forEach(function(m, idx) {
+        res.forEach(function(r) {
+            var beforeRaw = m.prices ? m.prices[r] : '';
+            var before = Number(beforeRaw) > 0 ? Number(beforeRaw) : '';
+            var after = newPrices[idx][r];
+            if (String(before) !== String(after)) {
+                var beforeText = before === '' ? '跟随默认（' + newDefaults[r] + ' 积分/秒）' : before + ' 积分/秒';
+                var afterText = after === '' ? '跟随默认（' + newDefaults[r] + ' 积分/秒）' : after + ' 积分/秒';
+                addAuditLog('配置', '视频生成计费 · ' + m.name + ' · ' + r, beforeText, afterText, '调整视频生成计费单价');
+            }
+        });
+    });
+
+    vp.defaults = newDefaults;
+    vp.models = newModels;
+    AppState.videoPricing = vp;
+    saveData();
+    renderVideoPricing();
+    toast('视频生成计费配置已保存', 'success');
 }
 
-function setDefaultConcurrencyProduct(index) {
-    AppState.concurrencyProducts.forEach(function(p, i) { p.isDefault = i === index; });
-    addAuditLog('配置', '并发默认档位', '-', AppState.concurrencyProducts[index].months + '个月', '调整前台默认期限');
-    saveData(); renderConcurrencyProducts();
+// 可选视频模型池（研发侧接入的模型清单，后续新增模型在此登记即可）
+function getVideoModelCatalog() {
+    return ['MiniMax H3', 'Seedance', 'HappyWan', 'wan2.7', 'wan2.1', 'ltx', 'Kling 2.0', 'Vidu Q1', 'PixVerse V4', 'Hunyuan Video'];
 }
 
-function toggleConcurrencyProduct(index) {
-    var p = AppState.concurrencyProducts[index], before = p.status;
-    p.status = p.status === '启用' ? '停用' : '启用';
-    addAuditLog('配置', '并发商品 ' + p.months + '个月', before, p.status, '调整商品可售状态');
-    saveData(); renderConcurrencyProducts();
+function renderVideoModelOptions() {
+    var sel = document.getElementById('videoModelName');
+    var tip = document.getElementById('videoModelCatalogTip');
+    var btn = document.querySelector('#videoModelOverlay .modal-footer .btn-primary');
+    if (!sel) return 0;
+    var configured = ((AppState.videoPricing && AppState.videoPricing.models) || []).map(function(m) {
+        return String(m.name).toLowerCase();
+    });
+    var catalog = getVideoModelCatalog();
+    var picked = [];
+    var options = [];
+    catalog.forEach(function(name) {
+        var exists = configured.indexOf(String(name).toLowerCase()) !== -1;
+        if (!exists) picked.push(name);
+        options.push('<option value="' + escapeHtml(name) + '"' + (exists ? ' disabled' : '') + '>'
+            + escapeHtml(name) + (exists ? '（已配置）' : '') + '</option>');
+    });
+    // 已配置但不在候选池里的模型，也列出来占位，避免"看不到已被占用"
+    ((AppState.videoPricing && AppState.videoPricing.models) || []).forEach(function(m) {
+        if (catalog.indexOf(m.name) === -1) {
+            options.push('<option value="' + escapeHtml(m.name) + '" disabled>' + escapeHtml(m.name) + '（已配置）</option>');
+        }
+    });
+    sel.innerHTML = options.join('');
+    sel.value = picked.length ? picked[0] : '';
+    sel.disabled = picked.length === 0;
+    if (btn) btn.disabled = picked.length === 0;
+    if (tip) {
+        tip.textContent = picked.length
+            ? '可选 ' + picked.length + ' 个未配置模型；已配置 ' + Math.max(0, catalog.length - picked.length) + ' 个在列表中置灰不可选。'
+            : '候选模型均已配置，暂无新增项；如需接入新模型，请先在模型池中登记。';
+    }
+    // 三个分辨率的单价输入：placeholder 显示当前默认单价
+    ['480P', '720P', '1080P'].forEach(function(r) {
+        var el = document.querySelector('#videoModelOverlay input[data-vmprice="' + r + '"]');
+        if (!el) return;
+        var d = getVideoDefaultPrice(r);
+        el.value = '';
+        el.placeholder = '默认 ' + d;
+        el.disabled = picked.length === 0;
+    });
+    var ptip = document.getElementById('videoModelPriceTip');
+    if (ptip) {
+        ptip.textContent = '当前默认单价：480P ' + getVideoDefaultPrice('480P')
+            + ' / 720P ' + getVideoDefaultPrice('720P')
+            + ' / 1080P ' + getVideoDefaultPrice('1080P') + '（积分/秒），留空即跟随默认。';
+    }
+    return picked.length;
+}
+
+function openVideoModelModal() {
+    var stEl = document.getElementById('videoModelStatus');
+    if (stEl) stEl.value = '启用';
+    renderVideoModelOptions();
+    document.getElementById('videoModelOverlay').classList.add('show');
+}
+
+function closeVideoModelModal() {
+    document.getElementById('videoModelOverlay').classList.remove('show');
+}
+
+function submitVideoModel() {
+    var sel = document.getElementById('videoModelName');
+    var name = String(sel ? sel.value : '').trim();
+    var status = document.getElementById('videoModelStatus').value === '停用' ? '停用' : '启用';
+    if (!name) { toast('请选择要新增的模型', 'error'); return; }
+    if (getVideoModelCatalog().indexOf(name) === -1) { toast('模型「' + name + '」不在模型池中，请联系研发登记', 'error'); return; }
+    var vp = AppState.videoPricing || defaultVideoPricing();
+    var dup = (vp.models || []).some(function(m) { return String(m.name).toLowerCase() === name.toLowerCase(); });
+    if (dup) { toast('模型「' + name + '」已配置，无需重复添加', 'error'); return; }
+    var prices = {};
+    var invalid = '';
+    (vp.resolutions || getVideoResolutions()).forEach(function(r) {
+        var el = document.querySelector('#videoModelOverlay input[data-vmprice="' + r + '"]');
+        var raw = el ? String(el.value || '').trim() : '';
+        if (raw === '') { prices[r] = ''; return; }
+        var v = parseInt(raw, 10);
+        if (!Number.isFinite(v) || v <= 0) { if (!invalid) invalid = r; return; }
+        prices[r] = v;
+    });
+    if (invalid) { toast('请输入有效的积分值：' + invalid, 'error'); return; }
+    vp.models.push({ id: 'model_' + Date.now().toString(36), name: name, status: status, prices: prices });
+    AppState.videoPricing = vp;
+    var res = vp.resolutions || getVideoResolutions();
+    var priceText = res.map(function(r) {
+        return r + ' ' + (prices[r] === '' ? '跟随默认（' + getVideoDefaultPrice(r) + '）' : prices[r]);
+    }).join(' / ');
+    addAuditLog('配置', '视频生成模型', '-', name, '新增视频模型，单价：' + priceText);
+    saveData();
+    closeVideoModelModal();
+    renderVideoPricing();
+    syncTaskModelFilterOptions();
+    toast('已新增模型「' + name + '」，单价：' + priceText, 'success');
+}
+
+function toggleVideoModelStatus(idx) {
+    var vp = AppState.videoPricing;
+    var m = vp && vp.models ? vp.models[idx] : null;
+    if (!m) return;
+    var toStop = (m.status === '启用');
+    var title = toStop ? '停用视频模型' : '启用视频模型';
+    var desc = toStop
+        ? '确认停用模型「' + m.name + '」？停用后，视频生成页面的模型选项中不再展示该模型，用户无法再选择它创建任务；已创建的任务与历史扣费不受影响（仍按任务创建时的单价快照结算）；其单独配置的单价会保留，重新启用后继续沿用。'
+        : '确认启用模型「' + m.name + '」？启用后，该模型会重新出现在视频生成页面的模型选项中，用户可正常选择并按其积分单价计费。';
+    showConfirm(title, desc, toStop ? '⚠️' : '✅', function() {
+        m.status = toStop ? '停用' : '启用';
+        addAuditLog('配置', '视频生成模型 ' + m.name, toStop ? '启用' : '停用', m.status,
+            toStop ? '停用视频模型，视频生成页面不再提供该模型选项' : '启用视频模型，视频生成页面恢复该模型选项');
+        saveData();
+        renderVideoPricing();
+        syncTaskModelFilterOptions();
+        toast('模型「' + m.name + '」已' + m.status, 'success');
+    }, toStop ? '确认停用' : '确认启用');
+}
+
+function deleteVideoModel(idx) {
+    var vp = AppState.videoPricing;
+    var m = vp && vp.models ? vp.models[idx] : null;
+    if (!m) return;
+    var used = (AppState.opsTasks || []).filter(function(t) { return t.model === m.name; }).length;
+    var desc = '删除后该模型的计费配置将一并移除，已配置的单独单价不会保留。'
+        + (used ? '当前有 ' + used + ' 个历史任务使用该模型，仍按任务创建时的单价快照结算。' : '');
+    showConfirm('删除视频模型', '确认删除模型「' + m.name + '」？' + desc, '🗑️', function() {
+        vp.models.splice(idx, 1);
+        addAuditLog('配置', '视频生成模型 ' + m.name, m.name, '-', '删除视频模型');
+        saveData();
+        renderVideoPricing();
+        syncTaskModelFilterOptions();
+        toast('已删除模型「' + m.name + '」', 'success');
+    }, '确认删除');
 }
 
 function editPricingRule(key) {
