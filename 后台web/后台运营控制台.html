@@ -394,6 +394,17 @@
         .task-metric-value { font-size:22px; font-weight:800; }
         .task-metric-label { font-size:11px; color:var(--text-muted); margin-top:2px; }
         .task-stat-metrics { grid-template-columns:repeat(6,1fr); }
+        .tenant-seg { display: inline-flex; background: #F5F5F7; border-radius: 8px; padding: 3px; gap: 2px; }
+        .tenant-seg-item { padding: 4px 12px; font-size: 12px; border-radius: 6px; cursor: pointer; color: var(--text-secondary); white-space: nowrap; transition: 0.15s ease; }
+        .tenant-seg-item:hover { color: var(--text-primary); }
+        .tenant-seg-item.active { background: #fff; color: var(--primary); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+        #taskListTable { overflow-x: auto; }
+        #taskListTable::-webkit-scrollbar { height: 8px; }
+        #taskListTable::-webkit-scrollbar-thumb { background: #D4D4D8; border-radius: 4px; }
+        #taskListTable::-webkit-scrollbar-track { background: #F4F4F5; }
+        #taskListTable table th, #taskListTable table td { white-space: nowrap; }
+        #taskDrawerBody table th { white-space: nowrap; }
+        #taskDrawerBody .status { white-space: nowrap; }
 
         /* ===== 任务视图 Tab ===== */
         .task-view-tabs { display:flex; gap:0; margin-bottom:16px; border-bottom:2px solid var(--border); }
@@ -1074,6 +1085,57 @@
         }
         .tag-option:hover { background: #F7F7F8; }
         .tag-option input { accent-color: var(--primary); cursor: pointer; }
+
+        /* ===== 用户管理 ===== */
+        .user-metrics-row {
+            display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px;
+        }
+        @media (max-width: 1500px) { .user-metrics-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @media (max-width: 1000px) { .user-metrics-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .user-metrics-row .metric-card { padding: 12px 14px; border-radius: 10px; }
+        .user-metrics-row .metric-label { font-size: 11px; margin-bottom: 4px; letter-spacing: 0; }
+        .user-metrics-row .metric-value { font-size: 20px; line-height: 1.2; margin-bottom: 4px; }
+        .user-metrics-row .metric-sub { font-size: 11px; line-height: 1.4; display: block; }
+        .user-metrics-row .metric-card.clickable { cursor: pointer; }
+        .user-metrics-row .metric-card.clickable:hover { border-color: var(--primary); box-shadow: var(--shadow-md); }
+        .user-metrics-row .metric-value.danger { color: var(--red); }
+        .metric-sub .sub-flag { font-weight: 600; }
+        .credit-split { display: flex; flex-direction: column; gap: 1px; font-size: 11px; line-height: 1.45; }
+        .credit-split b { font-size: 13px; }
+        .credit-split .cs-gift { color: var(--orange); }
+        .credit-split .cs-paid { color: var(--green); }
+        .user-metrics-row .metric-card.card-filter-active { border-color: var(--primary); background: var(--primary-light); box-shadow: var(--shadow-md); }
+        .user-metrics-row .metric-card.card-filter-active .metric-value { color: var(--primary-dark); }
+        #view-tenants .tenant-wrap { overflow: visible; }
+        #view-tenants .tenant-table-scroll { overflow-x: auto; }
+        #view-tenants .tenant-table-scroll::-webkit-scrollbar { height: 8px; }
+        #view-tenants .tenant-table-scroll::-webkit-scrollbar-thumb { background: #D4D4D8; border-radius: 4px; }
+        #view-tenants .tenant-table-scroll::-webkit-scrollbar-track { background: #F4F4F5; }
+        .tenant-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 18px 10px; border-bottom: 1px dashed var(--border); }
+        .tenant-chips-label { font-size: 12px; color: var(--text-muted); margin-right: 2px; }
+        .tenant-chip {
+            display: inline-flex; align-items: center; gap: 6px; height: 24px;
+            padding: 0 6px 0 10px; font-size: 12px; border-radius: 12px;
+            background: var(--primary-light); color: var(--primary);
+            border: 1px solid rgba(47, 107, 255, 0.22);
+        }
+        .tenant-chip-x { cursor: pointer; font-size: 14px; line-height: 1; opacity: 0.7; padding: 0 2px; }
+        .tenant-chip-x:hover { opacity: 1; }
+        /* 操作列固定在表格右侧 */
+        #view-tenants .tenant-table-scroll th:last-child,
+        #view-tenants .tenant-table-scroll td:last-child {
+            position: sticky; right: 0; z-index: 3;
+            background: var(--card-bg);
+            box-shadow: -8px 0 10px -8px rgba(0, 0, 0, 0.12);
+        }
+        #view-tenants .tenant-table-scroll thead th:last-child { background: #FAFAFA; z-index: 4; }
+        #view-tenants .tenant-table-scroll tbody tr:hover td:last-child { background: #FAFAFA; }
+        #view-tenants table th, #view-tenants table td { white-space: nowrap; }
+        #view-tenants table td .user-cell-sub { white-space: nowrap; }
+        .user-cell-account { font-weight: 600; }
+        .user-cell-sub { font-size: 11px; color: var(--text-muted); display: block; margin-top: 2px; }
+        .user-cell-main { font-size: 13px; }
+        .user-name-link { color: var(--primary); cursor: pointer; }
     </style>
 </head>
 <body>
@@ -1183,23 +1245,50 @@
             </div>
         </div>
 
-        <!-- 视图：租户管理 -->
+        <!-- 视图：用户管理（租户即用户） -->
         <div class="panel" id="view-tenants">
-            <div class="table-wrap">
-                <div class="table-toolbar">
-                    <select class="filter-select" id="tenantStatusFilter" onchange="renderTenants()">
+            <!-- 顶部汇总卡片 -->
+            <div class="user-metrics-row" id="userMetricsRow"></div>
+
+            <div class="table-wrap tenant-wrap">
+                <div class="table-toolbar tenant-toolbar" id="tenantToolbar">
+                    <select class="filter-select" id="tenantStatusFilter" onchange="renderUserMgmt()">
                         <option value="">全部状态</option><option value="启用中">启用中</option><option value="已停用">已停用</option>
                     </select>
-                    <select class="filter-select" id="tenantIndustryFilter" onchange="renderTenants()">
+                    <select class="filter-select" id="tenantIndustryFilter" onchange="renderUserMgmt()">
                         <option value="">全部行业</option><option value="金融投顾">金融投顾</option><option value="保险">保险</option><option value="教育培训">教育培训</option>
                     </select>
-                    <input class="filter-input" type="text" id="tenantSearch" placeholder="搜索租户名称或管理员..." oninput="renderTenants()">
-                    <button class="btn btn-primary btn-sm" onclick="openTenantModal()" style="margin-left:auto">+ 新建租户</button>
+                    <select class="filter-select" id="tenantLevelFilter" onchange="renderUserMgmt()"><option value="">全部租户等级</option></select>
+                    <select class="filter-select" id="tenantRegPreset" onchange="onTenantRegPresetChange()">
+                        <option value="">全部注册时间</option>
+                        <option value="today">今日注册</option>
+                        <option value="7d">近 7 天</option>
+                        <option value="30d">近 30 天</option>
+                        <option value="custom">自定义时间段</option>
+                    </select>
+                    <span id="tenantRegRange" style="display:none;align-items:center;gap:8px">
+                        <input class="filter-input" type="date" id="tenantRegFrom" onchange="renderUserMgmt()" style="width:auto">
+                        <span style="font-size:12px;color:var(--text-muted)">至</span>
+                        <input class="filter-input" type="date" id="tenantRegTo" onchange="renderUserMgmt()" style="width:auto">
+                    </span>
+                    <select class="filter-select" id="tenantSortSelect" onchange="renderUserMgmt()" title="排序方式">
+                        <option value="reg_desc">排序：最新注册</option>
+                        <option value="rechargeAmount_desc">排序：累计充值金额 高→低</option>
+                        <option value="todayCredits_desc">排序：今日消耗积分 高→低</option>
+                        <option value="todayTask_desc">排序：今日生成次数 高→低</option>
+                        <option value="credits_asc">排序：当前积分 低→高</option>
+                        <option value="credits_desc">排序：当前积分 高→低</option>
+                    </select>
+                    <input class="filter-input" type="text" id="tenantSearch" placeholder="搜索租户名称 / 租户 ID / 管理员 / 手机号" oninput="renderUserMgmt()" style="min-width:240px">
                 </div>
-                <table>
-                    <thead><tr><th>租户名称</th><th>行业</th><th>租户等级</th><th>状态</th><th>管理员</th><th>当前用量/额度</th><th>积分余额</th><th>开通时间</th><th>操作</th></tr></thead>
+                <div class="tenant-chips" id="tenantFilterChips" style="display:none"></div>
+                <div class="tenant-table-scroll">
+                <table style="min-width:1400px">
+                    <thead><tr><th>租户</th><th>行业</th><th>租户等级</th><th>状态</th><th>管理员</th><th>注册来源</th><th>注册时间</th><th>最近登录</th><th>积分<br><span style="font-weight:400;font-size:11px;color:var(--text-muted)">当前 / 赠送 / 充值</span></th><th>充值状态</th><th>积分概览</th><th>今日生成</th><th>操作</th></tr></thead>
                     <tbody id="tenantTable"></tbody>
                 </table>
+                </div>
+                <div style="padding:10px 18px;font-size:12px;color:var(--text-muted)" id="tenantTableFoot"></div>
             </div>
         </div>
 
@@ -1264,28 +1353,26 @@
                 <div class="table-toolbar">
                     <select class="filter-select" id="taskTenantFilter" onchange="renderTasks()"><option value="">全部租户</option></select>
                     <select class="filter-select" id="taskStatusFilter" onchange="renderTasks()">
-                        <option value="">全部状态</option><option value="queued">排队中</option><option value="generating">生成中</option><option value="completed">已完成</option><option value="failed">已失败</option><option value="partial">部分完成</option>
+                        <option value="">全部状态</option><option value="queued">排队中</option><option value="generating">生成中</option><option value="completed">已完成</option><option value="failed">已失败</option><option value="partial">部分完成</option><option value="cancelled">已取消</option>
+                    </select>
+                    <select class="filter-select" id="taskModelFilter" onchange="renderTasks()">
+                        <option value="">全部模型</option><option value="MiniMax H3">MiniMax H3</option><option value="Seedance">Seedance</option><option value="HappyWan">HappyWan</option>
+                    </select>
+                    <select class="filter-select" id="taskResolutionFilter" onchange="renderTasks()">
+                        <option value="">全部分辨率</option><option value="480P">480P</option><option value="720P">720P</option><option value="1080P">1080P</option>
                     </select>
                     <input class="filter-input" type="date" id="taskDateFrom" onchange="renderTasks()" style="width:auto">
                     <span style="font-size:12px;color:var(--text-muted)">至</span>
                     <input class="filter-input" type="date" id="taskDateTo" onchange="renderTasks()" style="width:auto">
-                    <input class="filter-input" type="text" id="taskSearch" placeholder="搜索任务名称或视频名称..." oninput="renderTasks()">
+                    <input class="filter-input" type="text" id="taskSearch" placeholder="搜索任务ID / 任务名称 / 租户 / 台词..." oninput="renderTasks()">
                 </div>
             </div>
             <div class="task-metrics task-stat-metrics" id="taskMetricsRow"></div>
 
             <!-- 租户维度 -->
             <div id="taskTenantView">
-                <div class="info-card" style="margin-bottom:20px">
-                    <h4>租户任务表现排行 <span class="card-tag">点击查看明细</span></h4>
-                    <div id="tenantTaskRank"></div>
-                </div>
-                <div class="info-card" style="margin-bottom:20px">
-                    <h4>失败任务明细 <span class="card-tag">当前筛选范围</span></h4>
-                    <div id="taskFailureDetail"></div>
-                </div>
                 <div class="info-card" id="tenantTaskDetail">
-                    <h4>租户任务明细</h4>
+                    <h4>租户任务分析</h4>
                     <div style="font-size:12px;color:var(--text-muted)">请选择一个租户查看账号下任务情况</div>
                 </div>
             </div>
@@ -1476,7 +1563,7 @@
             <div class="table-wrap">
                 <div class="table-toolbar">
                     <select class="filter-select" id="auditTypeFilter" onchange="renderAudit()">
-                        <option value="">全部类型</option><option value="租户">租户</option><option value="积分">积分</option><option value="积分退还">积分退还</option><option value="任务">任务</option><option value="配置">配置</option><option value="提示词">提示词</option><option value="导出">导出</option>
+                        <option value="">全部类型</option><option value="租户">租户</option><option value="用户">用户</option><option value="积分">积分</option><option value="积分退还">积分退还</option><option value="任务">任务</option><option value="配置">配置</option><option value="提示词">提示词</option><option value="导出">导出</option>
                     </select>
                     <input class="filter-input" type="text" id="auditSearch" placeholder="搜索操作人 / 对象 / 备注" oninput="renderAudit()">
                     <button class="btn btn-sm" onclick="renderAudit()" style="margin-left:auto">刷新</button>
@@ -1539,6 +1626,69 @@
         <div class="modal-footer">
             <button class="btn" onclick="closeTenantModal()">取消</button>
             <button class="btn btn-primary" onclick="saveTenant()">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal：新建租户 -->
+<div class="modal-overlay" id="tenantCreateOverlay" onclick="if(event.target===this)closeCreateTenantModal()">
+    <div class="modal" style="width:780px;max-width:94vw">
+        <div class="modal-header">
+            <span class="modal-title">新建租户</span>
+            <button class="modal-close" onclick="closeCreateTenantModal()">×</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div class="form-group">
+                <label class="kv-label"><span style="color:var(--red)">*</span> 租户名称</label>
+                <input class="filter-input" id="tcName" style="width:100%" placeholder="请输入" maxlength="30">
+            </div>
+            <div class="form-group">
+                <label class="kv-label"><span style="color:var(--red)">*</span> 行业</label>
+                <select class="filter-select" id="tcIndustry" style="width:100%">
+                    <option value="">请选择</option>
+                    <option value="金融投顾">金融投顾</option>
+                    <option value="保险">保险</option>
+                    <option value="教育培训">教育培训</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="kv-label"><span style="color:var(--red)">*</span> 管理员姓名</label>
+                <input class="filter-input" id="tcAdminName" style="width:100%" placeholder="请输入" maxlength="20">
+            </div>
+            <div class="form-group">
+                <label class="kv-label">管理员手机</label>
+                <input class="filter-input" id="tcAdminPhone" style="width:100%" placeholder="请输入" maxlength="11">
+            </div>
+            <div class="form-group" style="grid-column:1 / -1">
+                <label class="kv-label">管理员邮箱</label>
+                <input class="filter-input" id="tcAdminEmail" style="width:100%" placeholder="请输入" maxlength="60">
+            </div>
+            <div class="form-group">
+                <label class="kv-label"><span style="color:var(--red)">*</span> 租户等级</label>
+                <select class="filter-select" id="tcTenantLevel" style="width:100%"></select>
+            </div>
+            <div class="form-group">
+                <label class="kv-label">最大并发数</label>
+                <input class="filter-input" id="tcConcurrency" style="width:100%" type="number" min="1" max="99" placeholder="默认 5">
+            </div>
+            <div class="form-group">
+                <label class="kv-label">服务有效期</label>
+                <input class="filter-input" id="tcServiceExpire" style="width:100%" type="date">
+            </div>
+            <div class="form-group">
+                <label class="kv-label">状态</label>
+                <select class="filter-select" id="tcStatus" style="width:100%">
+                    <option value="启用中">启用中</option>
+                    <option value="已停用">已停用</option>
+                </select>
+            </div>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:12px;line-height:1.7">
+            创建后租户初始积分为 0，可由「充值」发放；服务有效期留空表示长期有效；后续可在列表中「编辑 / 充值 / 任务列表」继续维护。
+        </div>
+        <div class="modal-footer">
+            <button class="btn" onclick="closeCreateTenantModal()">取消</button>
+            <button class="btn btn-primary" onclick="submitCreateTenant()">创建</button>
         </div>
     </div>
 </div>
@@ -1694,6 +1844,29 @@
         </div>
         <div class="modal-footer">
             <button class="btn btn-primary" onclick="closeTemplatePreview()">关闭</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal：子任务视频预览 -->
+<div class="modal-overlay" id="subtaskPreviewOverlay" style="z-index:1003" onclick="if(event.target===this)closeSubtaskPreview()">
+    <div class="modal" style="width:760px;max-width:94vw">
+        <div class="modal-header">
+            <span class="modal-title" id="subtaskPreviewTitle">视频预览</span>
+            <button class="modal-close" onclick="closeSubtaskPreview()">×</button>
+        </div>
+        <div style="padding:18px 24px">
+            <div style="display:flex;gap:18px;align-items:flex-start">
+                <div style="background:#000;border-radius:8px;overflow:hidden;aspect-ratio:9/16;width:260px;flex:none;display:flex;align-items:center;justify-content:center">
+                    <video id="subtaskPreviewVideo" controls playsinline preload="metadata" style="width:100%;height:100%;object-fit:contain"></video>
+                </div>
+                <div style="flex:1;min-width:0">
+                    <div id="subtaskPreviewInfo" style="font-size:13px;line-height:1.9;color:var(--text-secondary)"></div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn" onclick="closeSubtaskPreview()">关闭</button>
         </div>
     </div>
 </div>
@@ -2188,7 +2361,7 @@ function switchView(viewId) {
 function updateTopbarActions() {
     var el = document.getElementById('topbarActions');
     var map = {
-        'view-tenants': '',
+        'view-tenants': '<button class="btn btn-primary btn-sm" onclick="openCreateTenantModal()" style="margin-right:8px">+ 新建租户</button><button class="btn btn-sm" onclick="renderUserMgmt()">🔄 刷新</button>',
         'view-tenant-detail': '',
         'view-tasks': '<button class="btn btn-sm" onclick="renderTasks()">🔄 刷新统计</button>',
         'view-voice-config': '',
@@ -2206,7 +2379,7 @@ function updateTopbarActions() {
 
 function refreshView(viewId) {
     if (viewId === 'view-dashboard') renderDashboard();
-    else if (viewId === 'view-tenants') renderTenants();
+    else if (viewId === 'view-tenants') renderUserMgmt();
     else if (viewId === 'view-tenant-detail' && currentTenantDetailId) renderTenantDetail(currentTenantDetailId);
     else if (viewId === 'view-tasks') renderTasks();
     else if (viewId === 'view-billing') renderBilling();
@@ -2301,13 +2474,36 @@ function normalizeTenants(list) {
         var legacyConcurrency = Number(list[i].concurrency) || 0;
         var hadRechargeLog = typeof AppState !== 'undefined' && (AppState.billingLogs || []).some(function(log) { return log.tenantId === list[i].id && log.type === '充值'; });
         if (typeof list[i].hasCreditRecharge === 'undefined') list[i].hasCreditRecharge = hadRechargeLog || legacyCredits > 0 || legacyConcurrency > 0;
-        if (!list[i].creditBatches) list[i].creditBatches = legacyCredits > 0 ? [{ id:'MIG-CREDIT-' + list[i].id, source:'历史余额迁移', original:legacyCredits, remaining:legacyCredits, effectiveAt:'2026-07-27 15:00', expiresAt:'2026-08-27 15:00', status:'生效中' }] : [];
+        if (!list[i].creditBatches) list[i].creditBatches = legacyCredits > 0 ? [{ id:'MIG-CREDIT-' + list[i].id, source:'历史余额迁移', original:legacyCredits, remaining:legacyCredits, effectiveAt:'2026-07-27 15:00', expiresAt:'2027-08-27 15:00', status:'生效中' }] : [];
         if (!list[i].concurrencyRights) {
-            list[i].concurrencyRights = list[i].hasCreditRecharge ? [{ id:'BASE-' + list[i].id, type:'base', source:'历史充值资格迁移', count:1, effectiveAt:list[i].openedAt + ' 00:00', expiresAt:null, status:'生效中' }] : [];
+            list[i].concurrencyRights = list[i].hasCreditRecharge ? [{ id:'BASE-' + list[i].id, type:'base', source:'历史充值资格迁移', count:1, effectiveAt:(String(list[i].openedAt || '').indexOf(' ') === -1 ? list[i].openedAt + ' 00:00' : list[i].openedAt), expiresAt:null, status:'生效中' }] : [];
             var migratedPurchased = Math.max(0, legacyConcurrency - (list[i].hasCreditRecharge ? 1 : 0));
-            if (migratedPurchased) list[i].concurrencyRights.push({ id:'MIG-RIGHT-' + list[i].id, type:'purchased', source:'历史并发迁移', count:migratedPurchased, effectiveAt:'2026-07-27 15:00', expiresAt:'2026-08-27 15:00', status:'生效中' });
+            if (migratedPurchased) list[i].concurrencyRights.push({ id:'MIG-RIGHT-' + list[i].id, type:'purchased', source:'历史并发迁移', count:migratedPurchased, effectiveAt:'2026-07-27 15:00', expiresAt:'2027-08-27 15:00', status:'生效中' });
         }
         if (typeof list[i].selfBuyLimit === 'undefined') list[i].selfBuyLimit = Math.max(8, list[i].concurrency || 0);
+        var defTenant = (typeof AppState !== 'undefined' ? (AppState.tenants || []) : []).filter(function(x) { return x.id === list[i].id; })[0] || {};
+        ['todayLoginUsers','todayTaskUsers','todayCredits','yesterdayCredits','lastRechargeAmount','totalRechargeAmount'].forEach(function(key) {
+            if (typeof list[i][key] === 'undefined') list[i][key] = Number(defTenant[key]) || 0;
+        });
+        if (typeof list[i].hasRecharged === 'undefined') list[i].hasRecharged = typeof defTenant.hasRecharged !== 'undefined' ? !!defTenant.hasRecharged : (Number(list[i].credits) > 0);
+        if (typeof list[i].lastRechargeAt === 'undefined') list[i].lastRechargeAt = defTenant.lastRechargeAt || '';
+        if (typeof list[i].registerSource === 'undefined') list[i].registerSource = defTenant.registerSource || '自行注册';
+        if (typeof list[i].invitedBy === 'undefined') list[i].invitedBy = defTenant.invitedBy || '';
+        if (typeof list[i].lastLoginAt === 'undefined') list[i].lastLoginAt = defTenant.lastLoginAt || '';
+        if (typeof list[i].giftCredits === 'undefined') list[i].giftCredits = Number(defTenant.giftCredits) || 0;
+        if (typeof list[i].todayTaskCount === 'undefined') list[i].todayTaskCount = Number(defTenant.todayTaskCount) || 0;
+        if (typeof list[i].serviceExpireAt === 'undefined') list[i].serviceExpireAt = defTenant.serviceExpireAt || '';
+        if (list[i].openedAt && String(list[i].openedAt).indexOf(' ') === -1) {
+            var defOpened = String(defTenant.openedAt || '');
+            list[i].openedAt = defOpened.indexOf(String(list[i].openedAt) + ' ') === 0 ? defOpened : (list[i].openedAt + ' 09:00');
+        }
+        // 历史迁移批次曾因有效期过期导致余额归零，这里统一延长有效期
+        (list[i].creditBatches || []).forEach(function(b) {
+            if (String(b.id).indexOf('MIG-CREDIT-') === 0 && b.expiresAt === '2026-08-27 15:00') { b.expiresAt = '2027-08-27 15:00'; b.status = '生效中'; }
+        });
+        (list[i].concurrencyRights || []).forEach(function(r) {
+            if (String(r.id).indexOf('MIG-RIGHT-') === 0 && r.expiresAt === '2026-08-27 15:00') { r.expiresAt = '2027-08-27 15:00'; r.status = '生效中'; }
+        });
         refreshTenantCommercialState(list[i]);
     }
     return list;
@@ -2577,16 +2773,19 @@ function initData() {
         AppState.sceneConfigs = saved.sceneConfigs || AppState.sceneConfigs;
         AppState.workflowTemplates = saved.workflowTemplates || AppState.workflowTemplates;
         AppState.prompts = mergePromptDefaults(saved.prompts || []);
-        AppState.opsTasks = saved.opsTasks || AppState.opsTasks;
+        AppState.opsTasks = normalizeOpsTasks(saved.opsTasks);
         AppState.auditLogs = normalizeAuditLogs(saved.auditLogs || AppState.auditLogs);
         AppState.tenantMembers = Array.isArray(saved.tenantMembers) ? saved.tenantMembers : AppState.tenantMembers;
         AppState.tenantAssets = normalizeTenantAssets(Array.isArray(saved.tenantAssets) ? saved.tenantAssets : AppState.tenantAssets);
         AppState.toolRuns = mergeTenantToolRuns(AppState.toolRuns, saved.toolRuns);
+        syncTenantTodayFromTasks();
         return;
     }
     AppState.tenants = normalizeTenants(AppState.tenants);
+    AppState.opsTasks = normalizeOpsTasks(AppState.opsTasks);
     AppState.tenantAssets = normalizeTenantAssets(AppState.tenantAssets);
     AppState.toolRuns = mergeTenantToolRuns(AppState.toolRuns, []);
+    syncTenantTodayFromTasks();
     saveData();
 }
 
@@ -2626,17 +2825,17 @@ var AppState = {
         { id:'run-rw-005', tenantId:'t004', creatorId:'u008', creatorNameSnapshot:'胡楠', toolType:'creative_agent', mode:'rewrite', sourceMode:'manual', title:'直播切片标题改写', runStatus:'processing', contentCheckStatus:'not_run', createdAt:'2026-08-29 09:05', completedAt:'-', durationMs:0, points:0, toolVersion:'creative-agent-v1.4', promptVersion:'rewrite_series_v3', isMock:true, input:{ originalText:'直播课里关于选题方法的一段讲解，准备拆成系列短视频。', rewriteGoal:'拆成五个连续选题', tone:'课程讲师、简洁', targetDuration:'每条 30 秒' }, outputs:[], downstreamActions:[] }
     ],
     tenants: [
-        { id:'t001',name:'雨虹投资',industry:'金融投顾',tenantLevel:'VIP客户',status:'启用中',adminName:'张明',adminPhone:'13800001001',adminEmail:'zhang@yh-am.com',dailyQuota:1000,dailyUsed:800,concurrency:10,modelLevel:'高级',credits:3200,openedAt:'2025-03-15',features:['视频生成','图片创作','语音合成','分镜管理'] },
-        { id:'t002',name:'鑫源保险',industry:'保险',tenantLevel:'普通客户',status:'启用中',adminName:'李芳',adminPhone:'13800001002',adminEmail:'lif@xy-bx.com',dailyQuota:500,dailyUsed:450,concurrency:5,modelLevel:'标准',credits:1800,openedAt:'2025-06-01',features:['视频生成','语音合成'] },
-        { id:'t003',name:'汇丰投顾',industry:'金融投顾',tenantLevel:'VIP客户',status:'启用中',adminName:'王磊',adminPhone:'13800001003',adminEmail:'wang@hf-ad.com',dailyQuota:300,dailyUsed:120,concurrency:3,modelLevel:'标准',credits:500,openedAt:'2025-12-01',features:['视频生成'] },
-        { id:'t004',name:'中诚教育',industry:'教育培训',tenantLevel:'普通客户',status:'启用中',adminName:'陈静',adminPhone:'13800001004',adminEmail:'chenj@zc-edu.com',dailyQuota:800,dailyUsed:680,concurrency:8,modelLevel:'高级',credits:2400,openedAt:'2025-08-20',features:['视频生成','图片创作','语音合成','分镜管理','主体管理'] },
-        { id:'t005',name:'华泰理财',industry:'金融投顾',tenantLevel:'VIP客户',status:'启用中',adminName:'赵强',adminPhone:'13800001005',adminEmail:'zhaoq@ht-cf.com',dailyQuota:600,dailyUsed:310,concurrency:6,modelLevel:'标准',credits:5600,openedAt:'2025-04-10',features:['视频生成','分镜管理'] },
-        { id:'t006',name:'安联保险经纪',industry:'保险',tenantLevel:'普通客户',status:'启用中',adminName:'刘洋',adminPhone:'13800001006',adminEmail:'liuy@al-bx.com',dailyQuota:200,dailyUsed:85,concurrency:2,modelLevel:'仅内测',credits:200,openedAt:'2026-01-05',features:['视频生成'] },
-        { id:'t007',name:'博学在线',industry:'教育培训',tenantLevel:'普通客户',status:'启用中',adminName:'孙丽',adminPhone:'13800001007',adminEmail:'sunl@bx-edu.com',dailyQuota:400,dailyUsed:390,concurrency:4,modelLevel:'标准',credits:900,openedAt:'2025-09-12',features:['视频生成','图片创作','语音合成'] },
-        { id:'t008',name:'众盈财富',industry:'金融投顾',tenantLevel:'普通客户',status:'已停用',adminName:'周浩',adminPhone:'13800001008',adminEmail:'zh@zy-cf.com',dailyQuota:1000,dailyUsed:0,concurrency:10,modelLevel:'高级',credits:0,openedAt:'2025-01-20',features:['视频生成','图片创作','语音合成','分镜管理','主体管理'] }
+        { id:'t001',name:'雨虹投资',industry:'金融投顾',tenantLevel:'VIP客户',status:'启用中',adminName:'张明',adminPhone:'13800001001',adminEmail:'zhang@yh-am.com',dailyQuota:1000,dailyUsed:800,concurrency:10,modelLevel:'高级',credits:3200,openedAt:'2025-03-15 09:30',features:['视频生成','图片创作','语音合成','分镜管理'],todayLoginUsers:6,todayTaskUsers:4,todayCredits:260,yesterdayCredits:190,hasRecharged:true,lastRechargeAt:'2026-08-28 10:20',lastRechargeAmount:300,totalRechargeAmount:600,registerSource:'自行注册',invitedBy:'',lastLoginAt:'2026-08-29 09:12',giftCredits:800,todayTaskCount:7 },
+        { id:'t002',name:'鑫源保险',industry:'保险',tenantLevel:'普通客户',status:'启用中',adminName:'李芳',adminPhone:'13800001002',adminEmail:'lif@xy-bx.com',dailyQuota:500,dailyUsed:450,concurrency:5,modelLevel:'标准',credits:1800,openedAt:'2025-06-01 14:10',features:['视频生成','语音合成'],todayLoginUsers:3,todayTaskUsers:2,todayCredits:120,yesterdayCredits:150,hasRecharged:true,lastRechargeAt:'2026-08-20 09:10',lastRechargeAmount:500,totalRechargeAmount:500,registerSource:'邀请注册',invitedBy:'张明（雨虹投资）',lastLoginAt:'2026-08-29 08:40',giftCredits:300,todayTaskCount:3 },
+        { id:'t003',name:'汇丰投顾',industry:'金融投顾',tenantLevel:'VIP客户',status:'启用中',adminName:'王磊',adminPhone:'13800001003',adminEmail:'wang@hf-ad.com',dailyQuota:300,dailyUsed:120,concurrency:3,modelLevel:'标准',credits:500,openedAt:'2026-08-29 09:20',features:['视频生成'],todayLoginUsers:2,todayTaskUsers:1,todayCredits:60,yesterdayCredits:0,hasRecharged:false,lastRechargeAt:'',lastRechargeAmount:0,totalRechargeAmount:0,registerSource:'自行注册',invitedBy:'',lastLoginAt:'2026-08-29 09:50',giftCredits:500,todayTaskCount:1 },
+        { id:'t004',name:'中诚教育',industry:'教育培训',tenantLevel:'普通客户',status:'启用中',adminName:'陈静',adminPhone:'13800001004',adminEmail:'chenj@zc-edu.com',dailyQuota:800,dailyUsed:680,concurrency:8,modelLevel:'高级',credits:2400,openedAt:'2025-08-20 16:40',features:['视频生成','图片创作','语音合成','分镜管理','主体管理'],todayLoginUsers:5,todayTaskUsers:3,todayCredits:420,yesterdayCredits:300,hasRecharged:true,lastRechargeAt:'2026-08-29 08:55',lastRechargeAmount:1000,totalRechargeAmount:2000,registerSource:'邀请注册',invitedBy:'李芳（鑫源保险）',lastLoginAt:'2026-08-29 09:40',giftCredits:400,todayTaskCount:9 },
+        { id:'t005',name:'华泰理财',industry:'金融投顾',tenantLevel:'VIP客户',status:'启用中',adminName:'赵强',adminPhone:'13800001005',adminEmail:'zhaoq@ht-cf.com',dailyQuota:600,dailyUsed:310,concurrency:6,modelLevel:'标准',credits:5600,openedAt:'2025-04-10 10:05',features:['视频生成','分镜管理'],todayLoginUsers:4,todayTaskUsers:2,todayCredits:200,yesterdayCredits:240,hasRecharged:true,lastRechargeAt:'2026-06-28 11:20',lastRechargeAmount:2000,totalRechargeAmount:3000,registerSource:'自行注册',invitedBy:'',lastLoginAt:'2026-08-29 08:50',giftCredits:600,todayTaskCount:4 },
+        { id:'t006',name:'安联保险经纪',industry:'保险',tenantLevel:'普通客户',status:'启用中',adminName:'刘洋',adminPhone:'13800001006',adminEmail:'liuy@al-bx.com',dailyQuota:200,dailyUsed:85,concurrency:2,modelLevel:'仅内测',credits:200,openedAt:'2026-08-28 15:30',features:['视频生成'],todayLoginUsers:1,todayTaskUsers:0,todayCredits:0,yesterdayCredits:30,hasRecharged:false,lastRechargeAt:'',lastRechargeAmount:0,totalRechargeAmount:0,registerSource:'邀请注册',invitedBy:'王磊（汇丰投顾）',lastLoginAt:'2026-08-28 15:36',giftCredits:200,todayTaskCount:0 },
+        { id:'t007',name:'博学在线',industry:'教育培训',tenantLevel:'普通客户',status:'启用中',adminName:'孙丽',adminPhone:'13800001007',adminEmail:'sunl@bx-edu.com',dailyQuota:400,dailyUsed:390,concurrency:4,modelLevel:'标准',credits:900,openedAt:'2026-08-29 08:45',features:['视频生成','图片创作','语音合成'],todayLoginUsers:2,todayTaskUsers:1,todayCredits:100,yesterdayCredits:80,hasRecharged:true,lastRechargeAt:'2026-08-22 14:00',lastRechargeAmount:400,totalRechargeAmount:400,registerSource:'自行注册',invitedBy:'',lastLoginAt:'2026-08-29 08:15',giftCredits:500,todayTaskCount:2 },
+        { id:'t008',name:'众盈财富',industry:'金融投顾',tenantLevel:'普通客户',status:'已停用',adminName:'周浩',adminPhone:'13800001008',adminEmail:'zh@zy-cf.com',dailyQuota:1000,dailyUsed:0,concurrency:10,modelLevel:'高级',credits:0,openedAt:'2025-01-20 11:00',features:['视频生成','图片创作','语音合成','分镜管理','主体管理'] }
     ],
     billingLogs: [
-        { id:'b001',time:'2026-01-25 09:15',tenantId:'t001',tenantName:'雨虹投资',type:'充值',amount:5000,balance:8200,operator:'admin',taskId:'-',remark:'年度续费充值' },
+        { id:'b001',time:'2026-01-25 09:15',tenantId:'t001',tenantName:'雨虹投资',type:'充值',amount:5000,balance:8200,operator:'admin',taskId:'-',remark:'年度续费充值',todayLoginUsers:0,todayTaskUsers:0,todayCredits:0,yesterdayCredits:0,hasRecharged:false,lastRechargeAt:'',lastRechargeAmount:0,totalRechargeAmount:0,registerSource:'自行注册',invitedBy:'',lastLoginAt:'2025-12-11 17:40',giftCredits:0,todayTaskCount:0 },
         { id:'b002',time:'2026-01-25 10:30',tenantId:'t002',tenantName:'鑫源保险',type:'消费',amount:-200,balance:1800,operator:'system',taskId:'task_v_042',remark:'视频生成 10s' },
         { id:'b003',time:'2026-01-25 11:00',tenantId:'t001',tenantName:'雨虹投资',type:'消费',amount:-100,balance:8100,operator:'system',taskId:'task_v_043',remark:'首帧合成' },
         { id:'b004',time:'2026-01-25 14:20',tenantId:'t004',tenantName:'中诚教育',type:'消费',amount:-400,balance:2000,operator:'system',taskId:'task_v_044',remark:'视频生成 20s' },
@@ -2807,70 +3006,105 @@ var AppState = {
         ]
     },
     opsTasks: [
-        { taskId:'vt_001',tenantId:'t001',tenantName:'雨虹投资',taskName:'市场收评_0602',videoCount:3,totalCost:360,status:'partial',progress:75,createdAt:'2026-06-02 09:15',startedAt:'2026-06-02 09:16',completedAt:'2026-06-02 09:20',subTasks:[
-            { id:1,script:'今天A股市场整体呈现震荡走势，上证指数收报3150点...',status:'completed',progress:100,duration:15,cost:150,error:null },
-            { id:2,script:'从板块来看，半导体、新能源表现强势，金融板块略有回调...',status:'completed',progress:100,duration:12,cost:120,error:null },
-            { id:3,script:'最后提醒投资者注意控制仓位，分散风险...',status:'failed',progress:30,duration:0,cost:90,error:'视频生成模型推理超时，请降低分辨率后重试' }
+        { taskId:'vt_001',tenantId:'t001',tenantName:'雨虹投资',taskName:'市场收评_0829',model:'MiniMax H3',resolution:'720P',unitPrice:2,videoCount:3,totalCost:72,status:'partial',progress:75,createdAt:'2026-08-29 09:15',startedAt:'2026-08-29 09:16',completedAt:'2026-08-29 09:20',cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '今天A股市场整体呈现震荡走势，上证指数收报3150点...', status: 'completed', progress: 100, duration: 15, billableSeconds: 15, unitPrice: 2, cost: 30, error: null },
+            { id: 2, script: '从板块来看，半导体、新能源表现强势，金融板块略有回调...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 2, cost: 24, error: null },
+            { id: 3, script: '最后提醒投资者注意控制仓位，分散风险...', status: 'failed', progress: 30, duration: 0, billableSeconds: 9, unitPrice: 2, cost: 18, error: '视频生成模型推理超时，请降低分辨率后重试' }
         ]},
-        { taskId:'vt_002',tenantId:'t001',tenantName:'雨虹投资',taskName:'资产配置_0602',videoCount:2,totalCost:200,status:'completed',progress:100,createdAt:'2026-06-02 10:30',startedAt:'2026-06-02 10:32',completedAt:'2026-06-02 10:38',subTasks:[
-            { id:1,script:'三季度资产配置策略建议关注权益类资产的配置比例...',status:'completed',progress:100,duration:10,cost:100,error:null },
-            { id:2,script:'债券方面建议适当拉长久期，增配中长期利率债...',status:'completed',progress:100,duration:10,cost:100,error:null }
+        { taskId:'vt_002',tenantId:'t001',tenantName:'雨虹投资',taskName:'资产配置_0829',model:'Seedance',resolution:'480P',unitPrice:1,videoCount:2,totalCost:20,status:'completed',progress:100,createdAt:'2026-08-29 10:30',startedAt:'2026-08-29 10:31',completedAt:'2026-08-29 10:36',cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '三季度资产配置策略建议关注权益类资产的配置比例...', status: 'completed', progress: 100, duration: 10, billableSeconds: 10, unitPrice: 1, cost: 10, error: null },
+            { id: 2, script: '债券方面建议适当拉长久期，增配中长期利率债...', status: 'completed', progress: 100, duration: 10, billableSeconds: 10, unitPrice: 1, cost: 10, error: null }
         ]},
-        { taskId:'vt_003',tenantId:'t002',tenantName:'鑫源保险',taskName:'保险科普_0601',videoCount:4,totalCost:480,status:'partial',progress:75,createdAt:'2026-06-01 14:00',startedAt:'2026-06-01 14:05',completedAt:'2026-06-01 14:18',subTasks:[
-            { id:1,script:'重疾险和医疗险有什么区别？今天一次讲清楚...',status:'completed',progress:100,duration:15,cost:150,error:null },
-            { id:2,script:'重疾险是一次性赔付，确诊即赔付保额...',status:'completed',progress:100,duration:12,cost:120,error:null },
-            { id:3,script:'医疗险是报销型，住院花多少报多少...',status:'failed',progress:45,duration:0,cost:90,error:'人物检测失败，请更换主体图片后重试' },
-            { id:4,script:'两者搭配购买才能构建完整的保障体系...',status:'completed',progress:100,duration:12,cost:120,error:null }
+        { taskId:'vt_003',tenantId:'t002',tenantName:'鑫源保险',taskName:'保险科普_0829',model:'Seedance',resolution:'1080P',unitPrice:4,videoCount:4,totalCost:192,status:'partial',progress:75,createdAt:'2026-08-29 14:00',startedAt:'2026-08-29 14:05',completedAt:'2026-08-29 14:18',cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '重疾险和医疗险有什么区别？今天一次讲清楚...', status: 'completed', progress: 100, duration: 15, billableSeconds: 15, unitPrice: 4, cost: 60, error: null },
+            { id: 2, script: '重疾险是一次性赔付，确诊即赔付保额...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 4, cost: 48, error: null },
+            { id: 3, script: '医疗险是报销型，住院花多少报多少...', status: 'failed', progress: 45, duration: 0, billableSeconds: 9, unitPrice: 4, cost: 36, error: '人物检测失败，请更换主体图片后重试' },
+            { id: 4, script: '两者搭配购买才能构建完整的保障体系...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 4, cost: 48, error: null }
         ]},
-        { taskId:'vt_004',tenantId:'t002',tenantName:'鑫源保险',taskName:'理赔指南_0602',videoCount:2,totalCost:0,status:'generating',progress:45,createdAt:'2026-06-02 11:20',startedAt:'2026-06-02 11:22',completedAt:null,subTasks:[
-            { id:1,script:'出险后第一步：及时报案，拨打保险公司客服电话...',status:'generating',progress:60,duration:15,cost:0,error:null },
-            { id:2,script:'第二步：整理理赔材料，包括病历、发票、身份证明...',status:'queued',progress:0,duration:12,cost:0,error:null }
+        { taskId:'vt_004',tenantId:'t002',tenantName:'鑫源保险',taskName:'理赔指南_0829',model:'MiniMax H3',resolution:'720P',unitPrice:2,videoCount:2,totalCost:0,status:'generating',progress:45,createdAt:'2026-08-29 11:20',startedAt:'2026-08-29 11:22',completedAt:null,cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '出险后第一步：及时报案，拨打保险公司客服电话...', status: 'generating', progress: 60, duration: 15, billableSeconds: 0, unitPrice: 2, cost: 0, error: null },
+            { id: 2, script: '第二步：整理理赔材料，包括病历、发票、身份证明...', status: 'queued', progress: 0, duration: 12, billableSeconds: 0, unitPrice: 2, cost: 0, error: null }
         ]},
-        { taskId:'vt_005',tenantId:'t003',tenantName:'汇丰投顾',taskName:'早盘速递_0602',videoCount:1,totalCost:100,status:'completed',progress:100,createdAt:'2026-06-02 08:00',startedAt:'2026-06-02 08:02',completedAt:'2026-06-02 08:05',subTasks:[
-            { id:1,script:'各位投资者早上好，今天是6月2日，为您带来早盘速递...',status:'completed',progress:100,duration:10,cost:100,error:null }
+        { taskId:'vt_005',tenantId:'t003',tenantName:'汇丰投顾',taskName:'早盘速递_0829',model:'HappyWan',resolution:'480P',unitPrice:1,videoCount:1,totalCost:10,status:'completed',progress:100,createdAt:'2026-08-29 08:00',startedAt:'2026-08-29 08:01',completedAt:'2026-08-29 08:05',cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '各位投资者早上好，今天是6月2日，为您带来早盘速递...', status: 'completed', progress: 100, duration: 10, billableSeconds: 10, unitPrice: 1, cost: 10, error: null }
         ]},
-        { taskId:'vt_006',tenantId:'t004',tenantName:'中诚教育',taskName:'基金定投_0601',videoCount:3,totalCost:360,status:'completed',progress:100,createdAt:'2026-06-01 16:00',startedAt:'2026-06-01 16:03',completedAt:'2026-06-01 16:12',subTasks:[
-            { id:1,script:'基金定投是最适合普通投资者的理财方式之一...',status:'completed',progress:100,duration:12,cost:120,error:null },
-            { id:2,script:'定投的核心逻辑是摊平成本、分散风险...',status:'completed',progress:100,duration:12,cost:120,error:null },
-            { id:3,script:'每周定投还每月定投？数据告诉你答案...',status:'completed',progress:100,duration:12,cost:120,error:null }
+        { taskId:'vt_006',tenantId:'t004',tenantName:'中诚教育',taskName:'基金定投_0828',model:'Seedance',resolution:'720P',unitPrice:2,videoCount:3,totalCost:72,status:'completed',progress:100,createdAt:'2026-08-28 16:00',startedAt:'2026-08-28 16:02',completedAt:'2026-08-28 16:10',cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '基金定投是最适合普通投资者的理财方式之一...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 2, cost: 24, error: null },
+            { id: 2, script: '定投的核心逻辑是摊平成本、分散风险...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 2, cost: 24, error: null },
+            { id: 3, script: '每周定投还每月定投？数据告诉你答案...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 2, cost: 24, error: null }
         ]},
-        { taskId:'vt_007',tenantId:'t004',tenantName:'中诚教育',taskName:'ETF科普_0602',videoCount:3,totalCost:200,status:'failed',progress:30,createdAt:'2026-06-02 13:00',startedAt:'2026-06-02 13:05',completedAt:null,subTasks:[
-            { id:1,script:'ETF是什么？为什么越来越多人选择ETF投资？...',status:'failed',progress:30,duration:0,cost:80,error:'语音合成接口超时，请稍后重试' },
-            { id:2,script:'ETF与普通基金最大的区别在于可以在交易所买卖...',status:'queued',progress:0,duration:0,cost:0,error:null },
-            { id:3,script:'市面上常见的ETF类型包括宽基、行业、跨境等...',status:'queued',progress:0,duration:0,cost:0,error:null }
+        { taskId:'vt_007',tenantId:'t004',tenantName:'中诚教育',taskName:'ETF科普_0828',model:'MiniMax H3',resolution:'720P',unitPrice:2,videoCount:3,totalCost:16,status:'failed',progress:30,createdAt:'2026-08-28 13:00',startedAt:'2026-08-28 13:01',completedAt:null,cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: 'ETF是什么？为什么越来越多人选择ETF投资？...', status: 'failed', progress: 30, duration: 0, billableSeconds: 8, unitPrice: 2, cost: 16, error: '语音合成接口超时，请稍后重试' },
+            { id: 2, script: 'ETF与普通基金最大的区别在于可以在交易所买卖...', status: 'queued', progress: 0, duration: 0, billableSeconds: 0, unitPrice: 2, cost: 0, error: null },
+            { id: 3, script: '市面上常见的ETF类型包括宽基、行业、跨境等...', status: 'queued', progress: 0, duration: 0, billableSeconds: 0, unitPrice: 2, cost: 0, error: null }
         ]},
-        { taskId:'vt_008',tenantId:'t005',tenantName:'华泰理财',taskName:'热点快评_0601',videoCount:2,totalCost:240,status:'partial',progress:50,createdAt:'2026-06-01 19:00',startedAt:'2026-06-01 19:02',completedAt:'2026-06-01 19:07',subTasks:[
-            { id:1,script:'今天市场最大的新闻是央行宣布降准0.25个百分点...',status:'failed',progress:45,duration:0,cost:120,error:'口播台词与背景画面不匹配，请调整分镜描述' },
-            { id:2,script:'降准对A股意味着什么？短期利好银行和地产板块...',status:'completed',progress:100,duration:12,cost:120,error:null }
+        { taskId:'vt_008',tenantId:'t005',tenantName:'华泰理财',taskName:'热点快评_0829',model:'Seedance',resolution:'1080P',unitPrice:4,videoCount:2,totalCost:96,status:'partial',progress:50,createdAt:'2026-08-29 09:00',startedAt:'2026-08-29 09:02',completedAt:null,cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '今天市场最大的新闻是央行宣布降准0.25个百分点...', status: 'failed', progress: 45, duration: 0, billableSeconds: 12, unitPrice: 4, cost: 48, error: '口播台词与背景画面不匹配，请调整分镜描述' },
+            { id: 2, script: '降准对A股意味着什么？短期利好银行和地产板块...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 4, cost: 48, error: null }
         ]},
-        { taskId:'vt_009',tenantId:'t005',tenantName:'华泰理财',taskName:'基金组合_0602',videoCount:2,totalCost:0,status:'queued',progress:0,createdAt:'2026-06-02 14:30',startedAt:null,completedAt:null,subTasks:[
-            { id:1,script:'构建一个均衡的基金组合，建议从核心+卫星策略开始...',status:'queued',progress:0,duration:0,cost:0,error:null },
-            { id:2,script:'核心部分配置宽基指数基金，卫星部分配置行业主题...',status:'queued',progress:0,duration:0,cost:0,error:null }
+        { taskId:'vt_009',tenantId:'t005',tenantName:'华泰理财',taskName:'基金组合_0829',model:'MiniMax H3',resolution:'720P',unitPrice:2,videoCount:2,totalCost:0,status:'queued',progress:0,createdAt:'2026-08-29 14:30',startedAt:null,completedAt:null,cancelledAt:null,queuePosition:2,queueWaitSec:420,queueNo:'Q-0829-002',subTasks:[
+            { id: 1, script: '构建一个均衡的基金组合，建议从核心+卫星策略开始...', status: 'queued', progress: 0, duration: 0, billableSeconds: 0, unitPrice: 2, cost: 0, error: null },
+            { id: 2, script: '核心部分配置宽基指数基金，卫星部分配置行业主题...', status: 'queued', progress: 0, duration: 0, billableSeconds: 0, unitPrice: 2, cost: 0, error: null }
         ]},
-        { taskId:'vt_010',tenantId:'t007',tenantName:'博学在线',taskName:'理财入门_0601',videoCount:5,totalCost:600,status:'completed',progress:100,createdAt:'2026-06-01 10:00',startedAt:'2026-06-01 10:05',completedAt:'2026-06-01 10:20',subTasks:[
-            { id:1,script:'理财第一步：先搞清楚你的资产和负债...',status:'completed',progress:100,duration:12,cost:120,error:null },
-            { id:2,script:'第二步：设定理财目标，短期、中期、长期...',status:'completed',progress:100,duration:12,cost:120,error:null },
-            { id:3,script:'第三步：选择适合自己的理财产品...',status:'completed',progress:100,duration:12,cost:120,error:null },
-            { id:4,script:'第四步：分散投资，不要把所有鸡蛋放一个篮子里...',status:'completed',progress:100,duration:12,cost:120,error:null },
-            { id:5,script:'第五步：定期复盘，动态调整投资组合...',status:'completed',progress:100,duration:12,cost:120,error:null }
+        { taskId:'vt_010',tenantId:'t007',tenantName:'博学在线',taskName:'理财入门_0828',model:'Seedance',resolution:'1080P',unitPrice:4,videoCount:5,totalCost:240,status:'completed',progress:100,createdAt:'2026-08-28 10:00',startedAt:'2026-08-28 10:02',completedAt:'2026-08-28 10:20',cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '理财第一步：先搞清楚你的资产和负债...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 4, cost: 48, error: null },
+            { id: 2, script: '第二步：设定理财目标，短期、中期、长期...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 4, cost: 48, error: null },
+            { id: 3, script: '第三步：选择适合自己的理财产品...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 4, cost: 48, error: null },
+            { id: 4, script: '第四步：分散投资，不要把所有鸡蛋放一个篮子里...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 4, cost: 48, error: null },
+            { id: 5, script: '第五步：定期复盘，动态调整投资组合...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 4, cost: 48, error: null }
         ]},
-        { taskId:'vt_011',tenantId:'t007',tenantName:'博学在线',taskName:'理财入门_0602',videoCount:3,totalCost:0,status:'generating',progress:35,createdAt:'2026-06-02 09:45',startedAt:'2026-06-02 09:50',completedAt:null,subTasks:[
-            { id:1,script:'如何挑选一只好的基金？看这五个指标就够了...',status:'completed',progress:100,duration:12,cost:120,error:null },
-            { id:2,script:'第一个指标：基金的历史业绩，重点关注长期表现...',status:'generating',progress:55,duration:12,cost:0,error:null },
-            { id:3,script:'第二个指标：基金经理的经验和稳定性...',status:'queued',progress:0,duration:0,cost:0,error:null }
+        { taskId:'vt_011',tenantId:'t007',tenantName:'博学在线',taskName:'理财进阶_0829',model:'HappyWan',resolution:'480P',unitPrice:1,videoCount:3,totalCost:12,status:'generating',progress:35,createdAt:'2026-08-29 09:45',startedAt:'2026-08-29 09:46',completedAt:null,cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '如何挑选一只好的基金？看这五个指标就够了...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 1, cost: 12, error: null },
+            { id: 2, script: '第一个指标：基金的历史业绩，重点关注长期表现...', status: 'generating', progress: 55, duration: 12, billableSeconds: 0, unitPrice: 1, cost: 0, error: null },
+            { id: 3, script: '第二个指标：基金经理的经验和稳定性...', status: 'queued', progress: 0, duration: 0, billableSeconds: 0, unitPrice: 1, cost: 0, error: null }
         ]},
-        { taskId:'vt_012',tenantId:'t006',tenantName:'安联保险经纪',taskName:'车险指南_0601',videoCount:2,totalCost:120,status:'partial',progress:50,createdAt:'2026-06-01 15:00',startedAt:'2026-06-01 15:02',completedAt:'2026-06-01 15:08',subTasks:[
-            { id:1,script:'车险怎么买最划算？交强险、三者险、车损险...',status:'failed',progress:20,duration:0,cost:100,error:'人物驱动失败，请检查视频主体是否包含完整人脸' },
-            { id:2,script:'三者险建议至少买200万保额，保费差不了多少...',status:'completed',progress:100,duration:12,cost:120,error:null }
+        { taskId:'vt_012',tenantId:'t006',tenantName:'安联保险经纪',taskName:'车险指南_0829',model:'HappyWan',resolution:'720P',unitPrice:2,videoCount:2,totalCost:44,status:'partial',progress:50,createdAt:'2026-08-29 15:00',startedAt:'2026-08-29 15:02',completedAt:null,cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '车险怎么买最划算？交强险、三者险、车损险...', status: 'failed', progress: 20, duration: 0, billableSeconds: 10, unitPrice: 2, cost: 20, error: '人物驱动失败，请检查视频主体是否包含完整人脸' },
+            { id: 2, script: '三者险建议至少买200万保额，保费差不了多少...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 2, cost: 24, error: null }
         ]},
-        { taskId:'vt_013',tenantId:'t004',tenantName:'中诚教育',taskName:'养老规划_0602',videoCount:1,totalCost:0,status:'queued',progress:0,createdAt:'2026-06-02 15:10',startedAt:null,completedAt:null,subTasks:[
-            { id:1,script:'养老要趁早，30岁开始和40岁开始差别有多大？...',status:'queued',progress:0,duration:0,cost:0,error:null }
+        { taskId:'vt_013',tenantId:'t004',tenantName:'中诚教育',taskName:'养老规划_0829',model:'Seedance',resolution:'480P',unitPrice:1,videoCount:1,totalCost:0,status:'queued',progress:0,createdAt:'2026-08-29 15:10',startedAt:null,completedAt:null,cancelledAt:null,queuePosition:5,queueWaitSec:900,queueNo:'Q-0829-005',subTasks:[
+            { id: 1, script: '养老要趁早，30岁开始和40岁开始差别有多大？...', status: 'queued', progress: 0, duration: 0, billableSeconds: 0, unitPrice: 1, cost: 0, error: null }
         ]},
-        { taskId:'vt_014',tenantId:'t001',tenantName:'雨虹投资',taskName:'行业分析_0531',videoCount:4,totalCost:500,status:'completed',progress:100,createdAt:'2026-05-31 20:00',startedAt:'2026-05-31 20:05',completedAt:'2026-05-31 20:20',subTasks:[
-            { id:1,script:'半导体行业：国产替代加速，设备材料环节受益明显...',status:'completed',progress:100,duration:12,cost:120,error:null },
-            { id:2,script:'新能源行业：光伏组件价格企稳，终端装机需求持续释放...',status:'completed',progress:100,duration:14,cost:140,error:null },
-            { id:3,script:'消费电子：AI赋能终端创新，换机周期有望启动...',status:'completed',progress:100,duration:12,cost:120,error:null },
-            { id:4,script:'医药生物：创新药出海提速，关注临床数据兑现...',status:'completed',progress:100,duration:12,cost:120,error:null }
+        { taskId:'vt_014',tenantId:'t001',tenantName:'雨虹投资',taskName:'行业分析_0820',model:'MiniMax H3',resolution:'720P',unitPrice:2,videoCount:4,totalCost:100,status:'completed',progress:100,createdAt:'2026-08-20 16:00',startedAt:'2026-08-20 16:02',completedAt:'2026-08-20 16:15',cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '半导体行业：国产替代加速，设备材料环节受益明显...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 2, cost: 24, error: null },
+            { id: 2, script: '新能源行业：光伏组件价格企稳，终端装机需求持续释放...', status: 'completed', progress: 100, duration: 14, billableSeconds: 14, unitPrice: 2, cost: 28, error: null },
+            { id: 3, script: '消费电子：AI赋能终端创新，换机周期有望启动...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 2, cost: 24, error: null },
+            { id: 4, script: '医药生物：创新药出海提速，关注临床数据兑现...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 2, cost: 24, error: null }
+        ]},
+        { taskId:'vt_015',tenantId:'t003',tenantName:'汇丰投顾',taskName:'行情速递_0829',model:'Seedance',resolution:'720P',unitPrice:2,videoCount:2,totalCost:24,status:'cancelled',progress:50,createdAt:'2026-08-29 08:40',startedAt:'2026-08-29 08:41',completedAt:null,cancelledAt:'2026-08-29 08:52',queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '早盘三大指数小幅高开，AI 算力板块继续领涨，资金情绪明显回暖...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 2, cost: 24, error: null },
+            { id: 2, script: '不过要注意，高位股波动加大，追涨需要控制好仓位和节奏...', status: 'cancelled', progress: 40, duration: 12, billableSeconds: 0, unitPrice: 2, cost: 0, error: null }
+        ]},
+        { taskId:'vt_016',tenantId:'t001',tenantName:'雨虹投资',taskName:'客户答谢_0829',model:'HappyWan',resolution:'480P',unitPrice:1,videoCount:2,totalCost:0,status:'cancelled',progress:0,createdAt:'2026-08-29 10:05',startedAt:null,completedAt:null,cancelledAt:'2026-08-29 10:06',queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '感谢各位客户一路以来的信任，我们会继续把投顾服务做扎实...', status: 'cancelled', progress: 0, duration: 12, billableSeconds: 0, unitPrice: 1, cost: 0, error: null },
+            { id: 2, script: '接下来给大家介绍一下我们四季度的重点配置方向...', status: 'cancelled', progress: 0, duration: 12, billableSeconds: 0, unitPrice: 1, cost: 0, error: null }
+        ]},
+        { taskId:'vt_017',tenantId:'t004',tenantName:'中诚教育',taskName:'课程预告_0829',model:'Seedance',resolution:'720P',unitPrice:2,videoCount:2,totalCost:54,status:'completed',progress:100,createdAt:'2026-08-29 16:20',startedAt:'2026-08-29 16:21',completedAt:'2026-08-29 16:30',cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '下周一晚上八点，我们有一场关于基金定投的公开课，欢迎预约...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 2, cost: 24, error: null },
+            { id: 2, script: '课程会讲清楚定投的微笑曲线，以及什么时候该止盈...', status: 'completed', progress: 100, duration: 15, billableSeconds: 15, unitPrice: 2, cost: 30, error: null }
+        ]},
+        { taskId:'vt_018',tenantId:'t002',tenantName:'鑫源保险',taskName:'保单解读_0829',model:'MiniMax H3',resolution:'1080P',unitPrice:4,videoCount:2,totalCost:80,status:'partial',progress:50,createdAt:'2026-08-29 16:40',startedAt:'2026-08-29 16:41',completedAt:'2026-08-29 16:52',cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '很多人买了重疾险却看不懂保单，今天用三分钟带你拆解关键条款...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 4, cost: 48, error: null },
+            { id: 2, script: '重点看等待期、免责条款和赔付比例这三项，别被销售话术带偏...', status: 'failed', progress: 40, duration: 0, billableSeconds: 8, unitPrice: 4, cost: 32, error: '视频生成模型推理超时，请降低分辨率后重试' }
+        ]},
+        { taskId:'vt_019',tenantId:'t006',tenantName:'安联保险经纪',taskName:'理赔案例_0829',model:'HappyWan',resolution:'480P',unitPrice:1,videoCount:1,totalCost:0,status:'queued',progress:0,createdAt:'2026-08-29 16:55',startedAt:null,completedAt:null,cancelledAt:null,queuePosition:3,queueWaitSec:600,queueNo:'Q-0829-003',subTasks:[
+            { id: 1, script: '上个月有位客户住院花了三万，我们一起看看他的理赔流程是怎么走的...', status: 'queued', progress: 0, duration: 12, billableSeconds: 0, unitPrice: 1, cost: 0, error: null }
+        ]},
+        { taskId:'vt_020',tenantId:'t005',tenantName:'华泰理财',taskName:'直播切片_0829',model:'Seedance',resolution:'480P',unitPrice:1,videoCount:3,totalCost:10,status:'generating',progress:33,createdAt:'2026-08-29 17:05',startedAt:'2026-08-29 17:06',completedAt:null,cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '刚才直播间有朋友问，现在这个位置还能不能加仓，我的看法是先看仓位...', status: 'completed', progress: 100, duration: 10, billableSeconds: 10, unitPrice: 1, cost: 10, error: null },
+            { id: 2, script: '如果你已经满仓了，那更重要的是做好再平衡，而不是继续追高...', status: 'generating', progress: 55, duration: 12, billableSeconds: 0, unitPrice: 1, cost: 0, error: null },
+            { id: 3, script: '最后提醒一句，直播里的内容只做交流，不构成任何投资建议...', status: 'queued', progress: 0, duration: 12, billableSeconds: 0, unitPrice: 1, cost: 0, error: null }
+        ]},
+        { taskId:'vt_021',tenantId:'t008',tenantName:'众盈财富',taskName:'财富周报_0829',model:'MiniMax H3',resolution:'720P',unitPrice:2,videoCount:2,totalCost:44,status:'completed',progress:100,createdAt:'2026-08-29 17:20',startedAt:'2026-08-29 17:21',completedAt:'2026-08-29 17:30',cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '本周市场先抑后扬，沪深300累计上涨1.2%，成交量较上周小幅放大...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 2, cost: 24, error: null },
+            { id: 2, script: '下周重点关注两个方向：一是中报业绩超预期的制造业，二是政策受益的消费板块...', status: 'completed', progress: 100, duration: 10, billableSeconds: 10, unitPrice: 2, cost: 20, error: null }
+        ]},
+        { taskId:'vt_022',tenantId:'t003',tenantName:'汇丰投顾',taskName:'收盘点评_0829',model:'Seedance',resolution:'480P',unitPrice:1,videoCount:1,totalCost:12,status:'completed',progress:100,createdAt:'2026-08-29 17:35',startedAt:'2026-08-29 17:36',completedAt:'2026-08-29 17:41',cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '今天收盘三大指数涨跌互现，创业板指表现相对强势，我们简单复盘一下...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 1, cost: 12, error: null }
+        ]},
+        { taskId:'vt_023',tenantId:'t007',tenantName:'博学在线',taskName:'保险基础课_0829',model:'Seedance',resolution:'720P',unitPrice:2,videoCount:2,totalCost:38,status:'partial',progress:50,createdAt:'2026-08-29 17:50',startedAt:'2026-08-29 17:51',completedAt:'2026-08-29 18:02',cancelledAt:null,queuePosition:null,queueWaitSec:null,queueNo:'',subTasks:[
+            { id: 1, script: '第一课我们先讲清楚保险的本质：它解决的是小概率、大损失的风险...', status: 'completed', progress: 100, duration: 12, billableSeconds: 12, unitPrice: 2, cost: 24, error: null },
+            { id: 2, script: '第二课我们讲四大险种的搭配顺序：先意外和医疗，再重疾，最后才是年金...', status: 'failed', progress: 35, duration: 0, billableSeconds: 7, unitPrice: 2, cost: 14, error: '人物检测失败，请更换主体图片后重试' }
         ]}
     ],
     auditLogs: [
@@ -2879,7 +3113,7 @@ var AppState = {
         { time:'2026-01-24 18:05', operator:'admin', type:'配置', target:'视频生成计费', before:'18 积分/秒', after:'20 积分/秒', remark:'同步新价格策略' },
         { time:'2026-01-24 14:20', operator:'admin', type:'提示词', target:'台词AI优化提示词', before:'dir_script_opt_v2', after:'dir_script_opt_v3', remark:'全量发布' },
         { time:'2026-01-23 11:40', operator:'operator', type:'积分', target:'汇丰投顾', before:'500', after:'580', remark:'失败任务返还 80 积分' }
-    ]
+    ],
 };
 
 initData();
@@ -3029,38 +3263,346 @@ function getTenantLevelUsageCount(levelName) {
     return AppState.tenants.filter(function(t) { return t.tenantLevel === levelName; }).length;
 }
 
-function renderTenants() {
+// ===========================
+// 用户管理（租户即用户）
+// ===========================
+var userCardFilter = null; // 'new' | 'login' | 'gen' | 'credits' | 'recharge'
+
+// 原型中的「今日」固定基线（不要让新建租户的注册时间把它带跑，否则所有今日口径会归零）
+// 注意：这里必须用字面量，initData() 早于模块内其他 var 赋值执行
+function getTenantToday() {
+    return '2026-08-29';
+}
+function shiftDateStr(dateStr, days) {
+    var p = String(dateStr || '').split('-');
+    var d = new Date(Number(p[0]) || 1970, (Number(p[1]) || 1) - 1, Number(p[2]) || 1);
+    d.setDate(d.getDate() + days);
+    var pad = function(n) { return n < 10 ? '0' + n : '' + n; };
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+}
+function localNowStr() {
+    var d = new Date();
+    var p = function(n) { return n < 10 ? '0' + n : '' + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+function updateTenantLevelFilter() {
+    var sel = document.getElementById('tenantLevelFilter');
+    if (!sel) return;
+    var current = sel.value;
+    var levels = [];
+    (AppState.tenants || []).forEach(function(t) {
+        if (t.tenantLevel && levels.indexOf(t.tenantLevel) === -1) levels.push(t.tenantLevel);
+    });
+    var opts = '<option value="">全部租户等级</option>';
+    levels.forEach(function(level) { opts += '<option value="' + escapeHtml(level) + '">' + escapeHtml(level) + '</option>'; });
+    sel.innerHTML = opts;
+    if (current) sel.value = current;
+}
+
+function syncTenantRegRangeVisibility() {
+    var preset = document.getElementById('tenantRegPreset').value;
+    var range = document.getElementById('tenantRegRange');
+    if (!range) return;
+    range.style.display = (preset === 'custom') ? 'inline-flex' : 'none';
+}
+
+function onTenantRegPresetChange() {
+    var preset = document.getElementById('tenantRegPreset').value;
+    var today = getTenantToday();
+    var from = '', to = '';
+    if (preset === 'today') { from = today; to = today; }
+    else if (preset === '7d') { from = shiftDateStr(today, -6); to = today; }
+    else if (preset === '30d') { from = shiftDateStr(today, -29); to = today; }
+    if (preset !== 'custom') {
+        document.getElementById('tenantRegFrom').value = from;
+        document.getElementById('tenantRegTo').value = to;
+    } else {
+        // 切到「自定义时间段」时清空上一种预设带入的日期，避免误用
+        document.getElementById('tenantRegFrom').value = '';
+        document.getElementById('tenantRegTo').value = '';
+    }
+    syncTenantRegRangeVisibility();
+    renderUserMgmt();
+}
+
+// 已选筛选条件 chip
+function renderTenantFilterChips() {
+    var el = document.getElementById('tenantFilterChips');
+    if (!el) return;
+    var chips = [];
+    function push(key, label) {
+        chips.push('<span class="tenant-chip">' + escapeHtml(label) +
+            '<span class="tenant-chip-x" title="移除该条件" onclick="clearTenantFilter(\'' + key + '\')">×</span></span>');
+    }
+    if (userCardFilter) push('card', '卡片：' + cardFilterLabel(userCardFilter));
+    var status = document.getElementById('tenantStatusFilter').value;
+    if (status) push('status', '状态：' + status);
+    var industry = document.getElementById('tenantIndustryFilter').value;
+    if (industry) push('industry', '行业：' + industry);
+    var level = document.getElementById('tenantLevelFilter').value;
+    if (level) push('level', '租户等级：' + level);
+    var preset = document.getElementById('tenantRegPreset').value;
+    var presetLabels = { today:'今日注册', '7d':'近 7 天', '30d':'近 30 天', custom:'自定义时间段' };
+    if (preset === 'custom') {
+        var f = document.getElementById('tenantRegFrom').value;
+        var to = document.getElementById('tenantRegTo').value;
+        if (f || to) push('reg', '注册时间：' + (f || '不限') + ' ~ ' + (to || '不限'));
+    } else if (preset) {
+        push('reg', '注册时间：' + (presetLabels[preset] || preset));
+    }
+    var kw = (document.getElementById('tenantSearch').value || '').trim();
+    if (kw) push('search', '关键词：' + kw);
+
+    if (!chips.length) {
+        el.style.display = 'none';
+        el.innerHTML = '';
+        return;
+    }
+    el.style.display = '';
+    el.innerHTML = '<span class="tenant-chips-label">已选筛选</span>' + chips.join('') +
+        '<button class="btn btn-xs" onclick="clearAllTenantFilters()">清空全部筛选</button>';
+}
+
+function clearTenantFilter(key) {
+    if (key === 'card') userCardFilter = null;
+    else if (key === 'status') document.getElementById('tenantStatusFilter').value = '';
+    else if (key === 'industry') document.getElementById('tenantIndustryFilter').value = '';
+    else if (key === 'level') document.getElementById('tenantLevelFilter').value = '';
+    else if (key === 'reg') {
+        document.getElementById('tenantRegPreset').value = '';
+        document.getElementById('tenantRegFrom').value = '';
+        document.getElementById('tenantRegTo').value = '';
+        syncTenantRegRangeVisibility();
+    }
+    else if (key === 'search') document.getElementById('tenantSearch').value = '';
+    renderUserMgmt();
+}
+
+function clearAllTenantFilters() {
+    userCardFilter = null;
+    document.getElementById('tenantStatusFilter').value = '';
+    document.getElementById('tenantIndustryFilter').value = '';
+    document.getElementById('tenantLevelFilter').value = '';
+    document.getElementById('tenantRegPreset').value = '';
+    document.getElementById('tenantRegFrom').value = '';
+    document.getElementById('tenantRegTo').value = '';
+    document.getElementById('tenantSearch').value = '';
+    syncTenantRegRangeVisibility();
+    renderUserMgmt();
+}
+
+function toggleCardFilter(key) {
+    userCardFilter = (userCardFilter === key) ? null : key;
+    renderUserMgmt();
+}
+function cardFilterLabel(key) {
+    return { new:'今日新增注册用户', login:'今日登录用户', gen:'今日发起生成任务用户', credits:'今日消耗积分', recharge:'今日充值用户' }[key] || '';
+}
+function matchCardFilter(t, today) {
+    if (!userCardFilter) return true;
+    if (userCardFilter === 'new') return String(t.openedAt || '').indexOf(today) === 0;
+    if (userCardFilter === 'login') return String(t.lastLoginAt || '').indexOf(today) === 0;
+    if (userCardFilter === 'gen') return (t.todayTaskUsers || 0) > 0;
+    if (userCardFilter === 'credits') return (t.todayCredits || 0) > 0;
+    if (userCardFilter === 'recharge') return t.hasRecharged && String(t.lastRechargeAt || '').indexOf(today) === 0;
+    return true;
+}
+
+var tenantSortDefs = {
+    reg_desc: { label:'最新注册', cmp:function(a, b) { return String(b.openedAt || '').localeCompare(String(a.openedAt || '')); } },
+    rechargeAmount_desc: { label:'累计充值金额 高→低', cmp:function(a, b) { return (Number(b.totalRechargeAmount) || 0) - (Number(a.totalRechargeAmount) || 0); } },
+    todayCredits_desc: { label:'今日消耗积分 高→低', cmp:function(a, b) { return (Number(b.todayCredits) || 0) - (Number(a.todayCredits) || 0); } },
+    todayTask_desc: { label:'今日生成次数 高→低', cmp:function(a, b) { return (Number(b.todayTaskCount) || 0) - (Number(a.todayTaskCount) || 0); } },
+    credits_asc: { label:'当前积分 低→高', cmp:function(a, b) { return (Number(a.credits) || 0) - (Number(b.credits) || 0); } },
+    credits_desc: { label:'当前积分 高→低', cmp:function(a, b) { return (Number(b.credits) || 0) - (Number(a.credits) || 0); } }
+};
+
+function getTenantSortKey() {
+    var sel = document.getElementById('tenantSortSelect');
+    return sel && tenantSortDefs[sel.value] ? sel.value : 'reg_desc';
+}
+
+function filterTenantList() {
     var statusFilter = document.getElementById('tenantStatusFilter').value;
     var industryFilter = document.getElementById('tenantIndustryFilter').value;
-    var search = (document.getElementById('tenantSearch').value || '').toLowerCase();
-
-    var list = AppState.tenants.filter(function(t) {
+    var levelFilter = document.getElementById('tenantLevelFilter').value;
+    var regFrom = document.getElementById('tenantRegFrom').value;
+    var regTo = document.getElementById('tenantRegTo').value;
+    var search = (document.getElementById('tenantSearch').value || '').trim().toLowerCase();
+    var today = getTenantToday();
+    var key = getTenantSortKey();
+    var sorted = (AppState.tenants || []).filter(function(t) {
         if (statusFilter && t.status !== statusFilter) return false;
         if (industryFilter && t.industry !== industryFilter) return false;
-        if (search && t.name.toLowerCase().indexOf(search) === -1 && t.adminName.toLowerCase().indexOf(search) === -1) return false;
+        if (levelFilter && t.tenantLevel !== levelFilter) return false;
+        var opened = String(t.openedAt || '').slice(0, 10);
+        if (regFrom && opened < regFrom) return false;
+        if (regTo && opened > regTo) return false;
+        if (search) {
+            var hay = [t.name, t.id, t.adminName, t.adminPhone, t.adminEmail].join(' ').toLowerCase();
+            if (hay.indexOf(search) === -1) return false;
+        }
+        if (!matchCardFilter(t, today)) return false;
         return true;
     });
+    return sorted.sort(tenantSortDefs[key].cmp);
+}
 
+function renderUserMgmt() {
+    updateTenantLevelFilter();
+    syncTenantRegRangeVisibility();
+    renderUserSummary();
+    renderTenants();
+    renderTenantFilterChips();
+}
+
+function renderUserSummary() {
+    var tenants = AppState.tenants || [];
+    var today = getTenantToday();
+    var yesterday = shiftDateStr(today, -1);
+    var total = tenants.length;
+    var sum = function(arr, key) { return arr.reduce(function(s, t) { return s + (Number(t[key]) || 0); }, 0); };
+
+    var newToday = tenants.filter(function(t) { return String(t.openedAt || '').indexOf(today) === 0; });
+    var newYesterday = tenants.filter(function(t) { return String(t.openedAt || '').indexOf(yesterday) === 0; }).length;
+    var loginUsers = sum(tenants, 'todayLoginUsers');
+    var loginTenants = tenants.filter(function(t) { return (t.todayLoginUsers || 0) > 0; }).length;
+    var taskUsers = sum(tenants, 'todayTaskUsers');
+    var taskTenants = tenants.filter(function(t) { return (t.todayTaskUsers || 0) > 0; }).length;
+    var creditsToday = sum(tenants, 'todayCredits');
+    var creditsYesterday = sum(tenants, 'yesterdayCredits');
+    var rechargeToday = tenants.filter(function(t) { return t.hasRecharged && String(t.lastRechargeAt || '').indexOf(today) === 0; });
+    var rechargeTodayAmount = rechargeToday.reduce(function(s, t) { return s + (t.lastRechargeAmount || 0); }, 0);
+    var creditsDelta = creditsToday - creditsYesterday;
+
+    var cards = [
+        {
+            key:'new', label:'今日新增注册用户', value:newToday.length,
+            sub:'较昨日 ' + (newToday.length - newYesterday >= 0 ? '+' : '') + (newToday.length - newYesterday) + ' · 累计注册 ' + total + ' 人'
+        },
+        {
+            key:'login', label:'今日登录用户', value:loginUsers,
+            sub:'涉及 ' + loginTenants + ' 个租户'
+        },
+        {
+            key:'gen', label:'今日发起生成任务用户', value:taskUsers,
+            sub:'涉及 ' + taskTenants + ' 个租户'
+        },
+        {
+            key:'credits', label:'今日消耗积分', value:creditsToday.toLocaleString(),
+            sub:'较昨日 ' + (creditsDelta >= 0 ? '+' : '') + creditsDelta.toLocaleString()
+        },
+        {
+            key:'recharge', label:'今日充值用户', value:rechargeToday.length,
+            sub:'今日充值 ¥' + rechargeTodayAmount.toLocaleString() + ' · 累计充值 ' + tenants.filter(function(t) { return t.hasRecharged; }).length + ' 个租户'
+        }
+    ];
+    var html = cards.map(function(c) {
+        var active = userCardFilter === c.key;
+        return '<div class="metric-card clickable' + (active ? ' card-filter-active' : '') + '" onclick="toggleCardFilter(\'' + c.key + '\')" title="' + (active ? '再次点击取消筛选' : '点击按此卡片筛选') + '">' +
+            '<div class="metric-label">' + c.label + '</div>' +
+            '<div class="metric-value">' + c.value + '</div>' +
+            '<div class="metric-sub" style="color:var(--text-muted)">' + c.sub + '</div>' +
+            '</div>';
+    }).join('');
+    document.getElementById('userMetricsRow').innerHTML = html;
+}
+
+function renderTenantTable(list) {
+    list = list || filterTenantList();
     var html = '';
-    for (var i = 0; i < list.length; i++) {
-        var t = list[i];
-    var stCls = t.status === '启用中' ? 'status-active' : 'status-stopped';
-    var pct = Math.round(t.dailyUsed / t.dailyQuota * 100);
+    list.forEach(function(t) {
+        var stCls = t.status === '启用中' ? 'status-active' : 'status-stopped';
+        var quota = Number(t.dailyQuota) || 0;
+        var used = Number(t.dailyUsed) || 0;
+        var pct = quota ? Math.round(used / quota * 100) : 0;
         var barCls = pct > 90 ? ' danger' : (pct > 70 ? ' warn' : '');
+        var contact = t.adminPhone || t.adminEmail || '-';
+        var giftCredits = Number(t.giftCredits) || 0;
+        var currentCredits = Number(t.credits) || 0;
+        var rechargeCredits = Math.max(0, currentCredits - giftCredits);
+        var sourceHtml = t.registerSource === '邀请注册'
+            ? '<span class="user-cell-main">邀请注册</span><span class="user-cell-sub">邀请人：' + escapeHtml(t.invitedBy || '-') + '</span>'
+            : '<span class="user-cell-main">' + escapeHtml(t.registerSource || '自行注册') + '</span>';
+        var creditsHtml = '<div class="credit-split">' +
+            '<b>' + currentCredits.toLocaleString() + '</b>' +
+            '<span class="cs-gift">赠送 ' + giftCredits.toLocaleString() + '</span>' +
+            '<span class="cs-paid">充值 ' + rechargeCredits.toLocaleString() + '</span>' +
+            '</div>';
+        var paidHtml = t.hasRecharged
+            ? '<span class="status status-active">已充值</span>' +
+              '<span class="user-cell-sub">最近 ' + escapeHtml(t.lastRechargeAt || '-') + '</span>' +
+              '<span class="user-cell-sub">累计 ¥' + (t.totalRechargeAmount || 0).toLocaleString() + '</span>'
+            : '<span class="status status-stopped">未充值</span>';
+        var genHtml = (t.todayTaskCount || 0) > 0
+            ? '<span class="user-cell-main"><strong>' + t.todayTaskCount + '</strong> 次</span><span class="user-cell-sub">消耗 ' + (t.todayCredits || 0).toLocaleString() + ' 积分</span>'
+            : '<span style="color:var(--text-muted)">-</span>';
         html += '<tr>' +
-            '<td><strong>' + t.name + '</strong><br><span style="font-size:11px;color:var(--text-muted)">' + t.id + '</span></td>' +
-            '<td>' + t.industry + '</td>' +
+            '<td><div class="user-cell-account">' + escapeHtml(t.name) + '</div>' +
+                '<span class="user-cell-sub">' + escapeHtml(t.id) + '</span></td>' +
+            '<td>' + escapeHtml(t.industry) + '</td>' +
             '<td>' + getTenantLevelChip(t.tenantLevel) + '</td>' +
-            '<td><span class="status ' + stCls + '">' + t.status + '</span></td>' +
-            '<td>' + t.adminName + '<br><span style="font-size:11px;color:var(--text-muted)">' + t.adminEmail + '</span></td>' +
-            '<td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1"><div class="bar-fill' + barCls + '" style="width:' + pct + '%"></div></div><span style="font-size:12px;white-space:nowrap">' + t.dailyUsed + '/' + t.dailyQuota + '</span></div></td>' +
-            '<td><strong>' + t.credits.toLocaleString() + '</strong></td>' +
-            '<td>' + t.openedAt + '</td>' +
-            '<td><button class="btn btn-xs" onclick="openTenantModal(\'' + t.id + '\')">编辑</button> <button class="btn btn-xs" onclick="viewTenantDetail(\'' + t.id + '\')">详情</button> <button class="btn btn-xs ' + (t.status === '已停用' ? '' : 'btn-danger') + '" onclick="toggleTenantStatus(\'' + t.id + '\')">' + (t.status === '已停用' ? '启用' : '停用') + '</button></td>' +
+            '<td><span class="status ' + stCls + '">' + escapeHtml(t.status) + '</span></td>' +
+            '<td><span class="user-cell-main">' + escapeHtml(t.adminName || '-') + '</span>' +
+                '<span class="user-cell-sub">' + escapeHtml(contact) + '</span></td>' +
+            '<td>' + sourceHtml + '</td>' +
+            '<td><span class="user-cell-main">' + escapeHtml(t.openedAt || '-') + '</span></td>' +
+            '<td><span class="user-cell-main">' + escapeHtml(t.lastLoginAt || '-') + '</span></td>' +
+            '<td>' + creditsHtml + '</td>' +
+            '<td>' + paidHtml + '</td>' +
+            '<td><div style="display:flex;align-items:center;gap:8px;min-width:130px">' +
+                '<div class="bar" style="flex:1"><div class="bar-fill' + barCls + '" style="width:' + pct + '%"></div></div>' +
+                '<span style="font-size:12px;width:34px;text-align:right">' + pct + '%</span></div>' +
+                '<span class="user-cell-sub">' + used.toLocaleString() + '/' + quota.toLocaleString() + '</span></td>' +
+            '<td>' + genHtml + '</td>' +
+            '<td style="white-space:nowrap">' +
+                '<button class="btn btn-xs" onclick="openTenantModal(\'' + t.id + '\')">编辑</button> ' +
+                '<button class="btn btn-xs" onclick="openRechargeModal(\'' + t.id + '\')">充值</button> ' +
+                '<button class="btn btn-xs" onclick="viewTenantDetail(\'' + t.id + '\')">详情</button> ' +
+                '<button class="btn btn-xs" onclick="viewTenantTaskList(\'' + t.id + '\')">任务列表</button> ' +
+                '<button class="btn btn-xs ' + (t.status === '已停用' ? '' : 'btn-danger') + '" onclick="toggleTenantStatus(\'' + t.id + '\')">' + (t.status === '已停用' ? '启用' : '停用') + '</button>' +
+            '</td>' +
             '</tr>';
+    });
+    document.getElementById('tenantTable').innerHTML = html || '<tr><td colspan="13" style="text-align:center;padding:40px;color:var(--text-muted)">暂无匹配的租户</td></tr>';
+    var foot = document.getElementById('tenantTableFoot');
+    if (foot) {
+        foot.textContent = '当前筛选 ' + list.length + ' 个租户 / 共 ' + (AppState.tenants || []).length + ' 个租户 · 排序：' + tenantSortDefs[getTenantSortKey()].label
+            + (userCardFilter ? '（卡片筛选：' + cardFilterLabel(userCardFilter) + '，再次点击卡片取消）' : '');
     }
-    document.getElementById('tenantTable').innerHTML = html || '<tr><td colspan="9" style="text-align:center;padding:40px;color:var(--text-muted)">暂无匹配的租户</td></tr>';
+}
+
+function renderTenants() {
+    if (!document.getElementById('tenantTable')) { updateBillTenantFilter(); return; }
+    renderTenantTable();
     updateBillTenantFilter();
+}
+
+// 跳转到任务统计 · 该租户的生成列表
+function viewTenantTaskList(tenantId) {
+    var t = (AppState.tenants || []).filter(function(x) { return x.id === tenantId; })[0];
+    if (!t) return;
+    switchView('view-tasks');
+    switchTaskTab('task');
+    updateTaskTenantFilter();
+    var sel = document.getElementById('taskTenantFilter');
+    document.getElementById('taskStatusFilter').value = '';
+    if (document.getElementById('taskModelFilter')) document.getElementById('taskModelFilter').value = '';
+    if (document.getElementById('taskResolutionFilter')) document.getElementById('taskResolutionFilter').value = '';
+    document.getElementById('taskDateFrom').value = '';
+    document.getElementById('taskDateTo').value = '';
+    document.getElementById('taskSearch').value = '';
+    var hasOption = Array.prototype.some.call(sel.options, function(o) { return o.value === t.name; });
+    if (hasOption) {
+        sel.value = t.name;
+        renderTasks();
+        toast('已定位到「' + t.name + '」的任务列表', 'success');
+    } else {
+        sel.value = '';
+        renderTasks();
+        toast('「' + t.name + '」暂无任务记录', 'error');
+    }
 }
 
 function updateBillTenantFilter() {
@@ -3078,6 +3620,94 @@ function updateBillTenantFilter() {
 // ===========================
 // 租户 CRUD
 // ===========================
+function openCreateTenantModal() {
+    ['tcName', 'tcAdminName', 'tcAdminPhone', 'tcAdminEmail', 'tcServiceExpire'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    document.getElementById('tcIndustry').value = '';
+    document.getElementById('tcConcurrency').value = '5';
+    document.getElementById('tcStatus').value = '启用中';
+    var scheduler = getScheduler();
+    var levels = scheduler.tenantLevels || [];
+    var html = '<option value="">请选择</option>';
+    for (var i = 0; i < levels.length; i++) {
+        html += '<option value="' + escapeHtml(levels[i].name) + '">' + escapeHtml(levels[i].name) + ' · ' + escapeHtml(levels[i].queueName) + '</option>';
+    }
+    var levelEl = document.getElementById('tcTenantLevel');
+    levelEl.innerHTML = html;
+    levelEl.value = levels.some(function(l) { return l.name === '普通客户'; }) ? '普通客户' : (levels[0] ? levels[0].name : '');
+    document.getElementById('tenantCreateOverlay').classList.add('show');
+    setTimeout(function() { var el = document.getElementById('tcName'); if (el) el.focus(); }, 60);
+}
+
+function closeCreateTenantModal() {
+    document.getElementById('tenantCreateOverlay').classList.remove('show');
+}
+
+function submitCreateTenant() {
+    var data = {
+        name: document.getElementById('tcName').value.trim(),
+        industry: document.getElementById('tcIndustry').value,
+        adminName: document.getElementById('tcAdminName').value.trim(),
+        adminPhone: document.getElementById('tcAdminPhone').value.trim(),
+        adminEmail: document.getElementById('tcAdminEmail').value.trim(),
+        tenantLevel: document.getElementById('tcTenantLevel').value,
+        concurrency: parseInt(document.getElementById('tcConcurrency').value, 10),
+        serviceExpireAt: document.getElementById('tcServiceExpire').value,
+        status: document.getElementById('tcStatus').value || '启用中'
+    };
+    if (!data.name) { toast('请填写租户名称', 'error'); return; }
+    if (AppState.tenants.some(function(t) { return t.name === data.name; })) { toast('租户名称已存在，请更换', 'error'); return; }
+    if (!data.industry) { toast('请选择行业', 'error'); return; }
+    if (!data.adminName) { toast('请填写管理员姓名', 'error'); return; }
+    if (data.adminPhone && !/^1[3-9]\d{9}$/.test(data.adminPhone)) { toast('请输入正确的 11 位手机号', 'error'); return; }
+    if (data.adminEmail && data.adminEmail.indexOf('@') === -1) { toast('请输入正确的邮箱地址', 'error'); return; }
+    if (!data.tenantLevel) { toast('请选择租户等级', 'error'); return; }
+    if (!findTenantLevelConfig(data.tenantLevel)) { toast('请选择有效的租户等级', 'error'); return; }
+    if (!data.concurrency || data.concurrency < 1 || data.concurrency > 99) { toast('最大并发数需在 1 ~ 99 之间', 'error'); return; }
+    if (data.serviceExpireAt && data.serviceExpireAt < getTenantToday()) { toast('服务有效期不能早于今天', 'error'); return; }
+
+    var maxNum = 0;
+    (AppState.tenants || []).forEach(function(t) {
+        var n = parseInt(String(t.id || '').replace(/\D/g, ''), 10);
+        if (n > maxNum) maxNum = n;
+    });
+    var newId = 't' + String(maxNum + 1).padStart(3, '0');
+    var now = getTaskNowStr();
+    var tenant = {
+        id: newId, name: data.name, industry: data.industry, status: data.status,
+        adminName: data.adminName, adminPhone: data.adminPhone, adminEmail: data.adminEmail,
+        tenantLevel: data.tenantLevel,
+        dailyQuota: 500, dailyUsed: 0,
+        concurrency: data.concurrency, baseConcurrency: 0, purchasedConcurrency: data.concurrency,
+        selfBuyLimit: Math.max(8, data.concurrency),
+        hasCreditRecharge: false, creditBatches: [],
+        concurrencyRights: [{
+            id: 'NEW-' + newId, type: 'purchased', source: '后台创建开通',
+            count: data.concurrency, effectiveAt: now,
+            expiresAt: data.serviceExpireAt ? data.serviceExpireAt + ' 23:59' : null,
+            status: '生效中'
+        }],
+        modelLevel: '标准', credits: 0, giftCredits: 0,
+        openedAt: now, serviceExpireAt: data.serviceExpireAt || '',
+        registerSource: '后台创建', invitedBy: '', lastLoginAt: '',
+        todayLoginUsers: 0, todayTaskUsers: 0, todayCredits: 0, yesterdayCredits: 0, todayTaskCount: 0,
+        hasRecharged: false, lastRechargeAt: '', lastRechargeAmount: 0, totalRechargeAmount: 0,
+        features: ['视频生成']
+    };
+    AppState.tenants.push(tenant);
+    normalizeTenants([tenant]);
+    refreshTenantCommercialState(tenant);
+    addAuditLog('租户', data.name, '-', data.status,
+        '后台新建租户：行业=' + data.industry + '，等级=' + data.tenantLevel + '，最大并发=' + data.concurrency +
+        '，服务有效期=' + (data.serviceExpireAt || '长期有效'));
+    saveData();
+    closeCreateTenantModal();
+    renderUserMgmt();
+    toast('租户「' + data.name + '」创建成功', 'success');
+}
+
 function openTenantModal(editId) {
     document.getElementById('tfEditId').value = editId || '';
     document.getElementById('tenantModalTitle').textContent = editId ? '编辑租户' : '新建租户';
@@ -3136,7 +3766,7 @@ function saveTenant() {
             hasCreditRecharge: false, baseConcurrency: 0, purchasedConcurrency: 0, selfBuyLimit: data.selfBuyLimit,
             creditBatches: [], concurrencyRights: [],
             modelLevel: '标准', credits: 0,
-            openedAt: new Date().toISOString().slice(0,10), features: ['视频生成']
+            openedAt: getTaskNowStr(), features: ['视频生成'], registerSource: '后台创建', invitedBy: '', lastLoginAt: '', giftCredits: 0, todayTaskCount: 0, serviceExpireAt: '',
         });
         addAuditLog('租户', data.name, '-', '启用中', '新建租户');
         toast('租户「' + data.name + '」创建成功', 'success');
@@ -3606,6 +4236,7 @@ function renderTenantDetail(id) {
         '<div class="kv-item"><span class="kv-label">手机</span><span class="kv-value">' + t.adminPhone + '</span></div>' +
         '<div class="kv-item"><span class="kv-label">邮箱</span><span class="kv-value">' + t.adminEmail + '</span></div>' +
         '<div class="kv-item"><span class="kv-label">开通时间</span><span class="kv-value">' + t.openedAt + '</span></div>' +
+        '<div class="kv-item"><span class="kv-label">服务有效期</span><span class="kv-value">' + (t.serviceExpireAt ? (t.serviceExpireAt + (t.serviceExpireAt < getTenantToday() ? '（已到期）' : '')) : '长期有效') + '</span></div>' +
         '<div class="kv-item"><span class="kv-label">有效并发上限</span><span class="kv-value">' + t.concurrency + '（基础 ' + t.baseConcurrency + ' + 增购 ' + t.purchasedConcurrency + '）</span></div>' +
         '<div class="kv-item"><span class="kv-label">自助购买上限</span><span class="kv-value">' + t.selfBuyLimit + '</span></div>' +
         '<div class="kv-item"><span class="kv-label">模型等级</span><span class="kv-value">' + t.modelLevel + '</span></div>' +
@@ -5290,6 +5921,7 @@ function inferModelTypeByNode(node) {
 // 任务统计
 // ===========================
 var _taskViewMode = 'tenant';
+var _tenantFilterAutoPicked = false;
 
 function switchTaskTab(mode) {
     _taskViewMode = mode;
@@ -5301,15 +5933,15 @@ function switchTaskTab(mode) {
 }
 
 function getTaskStatusLabel(status) {
-    var map = { queued:'排队中',generating:'生成中',completed:'已完成',failed:'已失败',partial:'部分完成' };
+    var map = { queued:'排队中',generating:'生成中',completed:'已完成',failed:'已失败',partial:'部分完成',cancelled:'已取消' };
     return map[status] || status;
 }
 function getTaskStatusClass(status) {
-    var map = { queued:'status-warning',generating:'status-trial',completed:'status-active',failed:'status-failed',partial:'status-warning' };
+    var map = { queued:'status-warning',generating:'status-trial',completed:'status-active',failed:'status-failed',partial:'status-warning',cancelled:'status-stopped' };
     return map[status] || 'status-stopped';
 }
 function getTaskStatusIcon(status) {
-    var map = { queued:'⏳',generating:'🔄',completed:'✅',failed:'❌',partial:'⚠️' };
+    var map = { queued:'⏳',generating:'🔄',completed:'✅',failed:'❌',partial:'⚠️',cancelled:'🚫' };
     return map[status] || '❓';
 }
 
@@ -5325,6 +5957,81 @@ function updateTaskTenantFilter() {
     }
     sel.innerHTML = opts;
     if (current) sel.value = current;
+}
+
+var TASK_UNIT_PRICE = { '480P': 1, '720P': 2, '1080P': 4 };
+
+function getTaskUnitPrice(task) {
+    if (task && task.unitPrice) return Number(task.unitPrice);
+    return TASK_UNIT_PRICE[task && task.resolution] || 2;
+}
+
+function getSubUnitPrice(task, sub) {
+    if (sub && sub.unitPrice) return Number(sub.unitPrice);
+    return getTaskUnitPrice(task);
+}
+
+function getTaskBillableSeconds(task) {
+    var list = (task && task.subTasks) || [];
+    var total = 0;
+    for (var i = 0; i < list.length; i++) total += Number(list[i].billableSeconds) || 0;
+    return total;
+}
+
+// 重算任务扣费积分：仅 completed / failed 的子任务计费，queued / generating / cancelled 不计费
+function recalcTaskCost(task) {
+    var list = (task && task.subTasks) || [];
+    var sum = 0;
+    for (var i = 0; i < list.length; i++) {
+        var st = list[i];
+        if (st.status === 'completed' || st.status === 'failed') {
+            sum += Number(st.cost) || 0;
+        } else {
+            st.cost = 0;
+            st.billableSeconds = 0;
+        }
+    }
+    task.totalCost = sum;
+    return sum;
+}
+
+function getTaskNowStr() {
+    var d = new Date();
+    var hh = String(d.getHours()).padStart(2, '0');
+    var mm = String(d.getMinutes()).padStart(2, '0');
+    return getTenantToday() + ' ' + hh + ':' + mm;
+}
+
+function getQueueText(task) {
+    if (task.status !== 'queued') return '-';
+    var txt = '';
+    if (task.queuePosition) txt = '第 ' + task.queuePosition + ' 位';
+    if (Number(task.queueWaitSec) > 0) txt += (txt ? ' · ' : '') + '约 ' + Math.max(1, Math.ceil(Number(task.queueWaitSec) / 60)) + ' 分钟';
+    return txt || '排队中';
+}
+
+function getTaskQueueDetail(task) {
+    if (task.status !== 'queued') return '';
+    var parts = [];
+    if (task.queueNo) parts.push('渠道排队号 ' + task.queueNo);
+    if (task.queuePosition) parts.push('队列第 ' + task.queuePosition + ' 位');
+    if (Number(task.queueWaitSec) > 0) parts.push('预计等待 ' + Math.ceil(Number(task.queueWaitSec) / 60) + ' 分钟');
+    return parts.join(' · ') || '渠道排队中，暂无排队明细';
+}
+
+function canCancelTask(task) {
+    return task.status === 'queued' || task.status === 'generating';
+}
+
+function canRetryTask(task) {
+    return task.status === 'failed' || task.status === 'partial' || task.status === 'cancelled';
+}
+
+function getTaskActionButtons(task) {
+    var html = '<button class="btn btn-xs" onclick="event.stopPropagation();openTaskDetail(\'' + task.taskId + '\')">详情</button>';
+    if (canCancelTask(task)) html += ' <button class="btn btn-xs btn-danger" onclick="event.stopPropagation();cancelTask(\'' + task.taskId + '\')">取消任务</button>';
+    if (canRetryTask(task)) html += ' <button class="btn btn-xs" onclick="event.stopPropagation();retryTask(\'' + task.taskId + '\')">重试</button>';
+    return html;
 }
 
 function getTaskSubTaskCount(task, status) {
@@ -5355,6 +6062,8 @@ function buildTaskStats(tasks) {
         goingTasks: 0,
         failedTasks: 0,
         partialTasks: 0,
+        cancelledTasks: 0,
+        cancelledVideos: 0,
         totalCost: 0,
         durationTotal: 0,
         durationCount: 0,
@@ -5366,16 +6075,19 @@ function buildTaskStats(tasks) {
         var videoCount = getTaskSubTaskCount(t);
         var completed = getTaskSubTaskCount(t, 'completed');
         var failed = getTaskSubTaskCount(t, 'failed');
+        var cancelledSubs = getTaskSubTaskCount(t, 'cancelled');
         var duration = getTaskDurationSum(t);
         stats.videoCount += videoCount;
         stats.completedVideos += completed;
         stats.failedVideos += failed;
+        stats.cancelledVideos += cancelledSubs;
         stats.totalCost += t.totalCost || 0;
         stats.durationTotal += duration.total;
         stats.durationCount += duration.count;
         if (t.status === 'generating' || t.status === 'queued') stats.goingTasks++;
         if (t.status === 'failed') stats.failedTasks++;
         if (t.status === 'partial') stats.partialTasks++;
+        if (t.status === 'cancelled') stats.cancelledTasks++;
 
         if (!stats.tenantMap[t.tenantId]) {
             stats.tenantMap[t.tenantId] = {
@@ -5388,6 +6100,8 @@ function buildTaskStats(tasks) {
                 goingTasks: 0,
                 failedTasks: 0,
                 partialTasks: 0,
+                cancelledTasks: 0,
+                cancelledVideos: 0,
                 totalCost: 0,
                 durationTotal: 0,
                 durationCount: 0,
@@ -5400,6 +6114,7 @@ function buildTaskStats(tasks) {
         tenant.videoCount += videoCount;
         tenant.completedVideos += completed;
         tenant.failedVideos += failed;
+        tenant.cancelledVideos += cancelledSubs;
         tenant.totalCost += t.totalCost || 0;
         tenant.durationTotal += duration.total;
         tenant.durationCount += duration.count;
@@ -5407,6 +6122,7 @@ function buildTaskStats(tasks) {
         if (t.status === 'generating' || t.status === 'queued') tenant.goingTasks++;
         if (t.status === 'failed') tenant.failedTasks++;
         if (t.status === 'partial') tenant.partialTasks++;
+        if (t.status === 'cancelled') tenant.cancelledTasks++;
         if (!tenant.latestAt || t.createdAt > tenant.latestAt) tenant.latestAt = t.createdAt;
 
         var subTasks = t.subTasks || [];
@@ -5417,8 +6133,10 @@ function buildTaskStats(tasks) {
             }
         }
     }
-    stats.successRate = stats.videoCount ? Math.round(stats.completedVideos / stats.videoCount * 100) : 0;
-    stats.failRate = stats.videoCount ? Math.round(stats.failedVideos / stats.videoCount * 100) : 0;
+    // 成功率 / 失败率分母排除「已取消」子任务
+    var statBase = stats.videoCount - stats.cancelledVideos;
+    stats.successRate = statBase ? Math.round(stats.completedVideos / statBase * 100) : 0;
+    stats.failRate = statBase ? Math.round(stats.failedVideos / statBase * 100) : 0;
     stats.avgDuration = stats.durationCount ? Math.round(stats.durationTotal / stats.durationCount) : 0;
     return stats;
 }
@@ -5427,8 +6145,9 @@ function getTenantTaskStatsList(tasks) {
     var stats = buildTaskStats(tasks);
     return Object.keys(stats.tenantMap).map(function(key) {
         var item = stats.tenantMap[key];
-        item.successRate = item.videoCount ? Math.round(item.completedVideos / item.videoCount * 100) : 0;
-        item.failRate = item.videoCount ? Math.round(item.failedVideos / item.videoCount * 100) : 0;
+        var itemBase = item.videoCount - (item.cancelledVideos || 0);
+        item.successRate = itemBase ? Math.round(item.completedVideos / itemBase * 100) : 0;
+        item.failRate = itemBase ? Math.round(item.failedVideos / itemBase * 100) : 0;
         item.avgDuration = item.durationCount ? Math.round(item.durationTotal / item.durationCount) : 0;
         return item;
     }).sort(function(a, b) {
@@ -5446,17 +6165,75 @@ function getFailureReasonList(reasonMap) {
 function renderTaskMetrics(tasks) {
     var stats = buildTaskStats(tasks);
     document.getElementById('taskMetricsRow').innerHTML =
-        '<div class="task-metric"><div class="task-metric-value" style="color:var(--primary)">' + stats.taskCount + '</div><div class="task-metric-label">任务数</div></div>' +
+        '<div class="task-metric"><div class="task-metric-value" style="color:var(--primary)">' + stats.taskCount + '</div><div class="task-metric-label">任务数' + (stats.cancelledTasks ? '（含已取消 ' + stats.cancelledTasks + '）' : '') + '</div></div>' +
         '<div class="task-metric"><div class="task-metric-value" style="color:var(--blue)">' + stats.videoCount + '</div><div class="task-metric-label">视频数</div></div>' +
-        '<div class="task-metric"><div class="task-metric-value" style="color:var(--green)">' + stats.successRate + '%</div><div class="task-metric-label">成功率</div></div>' +
-        '<div class="task-metric"><div class="task-metric-value" style="color:' + (stats.failRate > 0 ? 'var(--red)' : 'var(--text-muted)') + '">' + stats.failRate + '%</div><div class="task-metric-label">失败率</div></div>' +
+        '<div class="task-metric"><div class="task-metric-value" style="color:var(--green)">' + stats.successRate + '%</div><div class="task-metric-label" title="不含已取消子任务">成功率</div></div>' +
+        '<div class="task-metric"><div class="task-metric-value" style="color:' + (stats.failRate > 0 ? 'var(--red)' : 'var(--text-muted)') + '">' + stats.failRate + '%</div><div class="task-metric-label" title="不含已取消子任务">失败率</div></div>' +
         '<div class="task-metric"><div class="task-metric-value">' + stats.avgDuration + 's</div><div class="task-metric-label">平均成片时长</div></div>' +
         '<div class="task-metric"><div class="task-metric-value" style="color:var(--orange)">' + stats.totalCost.toLocaleString() + '</div><div class="task-metric-label">消耗积分</div></div>';
+}
+
+// 由任务表反推租户「今日生成」口径，保证用户管理与任务统计数据一致
+function syncTenantTodayFromTasks() {
+    var today = getTenantToday();
+    var yesterday = shiftDateStr(today, -1);
+    var map = {};
+    var ymap = {};
+    (AppState.opsTasks || []).forEach(function(t) {
+        var day = String(t.createdAt || '').slice(0, 10);
+        if (day === today) {
+            if (!map[t.tenantId]) map[t.tenantId] = { count: 0, cost: 0 };
+            map[t.tenantId].count++;
+            map[t.tenantId].cost += Number(t.totalCost) || 0;
+        } else if (day === yesterday) {
+            ymap[t.tenantId] = (ymap[t.tenantId] || 0) + (Number(t.totalCost) || 0);
+        }
+        if (!map[t.tenantId]) map[t.tenantId] = { count: 0, cost: 0 };
+        if (typeof ymap[t.tenantId] === 'undefined') ymap[t.tenantId] = 0;
+    });
+    (AppState.tenants || []).forEach(function(tn) {
+        var m = map[tn.id] || { count: 0, cost: 0 };
+        tn.todayTaskCount = m.count;
+        tn.todayTaskUsers = m.count;
+        tn.todayCredits = m.cost;
+        tn.yesterdayCredits = ymap[tn.id] || 0;
+    });
+}
+
+// 兼容旧缓存：任务数据缺 model 字段时整体回退到最新默认数据
+function normalizeOpsTasks(list) {
+    // 缺少新字段或缺少最新样例任务（vt_020）时，整体回退到最新默认数据
+    var hasLatest = Array.isArray(list) && list.some(function(t) { return t && t.taskId === 'vt_023'; });
+    if (!Array.isArray(list) || !list.length || !list[0].hasOwnProperty('model') || !hasLatest) {
+        return JSON.parse(JSON.stringify(AppState.opsTasks));
+    }
+    var priceMap = { '480P': 1, '720P': 2, '1080P': 4 };
+    return list.map(function(t) {
+        t.model = t.model || 'Seedance';
+        t.resolution = t.resolution || '720P';
+        t.unitPrice = Number(t.unitPrice) || priceMap[t.resolution] || 2;
+        t.cancelledAt = t.cancelledAt || null;
+        if (typeof t.queuePosition === 'undefined') t.queuePosition = null;
+        if (typeof t.queueWaitSec === 'undefined') t.queueWaitSec = null;
+        if (typeof t.queueNo === 'undefined') t.queueNo = '';
+        (t.subTasks || []).forEach(function(st) {
+            st.unitPrice = Number(st.unitPrice) || t.unitPrice;
+            if (typeof st.billableSeconds === 'undefined') {
+                st.billableSeconds = (st.status === 'completed' || st.status === 'failed')
+                    ? Math.round((Number(st.cost) || 0) / st.unitPrice) : 0;
+            }
+        });
+        return t;
+    });
 }
 
 function getFilteredTasks() {
     var tenantFilter = document.getElementById('taskTenantFilter').value;
     var statusFilter = document.getElementById('taskStatusFilter').value;
+    var modelEl = document.getElementById('taskModelFilter');
+    var resEl = document.getElementById('taskResolutionFilter');
+    var modelFilter = modelEl ? modelEl.value : '';
+    var resFilter = resEl ? resEl.value : '';
     var dateFrom = document.getElementById('taskDateFrom').value;
     var dateTo = document.getElementById('taskDateTo').value;
     var search = (document.getElementById('taskSearch').value || '').toLowerCase();
@@ -5464,17 +6241,37 @@ function getFilteredTasks() {
     return AppState.opsTasks.filter(function(t) {
         if (tenantFilter && t.tenantName !== tenantFilter) return false;
         if (statusFilter && t.status !== statusFilter) return false;
+        if (modelFilter && t.model !== modelFilter) return false;
+        if (resFilter && t.resolution !== resFilter) return false;
         if (dateFrom && t.createdAt.slice(0,10) < dateFrom) return false;
         if (dateTo && t.createdAt.slice(0,10) > dateTo) return false;
-        if (search && t.taskName.toLowerCase().indexOf(search) === -1 && t.tenantName.toLowerCase().indexOf(search) === -1) return false;
+        if (search) {
+            var hit = String(t.taskName).toLowerCase().indexOf(search) !== -1 ||
+                String(t.tenantName).toLowerCase().indexOf(search) !== -1 ||
+                String(t.taskId).toLowerCase().indexOf(search) !== -1 ||
+                (t.subTasks || []).some(function(st) { return String(st.script || '').toLowerCase().indexOf(search) !== -1; });
+            if (!hit) return false;
+        }
         return true;
     });
 }
 
 function renderTasks() {
     updateTaskTenantFilter();
+    var tenantSel = document.getElementById('taskTenantFilter');
+    if (_taskViewMode === 'tenant' && tenantSel) {
+        if (!tenantSel.value && tenantSel.options.length > 1) {
+            tenantSel.value = tenantSel.options[1].value;
+            _tenantFilterAutoPicked = true;
+        }
+    } else if (_taskViewMode !== 'tenant' && _tenantFilterAutoPicked && tenantSel) {
+        tenantSel.value = '';
+        _tenantFilterAutoPicked = false;
+    }
     var list = getFilteredTasks();
-    renderTaskMetrics(list);
+    var metricsEl = document.getElementById('taskMetricsRow');
+    if (metricsEl) metricsEl.style.display = (_taskViewMode === 'tenant') ? 'none' : '';
+    if (_taskViewMode !== 'tenant') renderTaskMetrics(list);
 
     if (_taskViewMode === 'tenant') {
         var selectedTenantId = window._selectedTaskTenantId;
@@ -5485,126 +6282,131 @@ function renderTasks() {
         }
         window._selectedTaskTenantId = selectedTenantId;
 
-        renderTenantTaskRank(list);
-        renderFailureDetail(selectedTenantId, list);
         renderTenantTaskDetail(selectedTenantId, list);
     } else {
         renderTaskDimensionList(list);
     }
 }
 
-function renderTenantTaskRank(tasks) {
-    var list = getTenantTaskStatsList(tasks);
-    var html = '';
-    for (var i = 0; i < list.length; i++) {
-        var t = list[i];
-        var active = window._selectedTaskTenantId === t.tenantId ? ' active' : '';
-        html += '<div class="tenant-rank-item' + active + '" onclick="selectTaskTenant(\'' + t.tenantId + '\')">' +
-            '<div class="rank-index">' + (i + 1) + '</div>' +
-            '<div><div class="rank-name">' + t.tenantName + '</div><div class="rank-sub">最近任务：' + t.latestAt + '</div></div>' +
-            '<div class="rank-num">' + t.taskCount + '<span class="rank-label">任务</span></div>' +
-            '<div class="rank-num">' + t.videoCount + '<span class="rank-label">视频</span></div>' +
-            '<div class="rank-num" style="color:var(--green)">' + t.successRate + '%<span class="rank-label">成功率</span></div>' +
-            '<div class="rank-num" style="color:' + (t.failedVideos ? 'var(--red)' : 'var(--text-primary)') + '">' + t.failedVideos + '<span class="rank-label">失败视频</span></div>' +
-            '</div>';
-    }
-    document.getElementById('tenantTaskRank').innerHTML = html || '<div style="font-size:12px;color:var(--text-muted);padding:20px;text-align:center">暂无匹配任务</div>';
-}
+var _tenantDetailTab = 'task';
 
-function selectTaskTenant(tenantId) {
-    window._selectedTaskTenantId = tenantId;
+function switchTenantDetailTab(mode) {
+    _tenantDetailTab = mode === 'failure' ? 'failure' : 'task';
     renderTasks();
 }
 
-function renderFailureDetail(selectedTenantId, tasks) {
-    var failedItems = [];
-    for (var ft = 0; ft < tasks.length; ft++) {
-        var task = tasks[ft];
-        if (selectedTenantId && task.tenantId !== selectedTenantId) continue;
+// 收集某租户（或全部）失败子任务明细
+function getFailedSubTaskItems(tasks, tenantId) {
+    var items = [];
+    for (var i = 0; i < tasks.length; i++) {
+        var task = tasks[i];
+        if (tenantId && task.tenantId !== tenantId) continue;
         var subs = task.subTasks || [];
-        for (var sf = 0; sf < subs.length; sf++) {
-            if (subs[sf].status === 'failed') {
-                var tenant = AppState.tenants.find(function(t) { return t.id === task.tenantId; });
-                var user = tenant ? tenant.adminName : '-';
-                var duration = subs[sf].duration > 0 ? subs[sf].duration + 's' : '--';
-                failedItems.push({
-                    taskId: task.taskId,
-                    videoName: task.taskName,
-                    tenant: task.tenantName,
-                    user: user,
-                    duration: duration,
-                    createdAt: task.createdAt,
-                    failedAt: task.completedAt || task.startedAt || task.createdAt,
-                    subId: subs[sf].id
-                });
-            }
+        for (var k = 0; k < subs.length; k++) {
+            if (subs[k].status !== 'failed') continue;
+            var tenant = AppState.tenants.find(function(t) { return t.id === task.tenantId; });
+            items.push({
+                taskId: task.taskId,
+                taskName: task.taskName,
+                tenantName: task.tenantName,
+                user: tenant ? tenant.adminName : '-',
+                subId: subs[k].id,
+                duration: subs[k].duration > 0 ? subs[k].duration + 's' : '--',
+                billableSeconds: subs[k].billableSeconds || 0,
+                cost: subs[k].cost || 0,
+                createdAt: task.createdAt,
+                failedAt: task.completedAt || task.startedAt || task.createdAt,
+                reason: subs[k].error || '未知失败原因'
+            });
         }
     }
-    failedItems.sort(function(a, b) { return b.failedAt.localeCompare(a.failedAt); });
-
-    var label = selectedTenantId ? (AppState.tenants.find(function(t) { return t.id === selectedTenantId; }) || {}).name || '' + ' · 失败任务' : '失败任务明细 · 当前筛选范围';
-    var html = '<div class="table-wrap" style="border:none"><table><thead><tr><th>任务ID</th><th>视频名称</th><th>租户</th><th>操作用户</th><th>视频时长</th><th>下发时间</th><th>失败时间</th></tr></thead><tbody>';
-    for (var fi = 0; fi < failedItems.length; fi++) {
-        var f = failedItems[fi];
-        html += '<tr>' +
-            '<td><code style="font-size:12px;background:#F0F0F3;padding:2px 6px;border-radius:4px">' + f.taskId + '</code></td>' +
-            '<td style="font-size:12px">' + escapeHtml(f.videoName) + '</td>' +
-            '<td style="font-size:12px">' + escapeHtml(f.tenant) + '</td>' +
-            '<td style="font-size:12px">' + escapeHtml(f.user) + '</td>' +
-            '<td style="font-size:12px;text-align:center">' + f.duration + '</td>' +
-            '<td style="font-size:12px;color:var(--text-secondary)">' + f.createdAt + '</td>' +
-            '<td style="font-size:12px;color:var(--text-secondary)">' + f.failedAt + '</td>' +
-            '</tr>';
-    }
-    html += '</tbody></table></div>';
-    document.getElementById('taskFailureDetail').innerHTML = html || '<div style="font-size:12px;color:var(--text-muted);padding:20px;text-align:center">当前筛选范围内暂无失败任务</div>';
+    items.sort(function(a, b) { return b.failedAt.localeCompare(a.failedAt); });
+    return items;
 }
 
 function renderTenantTaskDetail(tenantId, tasks) {
     var el = document.getElementById('tenantTaskDetail');
     if (!tenantId) {
-        el.innerHTML = '<h4>租户任务明细</h4><div style="font-size:12px;color:var(--text-muted)">请选择一个租户查看账号下任务情况</div>';
+        el.innerHTML = '<h4>租户任务分析</h4><div style="font-size:12px;color:var(--text-muted)">请选择一个租户查看账号下任务情况</div>';
         return;
     }
     var tenantTasks = tasks.filter(function(t) { return t.tenantId === tenantId; }).sort(function(a, b) { return b.createdAt.localeCompare(a.createdAt); });
     var tenantStats = getTenantTaskStatsList(tenantTasks)[0];
     if (!tenantStats) {
-        el.innerHTML = '<h4>租户任务明细</h4><div style="font-size:12px;color:var(--text-muted)">暂无匹配任务</div>';
+        el.innerHTML = '<h4>租户任务分析</h4><div style="font-size:12px;color:var(--text-muted)">暂无匹配任务</div>';
         return;
     }
-    var rows = '';
+
+    var failedItems = getFailedSubTaskItems(tenantTasks, tenantId);
+    var tab = _tenantDetailTab === 'failure' ? 'failure' : 'task';
+
+    // 任务明细表
+    var taskRows = '';
     for (var i = 0; i < tenantTasks.length; i++) {
         var t = tenantTasks[i];
         var stCls = getTaskStatusClass(t.status);
         var stIcon = getTaskStatusIcon(t.status);
         var stLabel = getTaskStatusLabel(t.status);
         var pct = t.progress || 0;
-        rows += '<tr>' +
-            '<td><strong>' + t.taskName + '</strong><br><span style="font-size:11px;font-family:monospace;color:var(--text-muted)">' + t.taskId + '</span></td>' +
+        taskRows += '<tr>' +
+            '<td><strong>' + escapeHtml(t.taskName) + '</strong><br><span style="font-size:11px;font-family:monospace;color:var(--text-muted)">' + t.taskId + '</span></td>' +
+            '<td style="font-size:12px;white-space:nowrap">' + escapeHtml(t.model || '-') + '</td>' +
+            '<td style="font-size:12px;white-space:nowrap">' + (t.resolution || '-') + '</td>' +
             '<td>' + getTaskSubTaskCount(t) + '</td>' +
             '<td><span class="status ' + stCls + '">' + stIcon + ' ' + stLabel + '</span></td>' +
             '<td><div class="bar" style="min-width:70px"><div class="bar-fill' + (pct === 100 ? '' : ' warn') + '" style="width:' + pct + '%"></div></div><span style="font-size:11px;color:var(--text-muted);margin-left:4px">' + pct + '%</span></td>' +
             '<td><strong>' + (t.totalCost || 0).toLocaleString() + '</strong></td>' +
-            '<td style="font-size:12px">' + t.createdAt + '</td>' +
-            '<td style="white-space:nowrap">' +
-                '<button class="btn btn-xs" onclick="openTaskDetail(\'' + t.taskId + '\')">详情</button>' +
-            '</td></tr>';
+            '<td style="font-size:12px;white-space:nowrap">' + t.createdAt + '</td>' +
+            '<td style="white-space:nowrap">' + getTaskActionButtons(t) + '</td></tr>';
     }
+    var taskTable =
+        '<div class="table-wrap" style="border-radius:var(--radius-sm);overflow-x:auto"><table style="min-width:900px">' +
+            '<thead><tr><th>任务名称</th><th>模型</th><th>分辨率</th><th>视频数</th><th>状态</th><th>进度</th><th>积分</th><th>创建时间</th><th>操作</th></tr></thead>' +
+            '<tbody>' + (taskRows || '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:24px">暂无匹配任务</td></tr>') + '</tbody>' +
+        '</table></div>';
+
+    // 失败子任务表
+    var failRows = '';
+    for (var fi = 0; fi < failedItems.length; fi++) {
+        var f = failedItems[fi];
+        failRows += '<tr>' +
+            '<td><code style="font-size:12px;background:#F0F0F3;padding:2px 6px;border-radius:4px">' + f.taskId + '</code></td>' +
+            '<td style="font-size:12px">' + escapeHtml(f.taskName) + ' #' + f.subId + '</td>' +
+            '<td style="font-size:12px">' + escapeHtml(f.user) + '</td>' +
+            '<td style="font-size:12px;text-align:center">' + f.duration + '</td>' +
+            '<td style="font-size:12px;text-align:center">' + (f.billableSeconds ? f.billableSeconds + 's' : '-') + '</td>' +
+            '<td style="font-size:12px;text-align:center">' + (f.cost ? f.cost : '-') + '</td>' +
+            '<td style="font-size:12px;color:var(--text-secondary);white-space:nowrap">' + f.createdAt + '</td>' +
+            '<td style="font-size:12px;color:var(--text-secondary);white-space:nowrap">' + f.failedAt + '</td>' +
+            '<td style="font-size:12px;color:var(--red)">' + escapeHtml(f.reason) + '</td>' +
+            '<td style="white-space:nowrap"><button class="btn btn-xs" onclick="openTaskDetail(\'' + f.taskId + '\')">详情</button></td>' +
+            '</tr>';
+    }
+    var failTable =
+        '<div class="table-wrap" style="border-radius:var(--radius-sm);overflow-x:auto"><table style="min-width:900px">' +
+            '<thead><tr><th>任务ID</th><th>视频名称</th><th>操作用户</th><th>视频时长</th><th>计费时长</th><th>消耗积分</th><th>下发时间</th><th>失败时间</th><th>失败原因</th><th>操作</th></tr></thead>' +
+            '<tbody>' + (failRows || '<tr><td colspan="10" style="text-align:center;color:var(--text-muted);padding:24px">该租户当前筛选范围内暂无失败子任务</td></tr>') + '</tbody>' +
+        '</table></div>';
+
     el.innerHTML =
         '<div class="tenant-detail-head">' +
-            '<div><div class="tenant-detail-title">' + tenantStats.tenantName + '</div><div class="tenant-detail-sub">按当前筛选条件统计该租户账号下任务表现</div></div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">' +
+                '<div><div class="tenant-detail-title">' + escapeHtml(tenantStats.tenantName) + '</div>' +
+                '<div class="tenant-detail-sub">该租户口径 · 顶部「租户」筛选可切换租户 · 最近任务 ' + (tenantStats.latestAt || '-') + '</div></div>' +
+                '<div class="tenant-seg">' +
+                    '<div class="tenant-seg-item' + (tab === 'task' ? ' active' : '') + '" onclick="switchTenantDetailTab(\'task\')">任务明细（' + tenantStats.taskCount + '）</div>' +
+                    '<div class="tenant-seg-item' + (tab === 'failure' ? ' active' : '') + '" onclick="switchTenantDetailTab(\'failure\')">失败子任务（' + failedItems.length + '）</div>' +
+                '</div>' +
+            '</div>' +
         '</div>' +
         '<div class="mini-metrics">' +
-            '<div class="mini-metric"><div class="mini-metric-value">' + tenantStats.taskCount + '</div><div class="mini-metric-label">任务数</div></div>' +
+            '<div class="mini-metric"><div class="mini-metric-value">' + tenantStats.taskCount + '</div><div class="mini-metric-label">任务数' + (tenantStats.cancelledTasks ? '（取消 ' + tenantStats.cancelledTasks + '）' : '') + '</div></div>' +
             '<div class="mini-metric"><div class="mini-metric-value">' + tenantStats.videoCount + '</div><div class="mini-metric-label">视频数</div></div>' +
             '<div class="mini-metric"><div class="mini-metric-value" style="color:var(--green)">' + tenantStats.successRate + '%</div><div class="mini-metric-label">成功率</div></div>' +
             '<div class="mini-metric"><div class="mini-metric-value" style="color:' + (tenantStats.failedVideos ? 'var(--red)' : 'var(--text-primary)') + '">' + tenantStats.failedVideos + '</div><div class="mini-metric-label">失败视频</div></div>' +
             '<div class="mini-metric"><div class="mini-metric-value" style="color:var(--orange)">' + tenantStats.totalCost.toLocaleString() + '</div><div class="mini-metric-label">消耗积分</div></div>' +
         '</div>' +
-        '<div class="table-wrap" style="border-radius:var(--radius-sm)"><table>' +
-            '<thead><tr><th>任务名称</th><th>视频数</th><th>状态</th><th>进度</th><th>积分</th><th>创建时间</th><th>操作</th></tr></thead>' +
-            '<tbody>' + rows + '</tbody>' +
-        '</table></div>';
+        (tab === 'failure' ? failTable : taskTable);
 }
 
 function renderTaskDimensionList(tasks) {
@@ -5613,7 +6415,7 @@ function renderTaskDimensionList(tasks) {
     if (list.length === 0) {
         html = '<div style="text-align:center;padding:40px;color:var(--text-muted)">暂无匹配任务</div>';
     } else {
-        html = '<table><thead><tr><th style="width:32px"></th><th>任务ID</th><th>任务名称</th><th>租户</th><th>视频数</th><th>状态</th><th>进度</th><th>消耗积分</th><th>下发时间</th><th>开始时间</th><th>完成时间</th><th>操作</th></tr></thead><tbody>';
+        html = '<div style="overflow-x:auto"><table style="min-width:1520px"><thead><tr><th style="width:32px"></th><th>任务ID</th><th>任务名称</th><th>租户</th><th>模型</th><th>分辨率</th><th>视频数</th><th>状态</th><th>进度</th><th>消耗积分 / 单价</th><th>排队</th><th>下发时间</th><th>开始时间</th><th>完成时间</th><th>操作</th></tr></thead><tbody>';
         for (var i = 0; i < list.length; i++) {
             var t = list[i];
             var stCls = getTaskStatusClass(t.status);
@@ -5623,42 +6425,51 @@ function renderTaskDimensionList(tasks) {
             var barCls = pct === 100 ? '' : ' warn';
             var rowId = 'task_row_' + t.taskId;
             var subId = 'task_sub_' + t.taskId;
+            var unitPrice = getTaskUnitPrice(t);
+            var queueText = getQueueText(t);
             html += '<tr class="expand-row" id="' + rowId + '" onclick="toggleTaskDimensionExpand(\'' + t.taskId + '\')">' +
                 '<td style="text-align:center;font-size:12px"><span class="expand-icon" id="expand_icon_' + t.taskId + '">▶</span></td>' +
                 '<td><code style="font-size:12px;background:#F0F0F3;padding:2px 6px;border-radius:4px">' + t.taskId + '</code></td>' +
                 '<td><strong>' + escapeHtml(t.taskName) + '</strong></td>' +
                 '<td><span class="chip chip-blue">' + escapeHtml(t.tenantName) + '</span></td>' +
+                '<td style="font-size:12px;white-space:nowrap">' + escapeHtml(t.model || '-') + '</td>' +
+                '<td style="font-size:12px;white-space:nowrap">' + (t.resolution || '-') + '</td>' +
                 '<td style="text-align:center">' + getTaskSubTaskCount(t) + '</td>' +
                 '<td><span class="status ' + stCls + '">' + stIcon + ' ' + stLabel + '</span></td>' +
                 '<td><div class="bar" style="min-width:60px;display:inline-flex;vertical-align:middle"><div class="bar-fill' + barCls + '" style="width:' + pct + '%"></div></div><span style="font-size:11px;color:var(--text-muted);margin-left:4px">' + pct + '%</span></td>' +
-                '<td style="font-weight:600">' + (t.totalCost || 0).toLocaleString() + '</td>' +
+                '<td style="white-space:nowrap"><strong>' + (t.totalCost || 0).toLocaleString() + '</strong><br><span style="font-size:11px;color:var(--text-muted)">' + unitPrice + ' 积分/秒</span></td>' +
+                '<td style="font-size:12px;white-space:nowrap;color:' + (t.status === 'queued' ? 'var(--orange)' : 'var(--text-muted)') + '">' + queueText + '</td>' +
                 '<td style="font-size:12px;white-space:nowrap">' + t.createdAt + '</td>' +
                 '<td style="font-size:12px;white-space:nowrap;color:var(--text-secondary)">' + (t.startedAt || '-') + '</td>' +
-                '<td style="font-size:12px;white-space:nowrap;color:var(--text-secondary)">' + (t.completedAt || '-') + '</td>' +
-                '<td style="white-space:nowrap">' +
-                    '<button class="btn btn-xs" onclick="event.stopPropagation();openTaskDetail(\'' + t.taskId + '\')">详情</button>' +
-                '</td></tr>';
+                '<td style="font-size:12px;white-space:nowrap;color:var(--text-secondary)">' + (t.completedAt || (t.cancelledAt ? '取消于 ' + t.cancelledAt : '-')) + '</td>' +
+                '<td style="white-space:nowrap">' + getTaskActionButtons(t) + '</td></tr>';
 
             var subTasks = t.subTasks || [];
-            html += '<tr id="' + subId + '" style="display:none"><td colspan="12" style="padding:0 18px"><div class="subtask-wrap" style="padding:0">' +
-                '<table class="subtask-table"><thead><tr><th>#</th><th>台词</th><th>状态</th><th>视频时长</th><th>消耗积分</th><th>错误信息</th></tr></thead><tbody>';
-            for (var s = 0; s < subTasks.length; s++) {
-                var st = subTasks[s];
+            html += '<tr id="' + subId + '" style="display:none"><td colspan="15" style="padding:0 18px"><div class="subtask-wrap" style="padding:0">' +
+                '<table class="subtask-table"><thead><tr><th>#</th><th>台词</th><th>状态</th><th>视频预览</th><th>视频时长</th><th>计费时长</th><th>单价</th><th>消耗积分</th><th>错误信息</th></tr></thead><tbody>';
+            for (var sq = 0; sq < subTasks.length; sq++) {
+                var st = subTasks[sq];
                 var sstCls = getTaskStatusClass(st.status);
                 var sstIcon = getTaskStatusIcon(st.status);
                 var sstLabel = getTaskStatusLabel(st.status);
+                var subNote = st.error || (st.status === 'cancelled' ? '运营管理员取消，不计费' : '-');
                 html += '<tr>' +
                     '<td style="font-size:12px;font-weight:600">#' + st.id + '</td>' +
                     '<td style="font-size:12px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + escapeHtml(st.script) + '">' + escapeHtml(st.script) + '</td>' +
                     '<td><span class="status ' + sstCls + '" style="font-size:10px">' + sstIcon + ' ' + sstLabel + '</span></td>' +
+                    '<td style="text-align:center">' + (st.status === 'completed'
+                        ? '<button class="btn btn-xs" onclick="event.stopPropagation();previewSubTask(\'' + t.taskId + '\',' + st.id + ')">▶ 预览</button>'
+                        : '<span style="font-size:11px;color:var(--text-muted)">-</span>') + '</td>' +
                     '<td style="font-size:12px">' + (st.duration > 0 ? st.duration + 's' : '-') + '</td>' +
+                    '<td style="font-size:12px">' + (st.billableSeconds > 0 ? st.billableSeconds + 's' : '不计费') + '</td>' +
+                    '<td style="font-size:12px;white-space:nowrap">' + getSubUnitPrice(t, st) + ' 积分/秒</td>' +
                     '<td style="font-size:12px">' + (st.cost > 0 ? st.cost : '-') + '</td>' +
-                    '<td style="font-size:11px;color:var(--red)">' + (st.error || '-') + '</td>' +
+                    '<td style="font-size:11px;color:' + (st.error ? 'var(--red)' : 'var(--text-muted)') + '">' + subNote + '</td>' +
                     '</tr>';
             }
             html += '</tbody></table></div></td></tr>';
         }
-        html += '</tbody></table>';
+        html += '</tbody></table></div>';
     }
     document.getElementById('taskListTable').innerHTML = html;
 }
@@ -5676,42 +6487,69 @@ function toggleTaskDimensionExpand(taskId) {
 function cancelTask(taskId) {
     var t = AppState.opsTasks.find(function(x) { return x.taskId === taskId; });
     if (!t) return;
-    showConfirm('取消任务', '确定要取消任务「' + t.taskName + '」吗？（属于 ' + t.tenantName + '）', '⛔', function() {
-        t.status = 'failed';
-        t.completedAt = new Date().toISOString().replace('T',' ').slice(0,16);
-        if (t.subTasks) {
-            for (var i = 0; i < t.subTasks.length; i++) {
-                if (t.subTasks[i].status === 'queued' || t.subTasks[i].status === 'generating') {
-                    t.subTasks[i].status = 'failed';
-                    t.subTasks[i].error = '已被运营管理员取消';
-                }
+    if (!canCancelTask(t)) { toast('仅排队中或生成中的任务可取消', 'error'); return; }
+    var wasQueued = t.status === 'queued';
+    var tip = wasQueued
+        ? '任务仍在排队中，取消后不扣积分。'
+        : '已完成子任务照常计费，未完成子任务不扣积分。';
+    showConfirm('取消任务', '确定要取消任务「' + t.taskName + '」吗？（属于 ' + t.tenantName + '）' + tip, '⛔', function() {
+        var fromLabel = getTaskStatusLabel(t.status);
+        var now = getTaskNowStr();
+        var total = 0, done = 0;
+        (t.subTasks || []).forEach(function(st) {
+            if (st.status === 'queued' || st.status === 'generating') {
+                st.status = 'cancelled';
+                st.cost = 0;
+                st.billableSeconds = 0;
+                st.error = null;
             }
-        }
-        addAuditLog('任务', t.taskName, '生成中/排队中', '已取消', '运营管理员手动取消任务（' + t.tenantName + '）');
-        saveData(); renderTasks(); toast('任务「' + t.taskName + '」已取消', 'error');
+            total++;
+            if (st.status === 'completed') done++;
+        });
+        t.status = 'cancelled';
+        t.progress = total ? Math.round(done / total * 100) : 0;
+        t.completedAt = null;
+        t.cancelledAt = now;
+        t.queuePosition = null;
+        t.queueWaitSec = null;
+        t.queueNo = '';
+        recalcTaskCost(t);
+        addAuditLog('任务', t.taskName, fromLabel, '已取消', '运营管理员手动取消任务（' + t.tenantName + '），计费 ' + (t.totalCost || 0) + ' 积分' + (wasQueued ? '（排队中取消不扣费）' : '（仅计已完成子任务）'));
+        saveData(); syncTenantTodayFromTasks(); renderTasks();
+        toast('任务「' + t.taskName + '」已取消' + (wasQueued ? '，未扣积分' : '，仅计已完成子任务 ' + (t.totalCost || 0) + ' 积分'), 'error');
+        if (document.getElementById('taskDrawer').classList.contains('show')) openTaskDetail(taskId);
     });
 }
 
 function retryTask(taskId) {
     var t = AppState.opsTasks.find(function(x) { return x.taskId === taskId; });
     if (!t) return;
-    var hasFailed = false;
-    if (t.subTasks) {
-        for (var i = 0; i < t.subTasks.length; i++) {
-            if (t.subTasks[i].status === 'failed') {
-                t.subTasks[i].status = 'queued';
-                t.subTasks[i].error = null;
-                t.subTasks[i].progress = 0;
-                hasFailed = true;
-            }
-        }
-    }
-    if (!hasFailed) { toast('没有可重试的子任务', 'error'); return; }
+    if (!canRetryTask(t)) { toast('仅失败、部分完成、已取消的任务可重试', 'error'); return; }
+    var fromLabel = getTaskStatusLabel(t.status);
+    var targets = [];
+    (t.subTasks || []).forEach(function(st) {
+        if (st.status === 'failed' || st.status === 'cancelled') targets.push(st);
+    });
+    if (!targets.length) { toast('没有可重试的子任务', 'error'); return; }
+    targets.forEach(function(st) {
+        st.status = 'queued';
+        st.error = null;
+        st.progress = 0;
+        st.cost = 0;
+        st.billableSeconds = 0;
+    });
     t.status = 'queued';
     t.progress = 0;
     t.completedAt = null;
-    addAuditLog('任务', t.taskName, '已失败', '重新排队', '运营管理员手动重试任务（' + t.tenantName + '）');
-    saveData(); renderTasks(); toast('任务「' + t.taskName + '」已重新加入队列', 'success');
+    t.cancelledAt = null;
+    t.queuePosition = 1;
+    t.queueWaitSec = targets.length * 180;
+    t.queueNo = 'Q-' + getTaskNowStr().slice(5, 10).replace('-', '') + '-' + String(targets.length).padStart(3, '0');
+    recalcTaskCost(t);
+    addAuditLog('任务', t.taskName, fromLabel, '重新排队', '运营管理员手动重试任务（' + t.tenantName + '），重试 ' + targets.length + ' 条视频');
+    saveData(); syncTenantTodayFromTasks(); renderTasks();
+    toast('任务「' + t.taskName + '」已重新加入队列（第 1 位）', 'success');
+    if (document.getElementById('taskDrawer').classList.contains('show')) openTaskDetail(taskId);
 }
 
 function renderTenantTasksDrawer(tenantId) {
@@ -5761,87 +6599,156 @@ function openTaskDetail(taskId) {
     var stCls = getTaskStatusClass(t.status);
     var stIcon = getTaskStatusIcon(t.status);
     var stLabel = getTaskStatusLabel(t.status);
-    var videoCount = t.subTasks ? t.subTasks.length : (t.videoCount || 0);
+    var subTasks = t.subTasks || [];
+    var videoCount = subTasks.length || t.videoCount || 0;
+    var unitPrice = getTaskUnitPrice(t);
+    var billableSeconds = getTaskBillableSeconds(t);
+    var billedVideos = 0, cancelledVideos = 0, failedVideos = 0;
+    subTasks.forEach(function(st) {
+        if (st.status === 'completed' || st.status === 'failed') billedVideos++;
+        if (st.status === 'failed') failedVideos++;
+        if (st.status === 'cancelled') cancelledVideos++;
+    });
+
+    var lab = 'padding:10px 14px;width:112px;background:#F5F5F7;color:var(--text-secondary);font-weight:500;border-bottom:1px solid var(--border);border-right:1px solid var(--border)';
+    var labEnd = lab.replace('border-bottom:1px solid var(--border);', '');
+    var val = 'padding:10px 14px;border-bottom:1px solid var(--border)';
+    var valEnd = 'padding:10px 14px';
 
     // 基本信息 - 仿截图表格布局
+    var extraRow = '';
+    if (t.status === 'queued') {
+        extraRow = '<tr>' +
+            '<td style="' + lab + '">排队状态</td>' +
+            '<td style="' + val + '" colspan="3"><span style="color:var(--orange);font-weight:600">' + getQueueText(t) + '</span>' +
+                (getTaskQueueDetail(t) ? '<span style="font-size:12px;color:var(--text-muted);margin-left:8px">' + getTaskQueueDetail(t) + '</span>' : '') + '</td>' +
+        '</tr>';
+    } else if (t.status === 'cancelled') {
+        extraRow = '<tr>' +
+            '<td style="' + lab + '">取消时间</td>' +
+            '<td style="' + val + '" colspan="3">' + (t.cancelledAt || '-') + '<span style="font-size:12px;color:var(--text-muted);margin-left:8px">运营管理员手动取消</span></td>' +
+        '</tr>';
+    }
+
     var basicHtml =
         '<div style="margin-bottom:20px">' +
         '<div style="font-size:14px;font-weight:700;margin-bottom:12px;color:var(--text-primary)">基本信息</div>' +
         '<div style="background:#FAFAFA;border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden">' +
         '<table style="width:100%;border-collapse:collapse;font-size:13px">' +
         '<tr>' +
-            '<td style="padding:10px 14px;width:100px;background:#F5F5F7;color:var(--text-secondary);font-weight:500;border-bottom:1px solid var(--border);border-right:1px solid var(--border)">任务 ID</td>' +
-            '<td style="padding:10px 14px;border-bottom:1px solid var(--border)"><code style="font-size:12px;background:#fff;padding:2px 8px;border-radius:4px;border:1px solid var(--border)">' + t.taskId + '</code></td>' +
-            '<td style="padding:10px 14px;width:100px;background:#F5F5F7;color:var(--text-secondary);font-weight:500;border-bottom:1px solid var(--border);border-right:1px solid var(--border)">任务名称</td>' +
-            '<td style="padding:10px 14px;border-bottom:1px solid var(--border);font-weight:600">' + escapeHtml(t.taskName) + '</td>' +
+            '<td style="' + lab + '">任务 ID</td>' +
+            '<td style="' + val + '"><code style="font-size:12px;background:#fff;padding:2px 8px;border-radius:4px;border:1px solid var(--border)">' + t.taskId + '</code></td>' +
+            '<td style="' + lab + '">任务名称</td>' +
+            '<td style="' + val + ';font-weight:600">' + escapeHtml(t.taskName) + '</td>' +
         '</tr>' +
         '<tr>' +
-            '<td style="padding:10px 14px;background:#F5F5F7;color:var(--text-secondary);font-weight:500;border-bottom:1px solid var(--border);border-right:1px solid var(--border)">状态</td>' +
-            '<td style="padding:10px 14px;border-bottom:1px solid var(--border)"><span class="status ' + stCls + '">' + stIcon + ' ' + stLabel + '</span></td>' +
-            '<td style="padding:10px 14px;background:#F5F5F7;color:var(--text-secondary);font-weight:500;border-bottom:1px solid var(--border);border-right:1px solid var(--border)">进度</td>' +
-            '<td style="padding:10px 14px;border-bottom:1px solid var(--border)">' + (t.progress || 0) + '%</td>' +
+            '<td style="' + lab + '">状态</td>' +
+            '<td style="' + val + '"><span class="status ' + stCls + '">' + stIcon + ' ' + stLabel + '</span></td>' +
+            '<td style="' + lab + '">进度</td>' +
+            '<td style="' + val + '">' + (t.progress || 0) + '%</td>' +
         '</tr>' +
         '<tr>' +
-            '<td style="padding:10px 14px;background:#F5F5F7;color:var(--text-secondary);font-weight:500;border-bottom:1px solid var(--border);border-right:1px solid var(--border)">创建时间</td>' +
-            '<td style="padding:10px 14px;border-bottom:1px solid var(--border);font-size:12px">' + t.createdAt + '</td>' +
-            '<td style="padding:10px 14px;background:#F5F5F7;color:var(--text-secondary);font-weight:500;border-bottom:1px solid var(--border);border-right:1px solid var(--border)">所属租户</td>' +
-            '<td style="padding:10px 14px;border-bottom:1px solid var(--border)"><span class="chip chip-blue">' + escapeHtml(t.tenantName) + '</span></td>' +
+            '<td style="' + lab + '">所属租户</td>' +
+            '<td style="' + val + '"><span class="chip chip-blue">' + escapeHtml(t.tenantName) + '</span></td>' +
+            '<td style="' + lab + '">任务所用模型</td>' +
+            '<td style="' + val + ';font-weight:600">' + escapeHtml(t.model || '-') + '</td>' +
         '</tr>' +
         '<tr>' +
-            '<td style="padding:10px 14px;background:#F5F5F7;color:var(--text-secondary);font-weight:500;border-right:1px solid var(--border)">视频数</td>' +
-            '<td style="padding:10px 14px">' + videoCount + '</td>' +
-            '<td style="padding:10px 14px;background:#F5F5F7;color:var(--text-secondary);font-weight:500;border-right:1px solid var(--border)">消耗积分</td>' +
-            '<td style="padding:10px 14px"><strong style="color:var(--primary)">' + (t.totalCost || 0).toLocaleString() + '</strong></td>' +
+            '<td style="' + lab + '">分辨率</td>' +
+            '<td style="' + val + '"><span class="chip">' + (t.resolution || '-') + '</span></td>' +
+            '<td style="' + lab + '">扣费单价</td>' +
+            '<td style="' + val + '">' + unitPrice + ' 积分/秒</td>' +
         '</tr>' +
+        '<tr>' +
+            '<td style="' + lab + '">视频数</td>' +
+            '<td style="' + val + '">' + videoCount + '</td>' +
+            '<td style="' + lab + '">计费时长</td>' +
+            '<td style="' + val + '">' + billableSeconds + ' 秒</td>' +
+        '</tr>' +
+        '<tr>' +
+            '<td style="' + lab + '">创建时间</td>' +
+            '<td style="' + val + ';font-size:12px">' + t.createdAt + '</td>' +
+            '<td style="' + lab + '">消耗积分</td>' +
+            '<td style="' + valEnd + '"><strong style="color:var(--primary)">' + (t.totalCost || 0).toLocaleString() + '</strong></td>' +
+        '</tr>' +
+        extraRow +
         '</table></div></div>';
 
-    // 子任务列表 - 仿截图列布局
+    // 扣费明细
+    var feeRow = function(label, value) {
+        return '<div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px dashed var(--border)">' +
+            '<span style="width:92px;color:var(--text-secondary);font-size:12px">' + label + '</span>' +
+            '<span style="font-size:12px;flex:1">' + value + '</span></div>';
+    };
+    var feeHtml =
+        '<div style="margin-bottom:20px">' +
+        '<div style="font-size:14px;font-weight:700;margin-bottom:12px;color:var(--text-primary)">扣费明细</div>' +
+        '<div style="background:#FAFAFA;border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px">' +
+            feeRow('计费口径', '扣费积分 = 计费时长 × 单价；480P 1 积分/秒 · 720P 2 积分/秒 · 1080P 4 积分/秒') +
+            feeRow('本次单价', t.resolution + ' = <strong>' + unitPrice + ' 积分/秒</strong>') +
+            feeRow('计费视频', billedVideos + ' / ' + videoCount + ' 条' +
+                (failedVideos ? '（含失败 ' + failedVideos + ' 条，失败可申请人工退还）' : '') +
+                (cancelledVideos ? '（已取消 ' + cancelledVideos + ' 条，不计费）' : '')) +
+            feeRow('计费时长', billableSeconds + ' 秒') +
+            feeRow('扣费合计', '<strong style="color:var(--primary)">' + billableSeconds + ' 秒 × ' + unitPrice + ' 积分/秒 = ' + (t.totalCost || 0).toLocaleString() + ' 积分</strong>') +
+            feeRow('取消规则', '排队中取消不扣费；生成中取消仅计已完成子任务，进行中/排队中子任务不计费') +
+        '</div></div>';
+
+    // 子任务列表
     var subHtml = '';
-    if (t.subTasks && t.subTasks.length) {
-        for (var i = 0; i < t.subTasks.length; i++) {
-            var st = t.subTasks[i];
-            var sstCls = getTaskStatusClass(st.status);
-            var sstIcon = getTaskStatusIcon(st.status);
-            var sstLabel = getTaskStatusLabel(st.status);
-            var subTaskId = t.taskId.slice(0, -1) + String(st.id).padStart(2, '0');
-            subHtml += '<tr>' +
-                '<td style="padding:10px 14px;vertical-align:top">' +
-                    '<div style="font-weight:600;font-size:13px">' + escapeHtml(st.script ? st.script.slice(0, 30) + (st.script.length > 30 ? '...' : '') : '子任务 #' + st.id) + '</div>' +
-                    '<div style="font-size:11px;color:var(--text-muted);margin-top:3px;font-family:monospace">' + subTaskId + '</div>' +
-                '</td>' +
-                '<td style="padding:10px 14px;vertical-align:middle;text-align:center"><a href="javascript:void(0)" style="color:var(--primary);font-size:12px;font-weight:500" onclick="previewSubTask(\'' + t.taskId + '\',' + st.id + ')">预览</a></td>' +
-                '<td style="padding:10px 14px;vertical-align:middle;text-align:center"><span class="status ' + sstCls + '" style="font-size:11px">' + sstIcon + ' ' + sstLabel + '</span></td>' +
-                '<td style="padding:10px 14px;vertical-align:middle;text-align:center;font-size:13px">' + (st.duration > 0 ? st.duration + 's' : '-') + '</td>' +
-                '<td style="padding:10px 14px;vertical-align:middle;text-align:center;font-size:13px;font-weight:600">' + (st.cost > 0 ? st.cost : '-') + '</td>' +
-                '<td style="padding:10px 14px;vertical-align:middle;font-size:12px;white-space:nowrap">' + (st.startedAt || t.startedAt || '-') + '</td>' +
-                '<td style="padding:10px 14px;vertical-align:middle;font-size:12px;white-space:nowrap">' + (st.completedAt || t.completedAt || '-') + '</td>' +
-                '<td style="padding:10px 14px;vertical-align:middle;font-size:12px;color:var(--red);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + escapeHtml(st.error || '') + '">' + (st.error || '-') + '</td>' +
-                '<td style="padding:10px 14px;vertical-align:middle;text-align:center;white-space:nowrap">' +
-                    backendRefundAction(t, st) +
-                '</td>' +
-                '</tr>';
-        }
+    for (var i = 0; i < subTasks.length; i++) {
+        var st = subTasks[i];
+        var sstCls = getTaskStatusClass(st.status);
+        var sstIcon = getTaskStatusIcon(st.status);
+        var sstLabel = getTaskStatusLabel(st.status);
+        var subTaskId = t.taskId.slice(0, -1) + String(st.id).padStart(2, '0');
+        var subNote = st.error || (st.status === 'cancelled' ? '运营管理员取消，不计费' : '-');
+        subHtml += '<tr>' +
+            '<td style="padding:10px 14px;vertical-align:top">' +
+                '<div style="font-weight:600;font-size:13px">' + escapeHtml(st.script ? st.script.slice(0, 30) + (st.script.length > 30 ? '...' : '') : '子任务 #' + st.id) + '</div>' +
+                '<div style="font-size:11px;color:var(--text-muted);margin-top:3px;font-family:monospace">' + subTaskId + '</div>' +
+            '</td>' +
+            '<td style="padding:10px 14px;vertical-align:middle;text-align:center"><a href="javascript:void(0)" style="color:var(--primary);font-size:12px;font-weight:500" onclick="previewSubTask(\'' + t.taskId + '\',' + st.id + ')">预览</a></td>' +
+            '<td style="padding:10px 14px;vertical-align:middle;text-align:center"><span class="status ' + sstCls + '" style="font-size:11px">' + sstIcon + ' ' + sstLabel + '</span></td>' +
+            '<td style="padding:10px 14px;vertical-align:middle;text-align:center;font-size:13px">' + (st.duration > 0 ? st.duration + 's' : '-') + '</td>' +
+            '<td style="padding:10px 14px;vertical-align:middle;text-align:center;font-size:13px">' + (st.billableSeconds > 0 ? st.billableSeconds + 's' : '不计费') + '</td>' +
+            '<td style="padding:10px 14px;vertical-align:middle;text-align:center;font-size:12px;white-space:nowrap">' + getSubUnitPrice(t, st) + ' 积分/秒</td>' +
+            '<td style="padding:10px 14px;vertical-align:middle;text-align:center;font-size:13px;font-weight:600">' + (st.cost > 0 ? st.cost : '-') + '</td>' +
+            '<td style="padding:10px 14px;vertical-align:middle;font-size:12px;white-space:nowrap">' + (st.startedAt || t.startedAt || '-') + '</td>' +
+            '<td style="padding:10px 14px;vertical-align:middle;font-size:12px;white-space:nowrap">' + (st.completedAt || t.completedAt || '-') + '</td>' +
+            '<td style="padding:10px 14px;vertical-align:middle;font-size:12px;color:' + (st.error ? 'var(--red)' : 'var(--text-muted)') + ';max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + escapeHtml(subNote) + '">' + subNote + '</td>' +
+            '<td style="padding:10px 14px;vertical-align:middle;text-align:center;white-space:nowrap">' + backendRefundAction(t, st) + '</td>' +
+            '</tr>';
     }
+
+    var th = 'padding:8px 14px;font-size:12px;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border)';
+    var actionBar = '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">' +
+        (canCancelTask(t) ? '<button class="btn btn-danger" onclick="cancelTask(\'' + t.taskId + '\')">取消任务</button>' : '') +
+        (canRetryTask(t) ? '<button class="btn" onclick="retryTask(\'' + t.taskId + '\')">重试任务</button>' : '') +
+        '<button class="btn" onclick="closeTaskDrawer()">关闭</button></div>';
 
     document.getElementById('taskDrawerBody').innerHTML =
         basicHtml +
+        feeHtml +
         '<div style="margin-bottom:12px">' +
         '<div style="font-size:14px;font-weight:700;margin-bottom:12px;color:var(--text-primary)">子任务列表</div>' +
         '<div style="overflow-x:auto">' +
-        '<table style="width:100%;border-collapse:collapse;font-size:13px">' +
+        '<table style="width:100%;border-collapse:collapse;font-size:13px;min-width:980px">' +
         '<thead><tr style="background:#F5F5F7">' +
-            '<th style="padding:8px 14px;text-align:left;font-size:12px;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);min-width:160px">任务名称</th>' +
-            '<th style="padding:8px 14px;text-align:center;font-size:12px;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);width:60px">视频预览</th>' +
-            '<th style="padding:8px 14px;text-align:center;font-size:12px;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);width:80px">状态</th>' +
-            '<th style="padding:8px 14px;text-align:center;font-size:12px;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);width:70px">视频时长</th>' +
-            '<th style="padding:8px 14px;text-align:center;font-size:12px;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);width:70px">消耗积分</th>' +
-            '<th style="padding:8px 14px;text-align:left;font-size:12px;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap">开始时间</th>' +
-            '<th style="padding:8px 14px;text-align:left;font-size:12px;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap">完成时间</th>' +
-            '<th style="padding:8px 14px;text-align:left;font-size:12px;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border)">错误信息</th>' +
-            '<th style="padding:8px 14px;text-align:center;font-size:12px;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);width:80px">操作</th>' +
+            '<th style="' + th + ';text-align:left;min-width:160px">任务名称</th>' +
+            '<th style="' + th + ';text-align:center;width:60px">视频预览</th>' +
+            '<th style="' + th + ';text-align:center;width:80px">状态</th>' +
+            '<th style="' + th + ';text-align:center;width:70px">视频时长</th>' +
+            '<th style="' + th + ';text-align:center;width:80px">计费时长</th>' +
+            '<th style="' + th + ';text-align:center;width:90px">单价</th>' +
+            '<th style="' + th + ';text-align:center;width:70px">消耗积分</th>' +
+            '<th style="' + th + ';text-align:left;white-space:nowrap">开始时间</th>' +
+            '<th style="' + th + ';text-align:left;white-space:nowrap">完成时间</th>' +
+            '<th style="' + th + ';text-align:left">错误信息</th>' +
+            '<th style="' + th + ';text-align:center;width:80px">操作</th>' +
         '</tr></thead>' +
-        '<tbody>' + (subHtml || '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:24px">暂无子任务</td></tr>') + '</tbody>' +
-        '</table></div></div>';
+        '<tbody>' + (subHtml || '<tr><td colspan="11" style="text-align:center;color:var(--text-muted);padding:24px">暂无子任务</td></tr>') + '</tbody>' +
+        '</table></div></div>' + actionBar;
 
     document.getElementById('taskDrawerOverlay').classList.add('show');
     document.getElementById('taskDrawer').classList.add('show');
@@ -5917,8 +6824,46 @@ function confirmRefund() {
     toast('子任务 #' + subId + ' 已退还 ' + cost + ' 积分', 'success');
 }
 
+var SUBTASK_DEMO_VIDEO = 'assets/subtask-demo.mp4';
+
 function previewSubTask(taskId, subId) {
-    toast(' 预览功能开发中 — 任务 ' + taskId + ' 子任务 #' + subId);
+    var t = AppState.opsTasks.find(function(x) { return x.taskId === taskId; });
+    if (!t) return;
+    var st = (t.subTasks || []).find(function(x) { return Number(x.id) === Number(subId); });
+    if (!st) return;
+    if (st.status !== 'completed') { toast('仅已完成的子任务可预览', 'error'); return; }
+    var subTaskId = t.taskId.slice(0, -1) + String(st.id).padStart(2, '0');
+    document.getElementById('subtaskPreviewTitle').textContent = '视频预览 · ' + t.taskName + ' #' + st.id;
+    var info = [
+        ['任务名称', escapeHtml(t.taskName) + '（' + t.taskId + '）'],
+        ['子任务 ID', subTaskId],
+        ['所属租户', escapeHtml(t.tenantName)],
+        ['所用模型', escapeHtml(t.model || '-')],
+        ['分辨率', (t.resolution || '-')],
+        ['视频时长', (st.duration > 0 ? st.duration + 's' : '-')],
+        ['计费时长', (st.billableSeconds > 0 ? st.billableSeconds + 's' : '不计费')],
+        ['消耗积分', (st.cost > 0 ? st.cost : 0) + ' 积分（' + getSubUnitPrice(t, st) + ' 积分/秒）'],
+        ['开始 / 完成', (st.startedAt || t.startedAt || '-') + ' / ' + (st.completedAt || t.completedAt || '-')]
+    ].map(function(pair) {
+        return '<div style="display:flex;gap:8px"><span style="color:var(--text-muted);width:84px;flex:none">' + pair[0] + '</span><span style="flex:1;min-width:0">' + pair[1] + '</span></div>';
+    }).join('');
+    info += '<div style="margin-top:10px;padding:10px 12px;background:#FAFAFA;border:1px solid var(--border);border-radius:8px;font-size:12px;line-height:1.7">' +
+        '<div style="color:var(--text-muted);margin-bottom:4px">台词</div>' + escapeHtml(st.script || '-') + '</div>';
+    document.getElementById('subtaskPreviewInfo').innerHTML = info;
+    var video = document.getElementById('subtaskPreviewVideo');
+    video.src = st.videoUrl || SUBTASK_DEMO_VIDEO;
+    try { video.currentTime = 0; } catch(e) {}
+    document.getElementById('subtaskPreviewOverlay').classList.add('show');
+    var playPromise = video.play();
+    if (playPromise && playPromise.catch) playPromise.catch(function() {});
+}
+
+function closeSubtaskPreview() {
+    var video = document.getElementById('subtaskPreviewVideo');
+    try { video.pause(); } catch(e) {}
+    video.removeAttribute('src');
+    try { video.load(); } catch(e) {}
+    document.getElementById('subtaskPreviewOverlay').classList.remove('show');
 }
 
 function closeTaskDrawer() {
@@ -8713,7 +9658,7 @@ function togglePromptTemplate(header) {
 
 function addAuditLog(type, target, before, after, remark) {
     AppState.auditLogs.unshift({
-        time: new Date().toISOString().replace('T',' ').slice(0,16),
+        time: localNowStr(),
         operator: currentOperator(),
         type: type,
         target: target,
