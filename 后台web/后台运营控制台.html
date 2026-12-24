@@ -1265,6 +1265,12 @@
                         <option value="">全部行业</option><option value="金融投顾">金融投顾</option><option value="保险">保险</option><option value="教育培训">教育培训</option>
                     </select>
                     <select class="filter-select" id="tenantLevelFilter" onchange="renderUserMgmt()"><option value="">全部租户等级</option></select>
+                    <select class="filter-select" id="tenantSourceFilter" onchange="renderUserMgmt()">
+                        <option value="">全部注册来源</option>
+                        <option value="自行注册">自行注册</option>
+                        <option value="邀请注册">邀请注册</option>
+                        <option value="后台创建">后台创建</option>
+                    </select>
                     <select class="filter-select" id="tenantRegPreset" onchange="onTenantRegPresetChange()">
                         <option value="">全部注册时间</option>
                         <option value="today">今日注册</option>
@@ -2526,6 +2532,31 @@ function refreshTenantCommercialState(tenant) {
     return tenant;
 }
 
+// 租户注册来源（后台管理员手动添加的租户记为「后台创建」）
+var TENANT_REGISTER_SOURCES = ['自行注册', '邀请注册', '后台创建'];
+
+// 样例租户版本：新增/调整默认样例租户后，这里列出必须存在的 id+名称，旧缓存缺任意一条即整体回退默认租户
+var TENANT_SAMPLE_KEYS = {
+    't009': '恒信投教',
+    't010': '铭远资产',
+    't011': '蓝海保险'
+};
+
+function hasLatestTenantSamples(list) {
+    if (!Array.isArray(list)) return false;
+    return Object.keys(TENANT_SAMPLE_KEYS).every(function(id) {
+        return list.some(function(t) { return t && t.id === id && t.name === TENANT_SAMPLE_KEYS[id]; });
+    });
+}
+
+function normalizeRegisterSource(value) {
+    var v = String(value || '').trim();
+    if (!v) return '自行注册';
+    // 兼容旧口径
+    if (v === '管理员注册' || v === '管理员创建' || v === '后台开通' || v === '运营创建') return '后台创建';
+    return v;
+}
+
 function normalizeTenants(list) {
     list = list || [];
     for (var i = 0; i < list.length; i++) {
@@ -2548,7 +2579,9 @@ function normalizeTenants(list) {
         if (typeof list[i].hasRecharged === 'undefined') list[i].hasRecharged = typeof defTenant.hasRecharged !== 'undefined' ? !!defTenant.hasRecharged : (Number(list[i].credits) > 0);
         if (typeof list[i].lastRechargeAt === 'undefined') list[i].lastRechargeAt = defTenant.lastRechargeAt || '';
         if (typeof list[i].registerSource === 'undefined') list[i].registerSource = defTenant.registerSource || '自行注册';
+        list[i].registerSource = normalizeRegisterSource(list[i].registerSource);
         if (typeof list[i].invitedBy === 'undefined') list[i].invitedBy = defTenant.invitedBy || '';
+        if (typeof list[i].createdBy === 'undefined') list[i].createdBy = defTenant.createdBy || (list[i].registerSource === '后台创建' ? 'admin' : '');
         if (typeof list[i].lastLoginAt === 'undefined') list[i].lastLoginAt = defTenant.lastLoginAt || '';
         if (typeof list[i].giftCredits === 'undefined') list[i].giftCredits = Number(defTenant.giftCredits) || 0;
         if (typeof list[i].todayTaskCount === 'undefined') list[i].todayTaskCount = Number(defTenant.todayTaskCount) || 0;
@@ -2800,12 +2833,20 @@ function mergeTenantToolRuns(defaultRuns, savedRuns) {
     return defaults.concat(customRuns);
 }
 
+var _tenantSamplesRefreshed = false;
+
 function initData() {
     var saved = loadData();
     if (saved) {
+        var defaultTenants = AppState.tenants;
         AppState.scheduler = normalizeScheduler(saved.scheduler || AppState.scheduler);
         AppState.billingLogs = saved.billingLogs || AppState.billingLogs;
-        AppState.tenants = normalizeTenants(saved.tenants || AppState.tenants);
+        AppState.tenants = normalizeTenants(saved.tenants || defaultTenants);
+        if (!hasLatestTenantSamples(AppState.tenants)) {
+            // 旧缓存看不到新样例（如后台创建样例租户），整体回退默认租户
+            AppState.tenants = normalizeTenants(defaultTenants);
+            _tenantSamplesRefreshed = true;
+        }
         AppState.releaseLogs = normalizeReleaseLogs(saved.releaseLogs || AppState.releaseLogs);
         AppState.voiceConfigs = saved.voiceConfigs || AppState.voiceConfigs;
         AppState.roleConfigs = (saved.roleConfigs || AppState.roleConfigs).map(function(r) {
@@ -2839,6 +2880,7 @@ function initData() {
         AppState.tenantAssets = normalizeTenantAssets(Array.isArray(saved.tenantAssets) ? saved.tenantAssets : AppState.tenantAssets);
         AppState.toolRuns = mergeTenantToolRuns(AppState.toolRuns, saved.toolRuns);
         syncTenantTodayFromTasks();
+        if (_tenantSamplesRefreshed) { _tenantSamplesRefreshed = false; saveData(); }
         return;
     }
     AppState.tenants = normalizeTenants(AppState.tenants);
@@ -2885,17 +2927,20 @@ var AppState = {
         { id:'run-rw-005', tenantId:'t004', creatorId:'u008', creatorNameSnapshot:'胡楠', toolType:'creative_agent', mode:'rewrite', sourceMode:'manual', title:'直播切片标题改写', runStatus:'processing', contentCheckStatus:'not_run', createdAt:'2026-08-29 09:05', completedAt:'-', durationMs:0, points:0, toolVersion:'creative-agent-v1.4', promptVersion:'rewrite_series_v3', isMock:true, input:{ originalText:'直播课里关于选题方法的一段讲解，准备拆成系列短视频。', rewriteGoal:'拆成五个连续选题', tone:'课程讲师、简洁', targetDuration:'每条 30 秒' }, outputs:[], downstreamActions:[] }
     ],
     tenants: [
-        { id:'t001',name:'雨虹投资',industry:'金融投顾',tenantLevel:'VIP客户',status:'启用中',adminName:'张明',adminPhone:'13800001001',adminEmail:'zhang@yh-am.com',dailyQuota:1000,dailyUsed:800,concurrency:10,modelLevel:'高级',credits:3200,openedAt:'2025-03-15 09:30',features:['视频生成','图片创作','语音合成','分镜管理'],todayLoginUsers:6,todayTaskUsers:4,todayCredits:260,yesterdayCredits:190,hasRecharged:true,lastRechargeAt:'2026-08-28 10:20',lastRechargeAmount:300,totalRechargeAmount:600,registerSource:'自行注册',invitedBy:'',lastLoginAt:'2026-08-29 09:12',giftCredits:800,todayTaskCount:7 },
-        { id:'t002',name:'鑫源保险',industry:'保险',tenantLevel:'普通客户',status:'启用中',adminName:'李芳',adminPhone:'13800001002',adminEmail:'lif@xy-bx.com',dailyQuota:500,dailyUsed:450,concurrency:5,modelLevel:'标准',credits:1800,openedAt:'2025-06-01 14:10',features:['视频生成','语音合成'],todayLoginUsers:3,todayTaskUsers:2,todayCredits:120,yesterdayCredits:150,hasRecharged:true,lastRechargeAt:'2026-08-20 09:10',lastRechargeAmount:500,totalRechargeAmount:500,registerSource:'邀请注册',invitedBy:'张明（雨虹投资）',lastLoginAt:'2026-08-29 08:40',giftCredits:300,todayTaskCount:3 },
-        { id:'t003',name:'汇丰投顾',industry:'金融投顾',tenantLevel:'VIP客户',status:'启用中',adminName:'王磊',adminPhone:'13800001003',adminEmail:'wang@hf-ad.com',dailyQuota:300,dailyUsed:120,concurrency:3,modelLevel:'标准',credits:500,openedAt:'2026-08-29 09:20',features:['视频生成'],todayLoginUsers:2,todayTaskUsers:1,todayCredits:60,yesterdayCredits:0,hasRecharged:false,lastRechargeAt:'',lastRechargeAmount:0,totalRechargeAmount:0,registerSource:'自行注册',invitedBy:'',lastLoginAt:'2026-08-29 09:50',giftCredits:500,todayTaskCount:1 },
-        { id:'t004',name:'中诚教育',industry:'教育培训',tenantLevel:'普通客户',status:'启用中',adminName:'陈静',adminPhone:'13800001004',adminEmail:'chenj@zc-edu.com',dailyQuota:800,dailyUsed:680,concurrency:8,modelLevel:'高级',credits:2400,openedAt:'2025-08-20 16:40',features:['视频生成','图片创作','语音合成','分镜管理','主体管理'],todayLoginUsers:5,todayTaskUsers:3,todayCredits:420,yesterdayCredits:300,hasRecharged:true,lastRechargeAt:'2026-08-29 08:55',lastRechargeAmount:1000,totalRechargeAmount:2000,registerSource:'邀请注册',invitedBy:'李芳（鑫源保险）',lastLoginAt:'2026-08-29 09:40',giftCredits:400,todayTaskCount:9 },
-        { id:'t005',name:'华泰理财',industry:'金融投顾',tenantLevel:'VIP客户',status:'启用中',adminName:'赵强',adminPhone:'13800001005',adminEmail:'zhaoq@ht-cf.com',dailyQuota:600,dailyUsed:310,concurrency:6,modelLevel:'标准',credits:5600,openedAt:'2025-04-10 10:05',features:['视频生成','分镜管理'],todayLoginUsers:4,todayTaskUsers:2,todayCredits:200,yesterdayCredits:240,hasRecharged:true,lastRechargeAt:'2026-06-28 11:20',lastRechargeAmount:2000,totalRechargeAmount:3000,registerSource:'自行注册',invitedBy:'',lastLoginAt:'2026-08-29 08:50',giftCredits:600,todayTaskCount:4 },
-        { id:'t006',name:'安联保险经纪',industry:'保险',tenantLevel:'普通客户',status:'启用中',adminName:'刘洋',adminPhone:'13800001006',adminEmail:'liuy@al-bx.com',dailyQuota:200,dailyUsed:85,concurrency:2,modelLevel:'仅内测',credits:200,openedAt:'2026-08-28 15:30',features:['视频生成'],todayLoginUsers:1,todayTaskUsers:0,todayCredits:0,yesterdayCredits:30,hasRecharged:false,lastRechargeAt:'',lastRechargeAmount:0,totalRechargeAmount:0,registerSource:'邀请注册',invitedBy:'王磊（汇丰投顾）',lastLoginAt:'2026-08-28 15:36',giftCredits:200,todayTaskCount:0 },
-        { id:'t007',name:'博学在线',industry:'教育培训',tenantLevel:'普通客户',status:'启用中',adminName:'孙丽',adminPhone:'13800001007',adminEmail:'sunl@bx-edu.com',dailyQuota:400,dailyUsed:390,concurrency:4,modelLevel:'标准',credits:900,openedAt:'2026-08-29 08:45',features:['视频生成','图片创作','语音合成'],todayLoginUsers:2,todayTaskUsers:1,todayCredits:100,yesterdayCredits:80,hasRecharged:true,lastRechargeAt:'2026-08-22 14:00',lastRechargeAmount:400,totalRechargeAmount:400,registerSource:'自行注册',invitedBy:'',lastLoginAt:'2026-08-29 08:15',giftCredits:500,todayTaskCount:2 },
-        { id:'t008',name:'众盈财富',industry:'金融投顾',tenantLevel:'普通客户',status:'已停用',adminName:'周浩',adminPhone:'13800001008',adminEmail:'zh@zy-cf.com',dailyQuota:1000,dailyUsed:0,concurrency:10,modelLevel:'高级',credits:0,openedAt:'2025-01-20 11:00',features:['视频生成','图片创作','语音合成','分镜管理','主体管理'] }
+        { id:'t001',name:'雨虹投资',industry:'金融投顾',tenantLevel:'VIP客户',status:'启用中',adminName:'张明',adminPhone:'13800001001',adminEmail:'zhang@yh-am.com',dailyQuota:1000,dailyUsed:800,concurrency:10,modelLevel:'高级',credits:3200,openedAt:'2025-03-15 09:30',features:['视频生成','图片创作','语音合成','分镜管理'],todayLoginUsers:6,todayTaskUsers:4,todayCredits:260,yesterdayCredits:190,hasRecharged:true,lastRechargeAt:'2026-08-28 10:20',lastRechargeAmount:300,totalRechargeAmount:600,registerSource:'自行注册',createdBy:'',invitedBy:'',lastLoginAt:'2026-08-29 09:12',giftCredits:800,todayTaskCount:7 },
+        { id:'t002',name:'鑫源保险',industry:'保险',tenantLevel:'普通客户',status:'启用中',adminName:'李芳',adminPhone:'13800001002',adminEmail:'lif@xy-bx.com',dailyQuota:500,dailyUsed:450,concurrency:5,modelLevel:'标准',credits:1800,openedAt:'2025-06-01 14:10',features:['视频生成','语音合成'],todayLoginUsers:3,todayTaskUsers:2,todayCredits:120,yesterdayCredits:150,hasRecharged:true,lastRechargeAt:'2026-08-20 09:10',lastRechargeAmount:500,totalRechargeAmount:500,registerSource:'邀请注册',createdBy:'',invitedBy:'张明（雨虹投资）',lastLoginAt:'2026-08-29 08:40',giftCredits:300,todayTaskCount:3 },
+        { id:'t003',name:'汇丰投顾',industry:'金融投顾',tenantLevel:'VIP客户',status:'启用中',adminName:'王磊',adminPhone:'13800001003',adminEmail:'wang@hf-ad.com',dailyQuota:300,dailyUsed:120,concurrency:3,modelLevel:'标准',credits:500,openedAt:'2026-08-29 09:20',features:['视频生成'],todayLoginUsers:2,todayTaskUsers:1,todayCredits:60,yesterdayCredits:0,hasRecharged:false,lastRechargeAt:'',lastRechargeAmount:0,totalRechargeAmount:0,registerSource:'自行注册',createdBy:'',invitedBy:'',lastLoginAt:'2026-08-29 09:50',giftCredits:500,todayTaskCount:1 },
+        { id:'t004',name:'中诚教育',industry:'教育培训',tenantLevel:'普通客户',status:'启用中',adminName:'陈静',adminPhone:'13800001004',adminEmail:'chenj@zc-edu.com',dailyQuota:800,dailyUsed:680,concurrency:8,modelLevel:'高级',credits:2400,openedAt:'2025-08-20 16:40',features:['视频生成','图片创作','语音合成','分镜管理','主体管理'],todayLoginUsers:5,todayTaskUsers:3,todayCredits:420,yesterdayCredits:300,hasRecharged:true,lastRechargeAt:'2026-08-29 08:55',lastRechargeAmount:1000,totalRechargeAmount:2000,registerSource:'邀请注册',createdBy:'',invitedBy:'李芳（鑫源保险）',lastLoginAt:'2026-08-29 09:40',giftCredits:400,todayTaskCount:9 },
+        { id:'t005',name:'华泰理财',industry:'金融投顾',tenantLevel:'VIP客户',status:'启用中',adminName:'赵强',adminPhone:'13800001005',adminEmail:'zhaoq@ht-cf.com',dailyQuota:600,dailyUsed:310,concurrency:6,modelLevel:'标准',credits:5600,openedAt:'2025-04-10 10:05',features:['视频生成','分镜管理'],todayLoginUsers:4,todayTaskUsers:2,todayCredits:200,yesterdayCredits:240,hasRecharged:true,lastRechargeAt:'2026-06-28 11:20',lastRechargeAmount:2000,totalRechargeAmount:3000,registerSource:'自行注册',createdBy:'',invitedBy:'',lastLoginAt:'2026-08-29 08:50',giftCredits:600,todayTaskCount:4 },
+        { id:'t006',name:'安联保险经纪',industry:'保险',tenantLevel:'普通客户',status:'启用中',adminName:'刘洋',adminPhone:'13800001006',adminEmail:'liuy@al-bx.com',dailyQuota:200,dailyUsed:85,concurrency:2,modelLevel:'仅内测',credits:200,openedAt:'2026-08-28 15:30',features:['视频生成'],todayLoginUsers:1,todayTaskUsers:0,todayCredits:0,yesterdayCredits:30,hasRecharged:false,lastRechargeAt:'',lastRechargeAmount:0,totalRechargeAmount:0,registerSource:'邀请注册',createdBy:'',invitedBy:'王磊（汇丰投顾）',lastLoginAt:'2026-08-28 15:36',giftCredits:200,todayTaskCount:0 },
+        { id:'t007',name:'博学在线',industry:'教育培训',tenantLevel:'普通客户',status:'启用中',adminName:'孙丽',adminPhone:'13800001007',adminEmail:'sunl@bx-edu.com',dailyQuota:400,dailyUsed:390,concurrency:4,modelLevel:'标准',credits:900,openedAt:'2026-08-29 08:45',features:['视频生成','图片创作','语音合成'],todayLoginUsers:2,todayTaskUsers:1,todayCredits:100,yesterdayCredits:80,hasRecharged:true,lastRechargeAt:'2026-08-22 14:00',lastRechargeAmount:400,totalRechargeAmount:400,registerSource:'自行注册',createdBy:'',invitedBy:'',lastLoginAt:'2026-08-29 08:15',giftCredits:500,todayTaskCount:2 },
+        { id:'t008',name:'众盈财富',industry:'金融投顾',tenantLevel:'普通客户',status:'已停用',adminName:'周浩',adminPhone:'13800001008',adminEmail:'zh@zy-cf.com',dailyQuota:1000,dailyUsed:0,concurrency:10,modelLevel:'高级',credits:0,openedAt:'2025-01-20 11:00',registerSource:'后台创建',invitedBy:'',createdBy:'ops-admin',lastLoginAt:'',giftCredits:0,features:['视频生成','图片创作','语音合成','分镜管理','主体管理'] },
+        { id:'t009',name:'恒信投教',industry:'金融投顾',tenantLevel:'VIP客户',status:'启用中',adminName:'何静',adminPhone:'13800001009',adminEmail:'hej@hx-tj.com',dailyQuota:1000,dailyUsed:0,concurrency:6,modelLevel:'高级',credits:1200,openedAt:'2026-08-25 10:20',registerSource:'后台创建',invitedBy:'',createdBy:'ops-admin',lastLoginAt:'2026-08-28 09:05',giftCredits:200,todayLoginUsers:2,todayTaskUsers:0,todayCredits:0,yesterdayCredits:0,hasRecharged:true,lastRechargeAt:'2026-08-26 14:30',lastRechargeAmount:100,totalRechargeAmount:100,todayTaskCount:0,features:['视频生成','图片创作','语音合成','分镜管理'] },
+        { id:'t010',name:'铭远资产',industry:'金融投顾',tenantLevel:'普通客户',status:'启用中',adminName:'徐磊',adminPhone:'13800001010',adminEmail:'xul@my-am.com',dailyQuota:500,dailyUsed:0,concurrency:4,modelLevel:'标准',credits:600,openedAt:'2026-08-26 15:10',registerSource:'后台创建',invitedBy:'',createdBy:'ops-admin',lastLoginAt:'2026-08-29 08:30',giftCredits:600,todayLoginUsers:1,todayTaskUsers:0,todayCredits:0,yesterdayCredits:0,hasRecharged:false,lastRechargeAt:'',lastRechargeAmount:0,totalRechargeAmount:0,todayTaskCount:0,features:['视频生成','图片创作','语音合成','分镜管理'] },
+        { id:'t011',name:'蓝海保险',industry:'保险',tenantLevel:'普通客户',status:'启用中',adminName:'郭敏',adminPhone:'13800001011',adminEmail:'guom@lh-ins.com',dailyQuota:500,dailyUsed:0,concurrency:3,modelLevel:'标准',credits:0,openedAt:'2026-08-27 11:45',registerSource:'后台创建',invitedBy:'',createdBy:'admin',lastLoginAt:'',giftCredits:0,todayLoginUsers:0,todayTaskUsers:0,todayCredits:0,yesterdayCredits:0,hasRecharged:false,lastRechargeAt:'',lastRechargeAmount:0,totalRechargeAmount:0,todayTaskCount:0,features:['视频生成','图片创作','语音合成'] }
     ],
     billingLogs: [
-        { id:'b001',time:'2026-01-25 09:15',tenantId:'t001',tenantName:'雨虹投资',type:'充值',amount:5000,balance:8200,operator:'admin',taskId:'-',remark:'年度续费充值',todayLoginUsers:0,todayTaskUsers:0,todayCredits:0,yesterdayCredits:0,hasRecharged:false,lastRechargeAt:'',lastRechargeAmount:0,totalRechargeAmount:0,registerSource:'自行注册',invitedBy:'',lastLoginAt:'2025-12-11 17:40',giftCredits:0,todayTaskCount:0 },
+        { id:'b001',time:'2026-01-25 09:15',tenantId:'t001',tenantName:'雨虹投资',type:'充值',amount:5000,balance:8200,operator:'admin',taskId:'-',remark:'年度续费充值',todayLoginUsers:0,todayTaskUsers:0,todayCredits:0,yesterdayCredits:0,hasRecharged:false,lastRechargeAt:'',lastRechargeAmount:0,totalRechargeAmount:0,registerSource:'自行注册',createdBy:'',invitedBy:'',lastLoginAt:'2025-12-11 17:40',giftCredits:0,todayTaskCount:0 },
         { id:'b002',time:'2026-01-25 10:30',tenantId:'t002',tenantName:'鑫源保险',type:'消费',amount:-200,balance:1800,operator:'system',taskId:'task_v_042',remark:'视频生成 10s' },
         { id:'b003',time:'2026-01-25 11:00',tenantId:'t001',tenantName:'雨虹投资',type:'消费',amount:-100,balance:8100,operator:'system',taskId:'task_v_043',remark:'首帧合成' },
         { id:'b004',time:'2026-01-25 14:20',tenantId:'t004',tenantName:'中诚教育',type:'消费',amount:-400,balance:2000,operator:'system',taskId:'task_v_044',remark:'视频生成 20s' },
@@ -3399,6 +3444,8 @@ function renderTenantFilterChips() {
     if (industry) push('industry', '行业：' + industry);
     var level = document.getElementById('tenantLevelFilter').value;
     if (level) push('level', '租户等级：' + level);
+    var source = document.getElementById('tenantSourceFilter').value;
+    if (source) push('source', '注册来源：' + source);
     var preset = document.getElementById('tenantRegPreset').value;
     var presetLabels = { today:'今日注册', '7d':'近 7 天', '30d':'近 30 天', custom:'自定义时间段' };
     if (preset === 'custom') {
@@ -3426,6 +3473,7 @@ function clearTenantFilter(key) {
     else if (key === 'status') document.getElementById('tenantStatusFilter').value = '';
     else if (key === 'industry') document.getElementById('tenantIndustryFilter').value = '';
     else if (key === 'level') document.getElementById('tenantLevelFilter').value = '';
+    else if (key === 'source') document.getElementById('tenantSourceFilter').value = '';
     else if (key === 'reg') {
         document.getElementById('tenantRegPreset').value = '';
         document.getElementById('tenantRegFrom').value = '';
@@ -3441,6 +3489,7 @@ function clearAllTenantFilters() {
     document.getElementById('tenantStatusFilter').value = '';
     document.getElementById('tenantIndustryFilter').value = '';
     document.getElementById('tenantLevelFilter').value = '';
+    document.getElementById('tenantSourceFilter').value = '';
     document.getElementById('tenantRegPreset').value = '';
     document.getElementById('tenantRegFrom').value = '';
     document.getElementById('tenantRegTo').value = '';
@@ -3484,6 +3533,7 @@ function filterTenantList() {
     var statusFilter = document.getElementById('tenantStatusFilter').value;
     var industryFilter = document.getElementById('tenantIndustryFilter').value;
     var levelFilter = document.getElementById('tenantLevelFilter').value;
+    var sourceFilter = document.getElementById('tenantSourceFilter').value;
     var regFrom = document.getElementById('tenantRegFrom').value;
     var regTo = document.getElementById('tenantRegTo').value;
     var search = (document.getElementById('tenantSearch').value || '').trim().toLowerCase();
@@ -3493,6 +3543,7 @@ function filterTenantList() {
         if (statusFilter && t.status !== statusFilter) return false;
         if (industryFilter && t.industry !== industryFilter) return false;
         if (levelFilter && t.tenantLevel !== levelFilter) return false;
+        if (sourceFilter && t.registerSource !== sourceFilter) return false;
         var opened = String(t.openedAt || '').slice(0, 10);
         if (regFrom && opened < regFrom) return false;
         if (regTo && opened > regTo) return false;
@@ -3579,9 +3630,14 @@ function renderTenantTable(list) {
         var giftCredits = Number(t.giftCredits) || 0;
         var currentCredits = Number(t.credits) || 0;
         var rechargeCredits = Math.max(0, currentCredits - giftCredits);
-        var sourceHtml = t.registerSource === '邀请注册'
-            ? '<span class="user-cell-main">邀请注册</span><span class="user-cell-sub">邀请人：' + escapeHtml(t.invitedBy || '-') + '</span>'
-            : '<span class="user-cell-main">' + escapeHtml(t.registerSource || '自行注册') + '</span>';
+        var sourceHtml;
+        if (t.registerSource === '邀请注册') {
+            sourceHtml = '<span class="user-cell-main">邀请注册</span><span class="user-cell-sub">邀请人：' + escapeHtml(t.invitedBy || '-') + '</span>';
+        } else if (t.registerSource === '后台创建') {
+            sourceHtml = '<span class="user-cell-main">后台创建</span><span class="user-cell-sub">操作人：' + escapeHtml(t.createdBy || 'admin') + '</span>';
+        } else {
+            sourceHtml = '<span class="user-cell-main">' + escapeHtml(t.registerSource || '自行注册') + '</span>';
+        }
         var creditsHtml = '<div class="credit-split">' +
             '<b>' + currentCredits.toLocaleString() + '</b>' +
             '<span class="cs-gift">赠送 ' + giftCredits.toLocaleString() + '</span>' +
@@ -3748,7 +3804,7 @@ function submitCreateTenant() {
         }],
         modelLevel: '标准', credits: 0, giftCredits: 0,
         openedAt: now, serviceExpireAt: data.serviceExpireAt || '',
-        registerSource: '后台创建', invitedBy: '', lastLoginAt: '',
+        registerSource: '后台创建', invitedBy: '', createdBy: currentOperator(), lastLoginAt: '',
         todayLoginUsers: 0, todayTaskUsers: 0, todayCredits: 0, yesterdayCredits: 0, todayTaskCount: 0,
         hasRecharged: false, lastRechargeAt: '', lastRechargeAmount: 0, totalRechargeAmount: 0,
         features: ['视频生成']
@@ -3823,7 +3879,7 @@ function saveTenant() {
             hasCreditRecharge: false, baseConcurrency: 0, purchasedConcurrency: 0, selfBuyLimit: data.selfBuyLimit,
             creditBatches: [], concurrencyRights: [],
             modelLevel: '标准', credits: 0,
-            openedAt: getTaskNowStr(), features: ['视频生成'], registerSource: '后台创建', invitedBy: '', lastLoginAt: '', giftCredits: 0, todayTaskCount: 0, serviceExpireAt: '',
+            openedAt: getTaskNowStr(), features: ['视频生成'], registerSource: '后台创建', invitedBy: '', createdBy: currentOperator(), lastLoginAt: '', giftCredits: 0, todayTaskCount: 0, serviceExpireAt: '',
         });
         addAuditLog('租户', data.name, '-', '启用中', '新建租户');
         toast('租户「' + data.name + '」创建成功', 'success');
