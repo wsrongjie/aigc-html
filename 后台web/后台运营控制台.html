@@ -1349,10 +1349,6 @@
         <!-- 视图：任务统计 -->
         <div class="panel" id="view-tasks">
             <div class="section-title">任务统计</div>
-            <div class="task-view-tabs" id="taskViewTabs">
-                <div class="task-view-tab active" data-task-tab="tenant">租户维度</div>
-                <div class="task-view-tab" data-task-tab="task">任务维度</div>
-            </div>
             <div class="table-wrap" style="margin-bottom:20px">
                 <div class="table-toolbar">
                     <select class="filter-select" id="taskTenantFilter" onchange="renderTasks()"><option value="">全部租户</option></select>
@@ -1373,20 +1369,9 @@
             </div>
             <div class="task-metrics task-stat-metrics" id="taskMetricsRow"></div>
 
-            <!-- 租户维度 -->
-            <div id="taskTenantView">
-                <div class="info-card" id="tenantTaskDetail">
-                    <h4>租户任务分析</h4>
-                    <div style="font-size:12px;color:var(--text-muted)">请选择一个租户查看账号下任务情况</div>
-                </div>
-            </div>
-
-            <!-- 任务维度 -->
-            <div id="taskTaskView" style="display:none">
-                <div class="info-card" style="margin-bottom:20px">
-                    <h4>任务列表 <span class="card-tag">按下发时间倒序</span><span style="font-size:11px;color:var(--text-muted);margin-left:8px">点击行展开查看子任务</span></h4>
-                    <div id="taskListTable"></div>
-                </div>
+            <div class="info-card" style="margin-bottom:20px">
+                <h4>任务列表 <span class="card-tag">按下发时间倒序</span><span style="font-size:11px;color:var(--text-muted);margin-left:8px">点击行展开查看子任务</span></h4>
+                <div id="taskListTable"></div>
             </div>
         </div>
 
@@ -2293,13 +2278,6 @@ document.querySelectorAll('.nav-item').forEach(function(item) {
             return;
         }
         switchView(item.getAttribute('data-view'));
-    });
-});
-
-// 任务统计 Tab 切换
-document.querySelectorAll('#taskViewTabs .task-view-tab').forEach(function(tab) {
-    tab.addEventListener('click', function() {
-        switchTaskTab(tab.getAttribute('data-task-tab'));
     });
 });
 
@@ -3626,7 +3604,6 @@ function viewTenantTaskList(tenantId) {
     var t = (AppState.tenants || []).filter(function(x) { return x.id === tenantId; })[0];
     if (!t) return;
     switchView('view-tasks');
-    switchTaskTab('task');
     updateTaskTenantFilter();
     var sel = document.getElementById('taskTenantFilter');
     document.getElementById('taskStatusFilter').value = '';
@@ -6029,18 +6006,6 @@ function inferModelTypeByNode(node) {
 // ===========================
 // 任务统计
 // ===========================
-var _taskViewMode = 'tenant';
-var _tenantFilterAutoPicked = false;
-
-function switchTaskTab(mode) {
-    _taskViewMode = mode;
-    window._selectedTaskTenantId = null;
-    document.querySelectorAll('#taskViewTabs .task-view-tab').forEach(function(t) { t.classList.toggle('active', t.getAttribute('data-task-tab') === mode); });
-    document.getElementById('taskTenantView').style.display = mode === 'tenant' ? '' : 'none';
-    document.getElementById('taskTaskView').style.display = mode === 'task' ? '' : 'none';
-    renderTasks();
-}
-
 function getTaskStatusLabel(status) {
     var map = { queued:'排队中',generating:'生成中',completed:'已完成',failed:'已失败',partial:'部分完成',cancelled:'已取消' };
     return map[status] || status;
@@ -6394,155 +6359,9 @@ function syncTaskModelFilterOptions() {
 function renderTasks() {
     updateTaskTenantFilter();
     syncTaskModelFilterOptions();
-    var tenantSel = document.getElementById('taskTenantFilter');
-    if (_taskViewMode === 'tenant' && tenantSel) {
-        if (!tenantSel.value && tenantSel.options.length > 1) {
-            tenantSel.value = tenantSel.options[1].value;
-            _tenantFilterAutoPicked = true;
-        }
-    } else if (_taskViewMode !== 'tenant' && _tenantFilterAutoPicked && tenantSel) {
-        tenantSel.value = '';
-        _tenantFilterAutoPicked = false;
-    }
     var list = getFilteredTasks();
-    var metricsEl = document.getElementById('taskMetricsRow');
-    if (metricsEl) metricsEl.style.display = (_taskViewMode === 'tenant') ? 'none' : '';
-    if (_taskViewMode !== 'tenant') renderTaskMetrics(list);
-
-    if (_taskViewMode === 'tenant') {
-        var selectedTenantId = window._selectedTaskTenantId;
-        var tenantList = getTenantTaskStatsList(list);
-        if (!selectedTenantId && tenantList.length) selectedTenantId = tenantList[0].tenantId;
-        if (selectedTenantId && !tenantList.some(function(t) { return t.tenantId === selectedTenantId; })) {
-            selectedTenantId = tenantList.length ? tenantList[0].tenantId : '';
-        }
-        window._selectedTaskTenantId = selectedTenantId;
-
-        renderTenantTaskDetail(selectedTenantId, list);
-    } else {
-        renderTaskDimensionList(list);
-    }
-}
-
-var _tenantDetailTab = 'task';
-
-function switchTenantDetailTab(mode) {
-    _tenantDetailTab = mode === 'failure' ? 'failure' : 'task';
-    renderTasks();
-}
-
-// 收集某租户（或全部）失败子任务明细
-function getFailedSubTaskItems(tasks, tenantId) {
-    var items = [];
-    for (var i = 0; i < tasks.length; i++) {
-        var task = tasks[i];
-        if (tenantId && task.tenantId !== tenantId) continue;
-        var subs = task.subTasks || [];
-        for (var k = 0; k < subs.length; k++) {
-            if (subs[k].status !== 'failed') continue;
-            var tenant = AppState.tenants.find(function(t) { return t.id === task.tenantId; });
-            items.push({
-                taskId: task.taskId,
-                taskName: task.taskName,
-                tenantName: task.tenantName,
-                user: tenant ? tenant.adminName : '-',
-                subId: subs[k].id,
-                duration: subs[k].duration > 0 ? subs[k].duration + 's' : '--',
-                billableSeconds: subs[k].billableSeconds || 0,
-                cost: subs[k].cost || 0,
-                createdAt: task.createdAt,
-                failedAt: task.completedAt || task.startedAt || task.createdAt,
-                reason: subs[k].error || '未知失败原因'
-            });
-        }
-    }
-    items.sort(function(a, b) { return b.failedAt.localeCompare(a.failedAt); });
-    return items;
-}
-
-function renderTenantTaskDetail(tenantId, tasks) {
-    var el = document.getElementById('tenantTaskDetail');
-    if (!tenantId) {
-        el.innerHTML = '<h4>租户任务分析</h4><div style="font-size:12px;color:var(--text-muted)">请选择一个租户查看账号下任务情况</div>';
-        return;
-    }
-    var tenantTasks = tasks.filter(function(t) { return t.tenantId === tenantId; }).sort(function(a, b) { return b.createdAt.localeCompare(a.createdAt); });
-    var tenantStats = getTenantTaskStatsList(tenantTasks)[0];
-    if (!tenantStats) {
-        el.innerHTML = '<h4>租户任务分析</h4><div style="font-size:12px;color:var(--text-muted)">暂无匹配任务</div>';
-        return;
-    }
-
-    var failedItems = getFailedSubTaskItems(tenantTasks, tenantId);
-    var tab = _tenantDetailTab === 'failure' ? 'failure' : 'task';
-
-    // 任务明细表
-    var taskRows = '';
-    for (var i = 0; i < tenantTasks.length; i++) {
-        var t = tenantTasks[i];
-        var stCls = getTaskStatusClass(t.status);
-        var stIcon = getTaskStatusIcon(t.status);
-        var stLabel = getTaskStatusLabel(t.status);
-        var pct = t.progress || 0;
-        taskRows += '<tr>' +
-            '<td><strong>' + escapeHtml(t.taskName) + '</strong><br><span style="font-size:11px;font-family:monospace;color:var(--text-muted)">' + t.taskId + '</span></td>' +
-            '<td style="font-size:12px;white-space:nowrap">' + escapeHtml(t.model || '-') + '</td>' +
-            '<td style="font-size:12px;white-space:nowrap">' + (t.resolution || '-') + '</td>' +
-            '<td>' + getTaskSubTaskCount(t) + '</td>' +
-            '<td><span class="status ' + stCls + '">' + stIcon + ' ' + stLabel + '</span></td>' +
-            '<td><div class="bar" style="min-width:70px"><div class="bar-fill' + (pct === 100 ? '' : ' warn') + '" style="width:' + pct + '%"></div></div><span style="font-size:11px;color:var(--text-muted);margin-left:4px">' + pct + '%</span></td>' +
-            '<td><strong>' + (t.totalCost || 0).toLocaleString() + '</strong></td>' +
-            '<td style="font-size:12px;white-space:nowrap">' + t.createdAt + '</td>' +
-            '<td style="white-space:nowrap">' + getTaskActionButtons(t) + '</td></tr>';
-    }
-    var taskTable =
-        '<div class="table-wrap" style="border-radius:var(--radius-sm);overflow-x:auto"><table style="min-width:900px">' +
-            '<thead><tr><th>任务名称</th><th>模型</th><th>分辨率</th><th>视频数</th><th>状态</th><th>进度</th><th>积分</th><th>创建时间</th><th>操作</th></tr></thead>' +
-            '<tbody>' + (taskRows || '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:24px">暂无匹配任务</td></tr>') + '</tbody>' +
-        '</table></div>';
-
-    // 失败子任务表
-    var failRows = '';
-    for (var fi = 0; fi < failedItems.length; fi++) {
-        var f = failedItems[fi];
-        failRows += '<tr>' +
-            '<td><code style="font-size:12px;background:#F0F0F3;padding:2px 6px;border-radius:4px">' + f.taskId + '</code></td>' +
-            '<td style="font-size:12px">' + escapeHtml(f.taskName) + ' #' + f.subId + '</td>' +
-            '<td style="font-size:12px">' + escapeHtml(f.user) + '</td>' +
-            '<td style="font-size:12px;text-align:center">' + f.duration + '</td>' +
-            '<td style="font-size:12px;text-align:center">' + (f.billableSeconds ? f.billableSeconds + 's' : '-') + '</td>' +
-            '<td style="font-size:12px;text-align:center">' + (f.cost ? f.cost : '-') + '</td>' +
-            '<td style="font-size:12px;color:var(--text-secondary);white-space:nowrap">' + f.createdAt + '</td>' +
-            '<td style="font-size:12px;color:var(--text-secondary);white-space:nowrap">' + f.failedAt + '</td>' +
-            '<td style="font-size:12px;color:var(--red)">' + escapeHtml(f.reason) + '</td>' +
-            '<td style="white-space:nowrap"><button class="btn btn-xs" onclick="openTaskDetail(\'' + f.taskId + '\')">详情</button></td>' +
-            '</tr>';
-    }
-    var failTable =
-        '<div class="table-wrap" style="border-radius:var(--radius-sm);overflow-x:auto"><table style="min-width:900px">' +
-            '<thead><tr><th>任务ID</th><th>视频名称</th><th>操作用户</th><th>视频时长</th><th>计费时长</th><th>消耗积分</th><th>下发时间</th><th>失败时间</th><th>失败原因</th><th>操作</th></tr></thead>' +
-            '<tbody>' + (failRows || '<tr><td colspan="10" style="text-align:center;color:var(--text-muted);padding:24px">该租户当前筛选范围内暂无失败子任务</td></tr>') + '</tbody>' +
-        '</table></div>';
-
-    el.innerHTML =
-        '<div class="tenant-detail-head">' +
-            '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">' +
-                '<div><div class="tenant-detail-title">' + escapeHtml(tenantStats.tenantName) + '</div>' +
-                '<div class="tenant-detail-sub">该租户口径 · 顶部「租户」筛选可切换租户 · 最近任务 ' + (tenantStats.latestAt || '-') + '</div></div>' +
-                '<div class="tenant-seg">' +
-                    '<div class="tenant-seg-item' + (tab === 'task' ? ' active' : '') + '" onclick="switchTenantDetailTab(\'task\')">任务明细（' + tenantStats.taskCount + '）</div>' +
-                    '<div class="tenant-seg-item' + (tab === 'failure' ? ' active' : '') + '" onclick="switchTenantDetailTab(\'failure\')">失败子任务（' + failedItems.length + '）</div>' +
-                '</div>' +
-            '</div>' +
-        '</div>' +
-        '<div class="mini-metrics">' +
-            '<div class="mini-metric"><div class="mini-metric-value">' + tenantStats.taskCount + '</div><div class="mini-metric-label">任务数' + (tenantStats.cancelledTasks ? '（取消 ' + tenantStats.cancelledTasks + '）' : '') + '</div></div>' +
-            '<div class="mini-metric"><div class="mini-metric-value">' + tenantStats.videoCount + '</div><div class="mini-metric-label">视频数</div></div>' +
-            '<div class="mini-metric"><div class="mini-metric-value" style="color:var(--green)">' + tenantStats.successRate + '%</div><div class="mini-metric-label">成功率</div></div>' +
-            '<div class="mini-metric"><div class="mini-metric-value" style="color:' + (tenantStats.failedVideos ? 'var(--red)' : 'var(--text-primary)') + '">' + tenantStats.failedVideos + '</div><div class="mini-metric-label">失败视频</div></div>' +
-            '<div class="mini-metric"><div class="mini-metric-value" style="color:var(--orange)">' + tenantStats.totalCost.toLocaleString() + '</div><div class="mini-metric-label">消耗积分</div></div>' +
-        '</div>' +
-        (tab === 'failure' ? failTable : taskTable);
+    renderTaskMetrics(list);
+    renderTaskDimensionList(list);
 }
 
 function renderTaskDimensionList(tasks) {
