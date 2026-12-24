@@ -379,6 +379,35 @@
         .vp-hint { font-size: 11px; color: var(--text-muted); }
         .vp-default-row, .vp-default-row:hover { background: #F7F9FF; }
         .vp-default-row td { border-top: 1px solid var(--border); }
+        /* 多选下拉（任务统计 · 租户筛选） */
+        .ms-select { position: relative; }
+        .ms-trigger {
+            display: flex; align-items: center; gap: 8px; min-width: 168px; max-width: 260px;
+            padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+            background: #fff; font-size: 13px; color: var(--text-primary); cursor: pointer; font-family: inherit;
+        }
+        .ms-trigger:hover { border-color: #c9cdd6; }
+        .ms-trigger.active { border-color: var(--primary); }
+        .ms-trigger-text { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .ms-caret { font-size: 11px; color: var(--text-muted); }
+        .ms-panel {
+            display: none; position: fixed; z-index: 1200; background: #fff; border: 1px solid var(--border);
+            border-radius: var(--radius-sm); box-shadow: 0 10px 28px rgba(16, 24, 40, .14); padding: 10px;
+        }
+        .ms-panel.show { display: block; }
+        .ms-search { width: 100%; box-sizing: border-box; margin-bottom: 8px; }
+        .ms-actions { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+        .ms-count { margin-left: auto; font-size: 11px; color: var(--text-muted); }
+        .ms-list { max-height: 240px; overflow-y: auto; }
+        .ms-option {
+            display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 6px;
+            font-size: 13px; color: var(--text-primary); cursor: pointer;
+        }
+        .ms-option:hover { background: #F7F9FF; }
+        .ms-option.checked { background: #EEF3FF; color: var(--primary); font-weight: 600; }
+        .ms-option input { accent-color: var(--primary); }
+        .ms-option-meta { margin-left: auto; font-size: 11px; color: var(--text-muted); font-weight: 400; }
+        .ms-empty { padding: 18px 8px; text-align: center; font-size: 12px; color: var(--text-muted); }
         .pricing-value { font-size: 14px; font-weight: 700; color: var(--primary); }
         .pricing-unit { font-size: 12px; color: var(--text-muted); font-weight: 400; }
 
@@ -1351,7 +1380,21 @@
             <div class="section-title">任务统计</div>
             <div class="table-wrap" style="margin-bottom:20px">
                 <div class="table-toolbar">
-                    <select class="filter-select" id="taskTenantFilter" onchange="renderTasks()"><option value="">全部租户</option></select>
+                    <div class="ms-select" id="taskTenantSelect">
+                        <button type="button" class="ms-trigger" id="taskTenantTrigger" onclick="toggleTaskTenantDropdown(event)" title="可按租户多选筛选">
+                            <span class="ms-trigger-text" id="taskTenantTriggerText">全部租户</span>
+                            <span class="ms-caret">▾</span>
+                        </button>
+                        <div class="ms-panel" id="taskTenantPanel">
+                            <input class="filter-input ms-search" id="taskTenantSearch" placeholder="输入租户名称模糊搜索..." oninput="onTaskTenantSearchInput(this.value)">
+                            <div class="ms-actions">
+                                <button type="button" class="btn btn-xs" onclick="selectAllTaskTenants()">全选</button>
+                                <button type="button" class="btn btn-xs" onclick="clearTaskTenantSelection()">清空</button>
+                                <span class="ms-count" id="taskTenantSelCount"></span>
+                            </div>
+                            <div class="ms-list" id="taskTenantList"></div>
+                        </div>
+                    </div>
                     <select class="filter-select" id="taskStatusFilter" onchange="renderTasks()">
                         <option value="">全部状态</option><option value="queued">排队中</option><option value="generating">生成中</option><option value="completed">已完成</option><option value="failed">已失败</option><option value="partial">部分完成</option><option value="cancelled">已取消</option>
                     </select>
@@ -3605,20 +3648,19 @@ function viewTenantTaskList(tenantId) {
     if (!t) return;
     switchView('view-tasks');
     updateTaskTenantFilter();
-    var sel = document.getElementById('taskTenantFilter');
     document.getElementById('taskStatusFilter').value = '';
     if (document.getElementById('taskModelFilter')) document.getElementById('taskModelFilter').value = '';
     if (document.getElementById('taskResolutionFilter')) document.getElementById('taskResolutionFilter').value = '';
     document.getElementById('taskDateFrom').value = '';
     document.getElementById('taskDateTo').value = '';
     document.getElementById('taskSearch').value = '';
-    var hasOption = Array.prototype.some.call(sel.options, function(o) { return o.value === t.name; });
+    var hasOption = _taskTenantOptions.some(function(o) { return o.name === t.name; });
     if (hasOption) {
-        sel.value = t.name;
+        setTaskTenantFilterValues([t.name]);
         renderTasks();
         toast('已定位到「' + t.name + '」的任务列表', 'success');
     } else {
-        sel.value = '';
+        setTaskTenantFilterValues([]);
         renderTasks();
         toast('「' + t.name + '」暂无任务记录', 'error');
     }
@@ -6019,19 +6061,149 @@ function getTaskStatusIcon(status) {
     return map[status] || '❓';
 }
 
-function updateTaskTenantFilter() {
-    var sel = document.getElementById('taskTenantFilter');
-    if (!sel) return;
-    var current = sel.value;
-    var opts = '<option value="">全部租户</option>';
-    var seen = {};
-    for (var i = 0; i < AppState.opsTasks.length; i++) {
-        var name = AppState.opsTasks[i].tenantName;
-        if (!seen[name]) { seen[name] = true; opts += '<option value="' + name + '">' + name + '</option>'; }
-    }
-    sel.innerHTML = opts;
-    if (current) sel.value = current;
+// ===== 任务统计 · 租户多选筛选（支持模糊搜索） =====
+var _taskTenantOptions = [];        // [{ name, count }]
+var _taskTenantFilterSelected = []; // 已选租户名数组，空数组 = 全部租户
+var _taskTenantSearch = '';
+
+function getTaskTenantFilterValues() { return _taskTenantFilterSelected.slice(); }
+
+function setTaskTenantFilterValues(list) {
+    var out = [];
+    (list || []).forEach(function(n) { if (n && out.indexOf(n) === -1) out.push(n); });
+    _taskTenantFilterSelected = out;
+    renderTaskTenantTrigger();
+    renderTaskTenantOptions();
 }
+
+function updateTaskTenantFilter() {
+    var map = {}, order = [];
+    for (var i = 0; i < AppState.opsTasks.length; i++) {
+        var task = AppState.opsTasks[i];
+        var name = task.tenantName;
+        if (!name) continue;
+        if (!map[name]) { map[name] = { name: name, count: 0 }; order.push(name); }
+        map[name].count++;
+    }
+    _taskTenantOptions = order.map(function(n) { return map[n]; });
+    // 已选租户若已不在可选列表（比如任务被清空），自动剔除
+    _taskTenantFilterSelected = _taskTenantFilterSelected.filter(function(n) { return !!map[n]; });
+    renderTaskTenantTrigger();
+    renderTaskTenantOptions();
+}
+
+function renderTaskTenantTrigger() {
+    var textEl = document.getElementById('taskTenantTriggerText');
+    if (!textEl) return;
+    var sel = _taskTenantFilterSelected;
+    if (!sel.length) textEl.textContent = '全部租户';
+    else if (sel.length === 1) textEl.textContent = sel[0];
+    else textEl.textContent = sel[0] + ' 等 ' + sel.length + ' 个租户';
+    var countEl = document.getElementById('taskTenantSelCount');
+    if (countEl) countEl.textContent = sel.length ? '已选 ' + sel.length + ' 个' : '';
+}
+
+function renderTaskTenantOptions() {
+    var listEl = document.getElementById('taskTenantList');
+    if (!listEl) return;
+    var kw = String(_taskTenantSearch || '').trim().toLowerCase();
+    var rows = _taskTenantOptions.filter(function(o) {
+        if (!kw) return true;
+        return String(o.name).toLowerCase().indexOf(kw) !== -1;
+    });
+    if (!rows.length) {
+        listEl.innerHTML = '<div class="ms-empty">没有匹配的租户</div>';
+        return;
+    }
+    var html = '';
+    for (var i = 0; i < rows.length; i++) {
+        var o = rows[i];
+        var checked = _taskTenantFilterSelected.indexOf(o.name) !== -1;
+        html += '<label class="ms-option' + (checked ? ' checked' : '') + '">' +
+            '<input type="checkbox" value="' + escapeHtml(o.name) + '"' + (checked ? ' checked' : '') + ' onchange="toggleTaskTenantOption(this)">' +
+            '<span>' + escapeHtml(o.name) + '</span>' +
+            '<span class="ms-option-meta">' + o.count + ' 个任务</span>' +
+            '</label>';
+    }
+    listEl.innerHTML = html;
+}
+
+function onTaskTenantSearchInput(value) {
+    _taskTenantSearch = value || '';
+    renderTaskTenantOptions();
+}
+
+function toggleTaskTenantOption(checkbox) {
+    var name = checkbox.value;
+    var idx = _taskTenantFilterSelected.indexOf(name);
+    if (checkbox.checked && idx === -1) _taskTenantFilterSelected.push(name);
+    else if (!checkbox.checked && idx !== -1) _taskTenantFilterSelected.splice(idx, 1);
+    renderTaskTenantTrigger();
+    renderTasks();
+}
+
+function selectAllTaskTenants() {
+    var kw = String(_taskTenantSearch || '').trim().toLowerCase();
+    _taskTenantOptions.forEach(function(o) {
+        if (kw && String(o.name).toLowerCase().indexOf(kw) === -1) return;
+        if (_taskTenantFilterSelected.indexOf(o.name) === -1) _taskTenantFilterSelected.push(o.name);
+    });
+    renderTaskTenantTrigger();
+    renderTasks();
+}
+
+function clearTaskTenantSelection() {
+    _taskTenantFilterSelected = [];
+    renderTaskTenantTrigger();
+    renderTasks();
+}
+
+function positionTaskTenantPanel() {
+    var trigger = document.getElementById('taskTenantTrigger');
+    var panel = document.getElementById('taskTenantPanel');
+    if (!trigger || !panel) return;
+    var r = trigger.getBoundingClientRect();
+    panel.style.left = r.left + 'px';
+    panel.style.top = (r.bottom + 6) + 'px';
+    panel.style.width = Math.max(r.width, 280) + 'px';
+}
+
+function toggleTaskTenantDropdown(event) {
+    if (event) event.stopPropagation();
+    var panel = document.getElementById('taskTenantPanel');
+    var trigger = document.getElementById('taskTenantTrigger');
+    if (!panel || !trigger) return;
+    var open = panel.classList.contains('show');
+    if (open) {
+        panel.classList.remove('show');
+        trigger.classList.remove('active');
+        return;
+    }
+    positionTaskTenantPanel();
+    panel.classList.add('show');
+    trigger.classList.add('active');
+    renderTaskTenantOptions();
+    var search = document.getElementById('taskTenantSearch');
+    if (search) { search.value = _taskTenantSearch; setTimeout(function() { search.focus(); }, 0); }
+}
+
+function closeTaskTenantDropdown() {
+    var panel = document.getElementById('taskTenantPanel');
+    var trigger = document.getElementById('taskTenantTrigger');
+    if (panel) panel.classList.remove('show');
+    if (trigger) trigger.classList.remove('active');
+}
+
+document.addEventListener('click', function(e) {
+    var box = document.getElementById('taskTenantSelect');
+    if (!box) return;
+    if (box.contains(e.target) || (e.target.closest && e.target.closest('#taskTenantPanel'))) return;
+    closeTaskTenantDropdown();
+});
+window.addEventListener('resize', function() {
+    var panel = document.getElementById('taskTenantPanel');
+    if (panel && panel.classList.contains('show')) positionTaskTenantPanel();
+});
 
 // 单价来源：任务自身的 unitPrice 快照 → 积分配置中的「模型 × 分辨率」→ 默认单价
 function getTaskUnitPrice(task) {
@@ -6301,7 +6473,7 @@ function normalizeOpsTasks(list) {
 }
 
 function getFilteredTasks() {
-    var tenantFilter = document.getElementById('taskTenantFilter').value;
+    var tenantFilter = getTaskTenantFilterValues();
     var statusFilter = document.getElementById('taskStatusFilter').value;
     var modelEl = document.getElementById('taskModelFilter');
     var resEl = document.getElementById('taskResolutionFilter');
@@ -6312,7 +6484,7 @@ function getFilteredTasks() {
     var search = (document.getElementById('taskSearch').value || '').toLowerCase();
 
     return AppState.opsTasks.filter(function(t) {
-        if (tenantFilter && t.tenantName !== tenantFilter) return false;
+        if (tenantFilter.length && tenantFilter.indexOf(t.tenantName) === -1) return false;
         if (statusFilter && t.status !== statusFilter) return false;
         if (modelFilter && t.model !== modelFilter) return false;
         if (resFilter && t.resolution !== resFilter) return false;
