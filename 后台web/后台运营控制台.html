@@ -1283,14 +1283,6 @@
                         <span style="font-size:12px;color:var(--text-muted)">至</span>
                         <input class="filter-input" type="date" id="tenantRegTo" onchange="renderUserMgmt()" style="width:auto">
                     </span>
-                    <select class="filter-select" id="tenantSortSelect" onchange="renderUserMgmt()" title="排序方式">
-                        <option value="reg_desc">排序：最新注册</option>
-                        <option value="rechargeAmount_desc">排序：累计充值金额 高→低</option>
-                        <option value="todayCredits_desc">排序：今日消耗积分 高→低</option>
-                        <option value="todayTask_desc">排序：今日生成次数 高→低</option>
-                        <option value="credits_asc">排序：当前积分 低→高</option>
-                        <option value="credits_desc">排序：当前积分 高→低</option>
-                    </select>
                     <input class="filter-input" type="text" id="tenantSearch" placeholder="搜索租户名称 / 租户 ID / 管理员 / 手机号" oninput="renderUserMgmt()" style="min-width:240px">
                 </div>
                 <div class="tenant-chips" id="tenantFilterChips" style="display:none"></div>
@@ -1499,13 +1491,11 @@
             <div class="section-title">视频生成计费</div>
             <div class="table-wrap" style="margin-bottom:24px">
                 <div class="table-toolbar">
-                    <span style="font-size:12px;color:var(--text-muted)">按「模型 × 分辨率」配置每秒消耗积分；模型单元格留空表示跟随默认单价（当前三个模型均走默认），新增模型默认也走默认单价。</span>
-                    <button class="btn btn-primary btn-sm" onclick="openVideoModelModal()" style="margin-left:auto">+ 新增模型</button>
+                    <span style="font-size:12px;color:var(--text-muted)">按「模型 × 分辨率」配置每秒消耗积分；模型单元格留空表示跟随默认单价。模型清单由后台 config 配置文件下发，如需新增模型请在配置文件中登记。</span>
                 </div>
                 <div id="videoPricingTable"></div>
                 <div class="table-toolbar" style="border-top:1px solid var(--border);border-bottom:none;justify-content:flex-end;gap:10px">
                     <span id="videoPricingDirtyTip" style="display:none;font-size:12px;color:var(--orange)">有未保存的改动</span>
-                    <button class="btn btn-sm" onclick="renderVideoPricing()">还原</button>
                     <button class="btn btn-primary btn-sm" onclick="saveVideoPricingConfig()">保存视频计费配置</button>
                 </div>
             </div>
@@ -1706,53 +1696,6 @@
         <div class="modal-footer">
             <button class="btn" onclick="closeCreateTenantModal()">取消</button>
             <button class="btn btn-primary" onclick="submitCreateTenant()">创建</button>
-        </div>
-    </div>
-</div>
-
-<!-- Modal：新增视频模型 -->
-<div class="modal-overlay" id="videoModelOverlay" onclick="if(event.target===this)closeVideoModelModal()">
-    <div class="modal" style="width:560px;max-width:94vw">
-        <div class="modal-header">
-            <span class="modal-title">新增视频模型</span>
-            <button class="modal-close" onclick="closeVideoModelModal()">×</button>
-        </div>
-        <div class="form-group">
-            <label class="kv-label"><span style="color:var(--red)">*</span> 模型名称</label>
-            <select class="filter-select" id="videoModelName" style="width:100%"></select>
-            <div id="videoModelCatalogTip" style="font-size:11px;color:var(--text-muted);margin-top:6px;line-height:1.6"></div>
-        </div>
-        <div class="form-group">
-            <label class="kv-label">状态</label>
-            <select class="filter-select" id="videoModelStatus" style="width:100%">
-                <option value="启用">启用</option>
-                <option value="停用">停用</option>
-            </select>
-        </div>
-        <div class="form-group">
-            <label class="kv-label">每秒消耗积分（留空 = 跟随默认单价）</label>
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
-                <div>
-                    <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">480P</div>
-                    <input class="filter-input" id="videoModelPrice480" data-vmprice="480P" type="number" min="1" step="1" style="width:100%;text-align:center">
-                </div>
-                <div>
-                    <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">720P</div>
-                    <input class="filter-input" id="videoModelPrice720" data-vmprice="720P" type="number" min="1" step="1" style="width:100%;text-align:center">
-                </div>
-                <div>
-                    <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">1080P</div>
-                    <input class="filter-input" id="videoModelPrice1080" data-vmprice="1080P" type="number" min="1" step="1" style="width:100%;text-align:center">
-                </div>
-            </div>
-            <div id="videoModelPriceTip" style="font-size:11px;color:var(--text-muted);margin-top:6px;line-height:1.6"></div>
-        </div>
-        <div style="font-size:11px;color:var(--text-muted);line-height:1.7">
-            仅可新增尚未配置的模型（已配置的在列表中置灰）；三个分辨率都可留空，留空即跟随「默认单价」，新增后也能在表格里随时调整。
-        </div>
-        <div class="modal-footer">
-            <button class="btn" onclick="closeVideoModelModal()">取消</button>
-            <button class="btn btn-primary" onclick="submitVideoModel()">新增</button>
         </div>
     </div>
 </div>
@@ -3515,20 +3458,6 @@ function matchCardFilter(t, today) {
     return true;
 }
 
-var tenantSortDefs = {
-    reg_desc: { label:'最新注册', cmp:function(a, b) { return String(b.openedAt || '').localeCompare(String(a.openedAt || '')); } },
-    rechargeAmount_desc: { label:'累计充值金额 高→低', cmp:function(a, b) { return (Number(b.totalRechargeAmount) || 0) - (Number(a.totalRechargeAmount) || 0); } },
-    todayCredits_desc: { label:'今日消耗积分 高→低', cmp:function(a, b) { return (Number(b.todayCredits) || 0) - (Number(a.todayCredits) || 0); } },
-    todayTask_desc: { label:'今日生成次数 高→低', cmp:function(a, b) { return (Number(b.todayTaskCount) || 0) - (Number(a.todayTaskCount) || 0); } },
-    credits_asc: { label:'当前积分 低→高', cmp:function(a, b) { return (Number(a.credits) || 0) - (Number(b.credits) || 0); } },
-    credits_desc: { label:'当前积分 高→低', cmp:function(a, b) { return (Number(b.credits) || 0) - (Number(a.credits) || 0); } }
-};
-
-function getTenantSortKey() {
-    var sel = document.getElementById('tenantSortSelect');
-    return sel && tenantSortDefs[sel.value] ? sel.value : 'reg_desc';
-}
-
 function filterTenantList() {
     var statusFilter = document.getElementById('tenantStatusFilter').value;
     var industryFilter = document.getElementById('tenantIndustryFilter').value;
@@ -3538,7 +3467,6 @@ function filterTenantList() {
     var regTo = document.getElementById('tenantRegTo').value;
     var search = (document.getElementById('tenantSearch').value || '').trim().toLowerCase();
     var today = getTenantToday();
-    var key = getTenantSortKey();
     var sorted = (AppState.tenants || []).filter(function(t) {
         if (statusFilter && t.status !== statusFilter) return false;
         if (industryFilter && t.industry !== industryFilter) return false;
@@ -3554,7 +3482,8 @@ function filterTenantList() {
         if (!matchCardFilter(t, today)) return false;
         return true;
     });
-    return sorted.sort(tenantSortDefs[key].cmp);
+    // 固定按注册时间倒序（最新注册在前）
+    return sorted.sort(function(a, b) { return String(b.openedAt || '').localeCompare(String(a.openedAt || '')); });
 }
 
 function renderUserMgmt() {
@@ -3681,7 +3610,7 @@ function renderTenantTable(list) {
     document.getElementById('tenantTable').innerHTML = html || '<tr><td colspan="13" style="text-align:center;padding:40px;color:var(--text-muted)">暂无匹配的租户</td></tr>';
     var foot = document.getElementById('tenantTableFoot');
     if (foot) {
-        foot.textContent = '当前筛选 ' + list.length + ' 个租户 / 共 ' + (AppState.tenants || []).length + ' 个租户 · 排序：' + tenantSortDefs[getTenantSortKey()].label
+        foot.textContent = '当前筛选 ' + list.length + ' 个租户 / 共 ' + (AppState.tenants || []).length + ' 个租户'
             + (userCardFilter ? '（卡片筛选：' + cardFilterLabel(userCardFilter) + '，再次点击卡片取消）' : '');
     }
 }
@@ -8077,14 +8006,14 @@ function renderVideoPricing() {
     res.forEach(function(r) {
         html += '<th style="text-align:center">' + r + '<br><span style="font-weight:400;font-size:11px;color:var(--text-muted)">积分/秒</span></th>';
     });
-    html += '<th style="text-align:center">状态</th><th style="width:160px">操作</th></tr></thead><tbody>';
+    html += '<th style="text-align:center">状态</th><th style="width:90px">操作</th></tr></thead><tbody>';
 
-    // 默认单价（兜底）
-    html += '<tr class="vp-default-row"><td><strong>默认单价</strong><br><span class="vp-hint">模型未单独配置时按此计费</span></td>';
+    // 默认单价（兜底 + 导演台入口）
+    html += '<tr class="vp-default-row"><td><strong>默认单价</strong> <span class="status status-trial" style="font-size:11px">导演台入口</span><br><span class="vp-hint">导演台入口不区分模型，统一按此单价消耗；模型单元格留空时也按此计费</span></td>';
     res.forEach(function(r) {
         html += '<td style="text-align:center"><input class="filter-input vp-input" data-vp="default" data-res="' + r + '" type="number" min="1" step="1" value="' + (defs[r] || '') + '" oninput="markVideoPricingDirty()"></td>';
     });
-    html += '<td style="text-align:center"><span class="status status-active">生效中</span></td><td style="text-align:center;color:var(--text-muted);font-size:12px">固定不可删</td></tr>';
+    html += '<td style="text-align:center"><span class="status status-active">生效中</span></td><td style="text-align:center;color:var(--text-muted);font-size:12px;white-space:nowrap">固定</td></tr>';
 
     // 各模型
     (vp.models || []).forEach(function(m, idx) {
@@ -8095,7 +8024,7 @@ function renderVideoPricing() {
             html += '<td style="text-align:center"><input class="filter-input vp-input" data-vp="model" data-idx="' + idx + '" data-res="' + r + '" type="number" min="1" step="1" value="' + val + '" placeholder="默认 ' + (defs[r] || '') + '" oninput="markVideoPricingDirty()"></td>';
         });
         html += '<td style="text-align:center"><span class="status ' + (stopped ? 'status-stopped' : 'status-active') + '">' + m.status + '</span></td>';
-        html += '<td><button class="btn btn-xs" onclick="toggleVideoModelStatus(' + idx + ')">' + (stopped ? '启用' : '停用') + '</button> <button class="btn btn-xs btn-danger" onclick="deleteVideoModel(' + idx + ')">删除</button></td></tr>';
+        html += '<td><button class="btn btn-xs" onclick="toggleVideoModelStatus(' + idx + ')">' + (stopped ? '启用' : '停用') + '</button></td></tr>';
     });
     html += '</tbody></table>';
     box.innerHTML = html;
@@ -8163,106 +8092,6 @@ function saveVideoPricingConfig() {
     toast('视频生成计费配置已保存', 'success');
 }
 
-// 可选视频模型池（研发侧接入的模型清单，后续新增模型在此登记即可）
-function getVideoModelCatalog() {
-    return ['MiniMax H3', 'Seedance', 'HappyWan', 'wan2.7', 'wan2.1', 'ltx', 'Kling 2.0', 'Vidu Q1', 'PixVerse V4', 'Hunyuan Video'];
-}
-
-function renderVideoModelOptions() {
-    var sel = document.getElementById('videoModelName');
-    var tip = document.getElementById('videoModelCatalogTip');
-    var btn = document.querySelector('#videoModelOverlay .modal-footer .btn-primary');
-    if (!sel) return 0;
-    var configured = ((AppState.videoPricing && AppState.videoPricing.models) || []).map(function(m) {
-        return String(m.name).toLowerCase();
-    });
-    var catalog = getVideoModelCatalog();
-    var picked = [];
-    var options = [];
-    catalog.forEach(function(name) {
-        var exists = configured.indexOf(String(name).toLowerCase()) !== -1;
-        if (!exists) picked.push(name);
-        options.push('<option value="' + escapeHtml(name) + '"' + (exists ? ' disabled' : '') + '>'
-            + escapeHtml(name) + (exists ? '（已配置）' : '') + '</option>');
-    });
-    // 已配置但不在候选池里的模型，也列出来占位，避免"看不到已被占用"
-    ((AppState.videoPricing && AppState.videoPricing.models) || []).forEach(function(m) {
-        if (catalog.indexOf(m.name) === -1) {
-            options.push('<option value="' + escapeHtml(m.name) + '" disabled>' + escapeHtml(m.name) + '（已配置）</option>');
-        }
-    });
-    sel.innerHTML = options.join('');
-    sel.value = picked.length ? picked[0] : '';
-    sel.disabled = picked.length === 0;
-    if (btn) btn.disabled = picked.length === 0;
-    if (tip) {
-        tip.textContent = picked.length
-            ? '可选 ' + picked.length + ' 个未配置模型；已配置 ' + Math.max(0, catalog.length - picked.length) + ' 个在列表中置灰不可选。'
-            : '候选模型均已配置，暂无新增项；如需接入新模型，请先在模型池中登记。';
-    }
-    // 三个分辨率的单价输入：placeholder 显示当前默认单价
-    ['480P', '720P', '1080P'].forEach(function(r) {
-        var el = document.querySelector('#videoModelOverlay input[data-vmprice="' + r + '"]');
-        if (!el) return;
-        var d = getVideoDefaultPrice(r);
-        el.value = '';
-        el.placeholder = '默认 ' + d;
-        el.disabled = picked.length === 0;
-    });
-    var ptip = document.getElementById('videoModelPriceTip');
-    if (ptip) {
-        ptip.textContent = '当前默认单价：480P ' + getVideoDefaultPrice('480P')
-            + ' / 720P ' + getVideoDefaultPrice('720P')
-            + ' / 1080P ' + getVideoDefaultPrice('1080P') + '（积分/秒），留空即跟随默认。';
-    }
-    return picked.length;
-}
-
-function openVideoModelModal() {
-    var stEl = document.getElementById('videoModelStatus');
-    if (stEl) stEl.value = '启用';
-    renderVideoModelOptions();
-    document.getElementById('videoModelOverlay').classList.add('show');
-}
-
-function closeVideoModelModal() {
-    document.getElementById('videoModelOverlay').classList.remove('show');
-}
-
-function submitVideoModel() {
-    var sel = document.getElementById('videoModelName');
-    var name = String(sel ? sel.value : '').trim();
-    var status = document.getElementById('videoModelStatus').value === '停用' ? '停用' : '启用';
-    if (!name) { toast('请选择要新增的模型', 'error'); return; }
-    if (getVideoModelCatalog().indexOf(name) === -1) { toast('模型「' + name + '」不在模型池中，请联系研发登记', 'error'); return; }
-    var vp = AppState.videoPricing || defaultVideoPricing();
-    var dup = (vp.models || []).some(function(m) { return String(m.name).toLowerCase() === name.toLowerCase(); });
-    if (dup) { toast('模型「' + name + '」已配置，无需重复添加', 'error'); return; }
-    var prices = {};
-    var invalid = '';
-    (vp.resolutions || getVideoResolutions()).forEach(function(r) {
-        var el = document.querySelector('#videoModelOverlay input[data-vmprice="' + r + '"]');
-        var raw = el ? String(el.value || '').trim() : '';
-        if (raw === '') { prices[r] = ''; return; }
-        var v = parseInt(raw, 10);
-        if (!Number.isFinite(v) || v <= 0) { if (!invalid) invalid = r; return; }
-        prices[r] = v;
-    });
-    if (invalid) { toast('请输入有效的积分值：' + invalid, 'error'); return; }
-    vp.models.push({ id: 'model_' + Date.now().toString(36), name: name, status: status, prices: prices });
-    AppState.videoPricing = vp;
-    var res = vp.resolutions || getVideoResolutions();
-    var priceText = res.map(function(r) {
-        return r + ' ' + (prices[r] === '' ? '跟随默认（' + getVideoDefaultPrice(r) + '）' : prices[r]);
-    }).join(' / ');
-    addAuditLog('配置', '视频生成模型', '-', name, '新增视频模型，单价：' + priceText);
-    saveData();
-    closeVideoModelModal();
-    renderVideoPricing();
-    syncTaskModelFilterOptions();
-    toast('已新增模型「' + name + '」，单价：' + priceText, 'success');
-}
-
 function toggleVideoModelStatus(idx) {
     var vp = AppState.videoPricing;
     var m = vp && vp.models ? vp.models[idx] : null;
@@ -8281,23 +8110,6 @@ function toggleVideoModelStatus(idx) {
         syncTaskModelFilterOptions();
         toast('模型「' + m.name + '」已' + m.status, 'success');
     }, toStop ? '确认停用' : '确认启用');
-}
-
-function deleteVideoModel(idx) {
-    var vp = AppState.videoPricing;
-    var m = vp && vp.models ? vp.models[idx] : null;
-    if (!m) return;
-    var used = (AppState.opsTasks || []).filter(function(t) { return t.model === m.name; }).length;
-    var desc = '删除后该模型的计费配置将一并移除，已配置的单独单价不会保留。'
-        + (used ? '当前有 ' + used + ' 个历史任务使用该模型，仍按任务创建时的单价快照结算。' : '');
-    showConfirm('删除视频模型', '确认删除模型「' + m.name + '」？' + desc, '🗑️', function() {
-        vp.models.splice(idx, 1);
-        addAuditLog('配置', '视频生成模型 ' + m.name, m.name, '-', '删除视频模型');
-        saveData();
-        renderVideoPricing();
-        syncTaskModelFilterOptions();
-        toast('已删除模型「' + m.name + '」', 'success');
-    }, '确认删除');
 }
 
 function editPricingRule(key) {
