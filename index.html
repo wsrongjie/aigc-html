@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AIGC 产品中心</title>
+<title>AI 产品中心</title>
 <style>
     :root {
         --primary: #2f6bff;
@@ -17,12 +17,24 @@
         --text-secondary: #71717A;
         --text-muted: #A1A1AA;
         --bg: #F7F7F8;
-        --radius: 12px;
-        --shadow: 0 1px 3px rgba(0,0,0,0.08);
-        --shadow-md: 0 4px 16px rgba(0,0,0,0.10);
+        --radius: 14px;
+        --shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.04);
+        --shadow-md: 0 2px 6px rgba(16,24,40,.06), 0 18px 36px -18px rgba(16,24,40,.22);
+        --ease: cubic-bezier(.22,.61,.36,1);
     }
 
     * { box-sizing: border-box; }
+
+    ::selection { background: rgba(47,107,255,.18); }
+
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb {
+        border: 3px solid transparent;
+        border-radius: 999px;
+        background-clip: content-box;
+        background-color: rgba(24,24,27,.18);
+    }
+    ::-webkit-scrollbar-thumb:hover { background-color: rgba(24,24,27,.3); }
 
     html, body { height: 100%; }
 
@@ -31,7 +43,12 @@
         display: flex;
         flex-direction: column;
         min-height: 100vh;
-        background: var(--bg);
+        background-color: var(--bg);
+        background-image:
+            radial-gradient(900px 420px at 8% -6%, rgba(47,107,255,.10), transparent 70%),
+            radial-gradient(760px 380px at 96% 4%, rgba(124,58,237,.08), transparent 72%),
+            radial-gradient(700px 360px at 50% 110%, rgba(8,145,178,.07), transparent 70%);
+        background-attachment: fixed;
         color: var(--text-primary);
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
                      "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
@@ -44,9 +61,15 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
+        position: sticky;
+        top: 0;
+        z-index: 60;
         height: 64px;
         padding: 0 32px;
-        background: var(--topbar-bg);
+        background: rgba(28,28,30,.82);
+        -webkit-backdrop-filter: blur(18px) saturate(1.3);
+        backdrop-filter: blur(18px) saturate(1.3);
+        border-bottom: 1px solid rgba(255,255,255,.07);
     }
 
     .brand { display: flex; align-items: center; gap: 12px; }
@@ -57,8 +80,9 @@
         width: 32px;
         height: 32px;
         flex: none;
-        border-radius: 9px;
-        background: linear-gradient(135deg, #2f6bff, #5b8cff);
+        border-radius: 10px;
+        background: linear-gradient(135deg, #2f6bff, #6f97ff);
+        box-shadow: 0 4px 14px -4px rgba(47,107,255,.7), inset 0 1px 0 rgba(255,255,255,.35);
         color: #fff;
         font-size: 12px;
         font-weight: 800;
@@ -74,7 +98,8 @@
         gap: 9px;
         padding: 6px 14px 6px 8px;
         border-radius: 999px;
-        background: rgba(255,255,255,0.06);
+        background: rgba(255,255,255,.06);
+        border: 1px solid rgba(255,255,255,.08);
     }
 
     .topbar-user .avatar {
@@ -131,10 +156,12 @@
     }
 
     body.ads-open main,
-    body.site-open main { max-width: 1560px; }
+    body.site-open main,
+    body.voice-open main { max-width: 1560px; }
 
     body.ads-open #adsDetail,
-    body.site-open #siteDetail {
+    body.site-open #siteDetail,
+    body.voice-open #voiceDetail {
         width: 412px;
         padding-left: 18px;
         opacity: 1;
@@ -147,7 +174,7 @@
     .detail-inner {
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 14px;
         width: 380px;
     }
 
@@ -161,9 +188,9 @@
 
     .detail-head h2 {
         margin: 0;
-        font-size: 17px;
+        font-size: 18px;
         font-weight: 700;
-        letter-spacing: -.2px;
+        letter-spacing: -.3px;
     }
 
     .detail-head p {
@@ -181,18 +208,20 @@
         flex: none;
         padding: 0;
         border: 1px solid var(--border);
-        border-radius: 8px;
+        border-radius: 9px;
         background: #fff;
+        box-shadow: 0 1px 2px rgba(16,24,40,.05);
         color: var(--text-secondary);
         font-size: 15px;
         line-height: 1;
         cursor: pointer;
-        transition: transform .2s ease, border-color .15s ease, color .15s ease;
+        transition: transform .25s var(--ease), border-color .18s ease, color .18s ease, box-shadow .18s ease;
     }
 
     .detail-close:hover,
     .detail-close:focus-visible {
         border-color: var(--text-primary);
+        box-shadow: 0 4px 12px -6px rgba(16,24,40,.4);
         color: var(--text-primary);
         transform: rotate(90deg);
         outline: none;
@@ -207,36 +236,45 @@
     }
 
     body.ads-open #adsDetail .sub-card,
-    body.site-open #siteDetail .sub-card { opacity: 1; transform: none; }
+    body.site-open #siteDetail .sub-card,
+    body.voice-open #voiceDetail .sub-card { opacity: 1; transform: none; }
     body.ads-open #adsDetail .sub-card.gzh { transition-delay: .12s; }
     body.ads-open #adsDetail .sub-card.client { transition-delay: .19s; }
     body.site-open #siteDetail .sub-card.front { transition-delay: .12s; }
     body.site-open #siteDetail .sub-card.cms { transition-delay: .19s; }
+    body.site-open #siteDetail .sub-card.fde { transition-delay: .26s; }
+    body.voice-open #voiceDetail .sub-card.voice { transition-delay: .12s; }
+    body.voice-open #voiceDetail .sub-card.seat { transition-delay: .19s; }
 
     body.ads-open #adsDetail .sub-card:hover,
     body.ads-open #adsDetail .sub-card:focus-visible,
     body.site-open #siteDetail .sub-card:hover,
-    body.site-open #siteDetail .sub-card:focus-visible {
+    body.site-open #siteDetail .sub-card:focus-visible,
+    body.voice-open #voiceDetail .sub-card:hover,
+    body.voice-open #voiceDetail .sub-card:focus-visible {
         transform: translateY(-2px);
         transition-delay: 0s;
     }
 
     @media (prefers-reduced-motion: reduce) {
-        main, .detail, .sub-card, .detail-close { transition-duration: .01s !important; }
-        body.ads-open .sub-card, body.site-open .sub-card { transition-delay: 0s !important; }
+        main, .detail, .sub-card, .detail-close, .product { transition-duration: .01s !important; }
+        .grid > .product { animation: none !important; }
+        body.ads-open .sub-card, body.site-open .sub-card,
+        body.voice-open .sub-card { transition-delay: 0s !important; }
     }
 
     .page-head h1 {
         margin: 0;
-        font-size: 26px;
+        font-size: 28px;
         font-weight: 700;
-        letter-spacing: -.3px;
+        letter-spacing: -.5px;
     }
 
     .page-head p {
-        margin: 9px 0 0;
+        margin: 10px 0 0;
         color: var(--text-secondary);
-        font-size: 14px;
+        font-size: 13.5px;
+        line-height: 1.6;
     }
 
     .count-pill {
@@ -244,10 +282,12 @@
         margin-left: 8px;
         padding: 2px 9px;
         border-radius: 999px;
-        background: var(--primary-light);
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(16,24,40,.06), inset 0 0 0 1px rgba(47,107,255,.16);
         color: var(--primary);
         font-size: 12px;
         font-weight: 700;
+        font-variant-numeric: tabular-nums;
         vertical-align: 3px;
     }
 
@@ -265,15 +305,22 @@
         position: relative;
         display: flex;
         flex-direction: column;
-        padding: 14px 14px 11px;
+        padding: 16px 16px 12px;
         overflow: hidden;
-        border: 1px solid var(--border);
+        border: 1px solid rgba(228,228,231,.9);
         border-radius: var(--radius);
-        background: var(--card-bg);
+        background-color: var(--card-bg);
+        background-repeat: no-repeat;
+        background-position: right -6px bottom 28px;
+        background-size: 164px auto;
         box-shadow: var(--shadow);
         color: inherit;
         text-decoration: none;
-        transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+        transition:
+            transform .28s var(--ease),
+            box-shadow .28s var(--ease),
+            border-color .22s ease,
+            background-position .45s var(--ease);
     }
 
     .product::before {
@@ -283,35 +330,83 @@
         top: 0;
         right: 0;
         height: 3px;
-        background: var(--brand);
-        opacity: .9;
+        background: linear-gradient(90deg, var(--brand), color-mix(in srgb, var(--brand) 45%, transparent) 55%, color-mix(in srgb, var(--brand) 8%, transparent));
+        opacity: .95;
     }
 
     .product:hover,
     .product:focus-visible {
-        transform: translateY(-2px);
-        border-color: var(--brand);
-        box-shadow: var(--shadow-md);
+        transform: translateY(-3px);
+        border-color: color-mix(in srgb, var(--brand) 45%, transparent);
+        background-position: right -2px bottom 30px;
+        box-shadow: var(--shadow-md), 0 18px 34px -20px color-mix(in srgb, var(--brand) 60%, transparent);
         outline: none;
     }
 
-    .product:focus-visible { box-shadow: var(--shadow-md), 0 0 0 3px var(--brand-light); }
+    .product:active { transform: translateY(-1px); }
 
-    .product.xz { --brand: var(--primary); --brand-light: var(--primary-light); }
-    .product.mkt { --brand: #ea580c; --brand-light: #fef0e8; }
+    .product:focus-visible { box-shadow: var(--shadow-md), 0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent); }
+
+    /* 卡片入场 */
+    @keyframes card-in {
+        from { opacity: 0; transform: translateY(12px) scale(.99); }
+        to   { opacity: 1; transform: none; }
+    }
+
+    .grid > .product { animation: card-in .5s var(--ease) backwards; }
+    .grid > .product:nth-child(1) { animation-delay: .03s; }
+    .grid > .product:nth-child(2) { animation-delay: .08s; }
+    .grid > .product:nth-child(3) { animation-delay: .13s; }
+    .grid > .product:nth-child(4) { animation-delay: .18s; }
+    .grid > .product:nth-child(5) { animation-delay: .23s; }
+    .grid > .product:nth-child(6) { animation-delay: .28s; }
+    .grid > .product:nth-child(7) { animation-delay: .33s; }
+
+    .product.xz {
+        --brand: var(--primary); --brand-light: var(--primary-light);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'%3E %3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E %3Cstop offset='0' stop-color='%2360a5fa' stop-opacity='.42'/%3E %3Cstop offset='1' stop-color='%2322d3ee' stop-opacity='.22'/%3E %3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='148' cy='84' r='54' fill='%232f6bff' fill-opacity='.08'/%3E %3Crect x='48' y='30' width='106' height='78' rx='18' fill='url%28%23g%29'/%3E %3Cpath d='M48 48v-4a14 14 0 0 1 14-14h78a14 14 0 0 1 14 14v4z' fill='%232f6bff' fill-opacity='.28'/%3E %3Ccircle cx='62' cy='39' r='3.5' fill='%23ffffff' fill-opacity='.95'/%3E %3Ccircle cx='74' cy='39' r='3.5' fill='%23ffffff' fill-opacity='.95'/%3E %3Cpath d='M90 62l30 17-30 17z' fill='%23ffffff' fill-opacity='.92'/%3E %3Cpath d='M170 24l4.5 11 11 4.5-11 4.5-4.5 11-4.5-11-11-4.5 11-4.5z' fill='%23fbbf24' fill-opacity='.80'/%3E %3Cpath d='M32 112l3 7 7 3-7 3-3 7-3-7-7-3 7-3z' fill='%2322d3ee' fill-opacity='.70'/%3E %3C/svg%3E");
+    }
+    .product.mkt {
+        --brand: #ea580c; --brand-light: #fef0e8;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'%3E %3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E %3Cstop offset='0' stop-color='%23fb923c' stop-opacity='.40'/%3E %3Cstop offset='1' stop-color='%23fbbf24' stop-opacity='.20'/%3E %3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='150' cy='92' r='54' fill='%23ea580c' fill-opacity='.08'/%3E %3Crect x='96' y='60' width='72' height='54' rx='17' fill='url%28%23g%29'/%3E %3Ccircle cx='116' cy='84' r='5.5' fill='%23ea580c' fill-opacity='.60'/%3E %3Ccircle cx='148' cy='84' r='5.5' fill='%23ea580c' fill-opacity='.60'/%3E %3Cpath d='M121 99h22' stroke='%23ea580c' stroke-opacity='.45' stroke-width='4' stroke-linecap='round'/%3E %3Cpath d='M132 60V46' stroke='%23ea580c' stroke-opacity='.45' stroke-width='4'/%3E %3Ccircle cx='132' cy='41' r='6.5' fill='%23fbbf24' fill-opacity='.85'/%3E %3Crect x='34' y='76' width='48' height='32' rx='11' fill='%23fbbf24' fill-opacity='.30'/%3E %3Cpath d='M48 108l-7 11v-11z' fill='%23fbbf24' fill-opacity='.30'/%3E %3Crect x='45' y='87' width='26' height='5' rx='2.5' fill='%23ffffff' fill-opacity='.95'/%3E %3Crect x='45' y='97' width='15' height='5' rx='2.5' fill='%23ffffff' fill-opacity='.95'/%3E %3Cpath d='M156 124l26-26' stroke='%23ea580c' stroke-opacity='.45' stroke-width='4.5' stroke-linecap='round'/%3E %3Cpath d='M168 98h14v14' fill='none' stroke='%23ea580c' stroke-opacity='.45' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E %3C/svg%3E");
+    }
     .product.ads {
         --brand: #5b57e0;
         --brand-light: #eeedfd;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'%3E %3Ccircle cx='150' cy='86' r='52' fill='%235b57e0' fill-opacity='.08'/%3E %3Crect x='40' y='28' width='120' height='88' rx='16' fill='%235b57e0' fill-opacity='.12'/%3E %3Crect x='40' y='28' width='120' height='20' rx='10' fill='%235b57e0' fill-opacity='.20'/%3E %3Ccircle cx='55' cy='38' r='3.5' fill='%23ffffff' fill-opacity='.95'/%3E %3Cpath d='M70 38h34' stroke='%23ffffff' stroke-opacity='.85' stroke-width='4' stroke-linecap='round'/%3E %3Crect x='58' y='82' width='12' height='24' rx='5' fill='%23818cf8' fill-opacity='.60'/%3E %3Crect x='78' y='70' width='12' height='36' rx='5' fill='%235b57e0' fill-opacity='.50'/%3E %3Crect x='98' y='60' width='12' height='46' rx='5' fill='%23f472b6' fill-opacity='.55'/%3E %3Crect x='118' y='76' width='12' height='30' rx='5' fill='%23fbbf24' fill-opacity='.70'/%3E %3Ccircle cx='144' cy='72' r='9' fill='none' stroke='%235b57e0' stroke-opacity='.35' stroke-width='5'/%3E %3C/svg%3E");
         cursor: pointer;
         -webkit-user-select: none;
         user-select: none;
     }
-    .product.gzh { --brand: var(--gzh); --brand-light: var(--gzh-light); }
-    .product.client { --brand: #157d72; --brand-light: #eaf5f2; }
-    .product.tianding { --brand: #e60012; --brand-light: #fdeef1; }
-    .product.site { --brand: #475569; --brand-light: #eef1f5; }
+    .product.gzh {
+        --brand: var(--gzh); --brand-light: var(--gzh-light);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'%3E %3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E %3Cstop offset='0' stop-color='%2334d399' stop-opacity='.38'/%3E %3Cstop offset='1' stop-color='%230f9d63' stop-opacity='.18'/%3E %3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='150' cy='86' r='50' fill='%230f9d63' fill-opacity='.08'/%3E %3Crect x='58' y='20' width='84' height='104' rx='16' fill='url%28%23g%29'/%3E %3Crect x='74' y='40' width='52' height='7' rx='3.5' fill='%23ffffff' fill-opacity='.95'/%3E %3Crect x='74' y='56' width='52' height='7' rx='3.5' fill='%23ffffff' fill-opacity='.95'/%3E %3Crect x='74' y='72' width='30' height='7' rx='3.5' fill='%23ffffff' fill-opacity='.95'/%3E %3Crect x='74' y='92' width='40' height='18' rx='9' fill='%230f9d63' fill-opacity='.35'/%3E %3Ccircle cx='44' cy='104' r='12' fill='%23fbbf24' fill-opacity='.60'/%3E %3Ccircle cx='156' cy='104' r='12' fill='%2338bdf8' fill-opacity='.55'/%3E %3Ccircle cx='76' cy='118' r='8' fill='%23f472b6' fill-opacity='.50'/%3E %3C/svg%3E");
+    }
+    .product.client {
+        --brand: #157d72; --brand-light: #eaf5f2;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'%3E %3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E %3Cstop offset='0' stop-color='%232dd4bf' stop-opacity='.35'/%3E %3Cstop offset='1' stop-color='%2338bdf8' stop-opacity='.15'/%3E %3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='150' cy='86' r='52' fill='%23157d72' fill-opacity='.08'/%3E %3Crect x='38' y='26' width='124' height='92' rx='16' fill='url%28%23g%29'/%3E %3Crect x='38' y='26' width='124' height='20' rx='10' fill='%23157d72' fill-opacity='.22'/%3E %3Crect x='48' y='58' width='10' height='22' rx='5' fill='%23157d72' fill-opacity='.35'/%3E %3Crect x='66' y='64' width='10' height='16' rx='5' fill='%23157d72' fill-opacity='.22'/%3E %3Cpath d='M98 96l18-20 16 12 22-26' fill='none' stroke='%23157d72' stroke-opacity='.55' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E %3Ccircle cx='154' cy='62' r='5.5' fill='%23fbbf24' fill-opacity='.90'/%3E %3C/svg%3E");
+    }
+    .product.tianding {
+        --brand: #e60012; --brand-light: #fdeef1;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'%3E %3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E %3Cstop offset='0' stop-color='%23f87171' stop-opacity='.35'/%3E %3Cstop offset='1' stop-color='%23e60012' stop-opacity='.15'/%3E %3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='100' cy='74' r='66' fill='none' stroke='%23e60012' stroke-opacity='.10' stroke-width='3'/%3E %3Cpath d='M100 20l44 15v34c0 26-18 42-44 54-26-12-44-28-44-54V35z' fill='url%28%23g%29'/%3E %3Cpath d='M84 68l13 13 24-26' fill='none' stroke='%23ffffff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E %3C/svg%3E");
+    }
+    .product.site {
+        --brand: #475569; --brand-light: #eef1f5;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'%3E %3Cdefs%3E %3ClinearGradient id='g1' x1='0' y1='0' x2='1' y2='1'%3E %3Cstop offset='0' stop-color='%2338bdf8' stop-opacity='.45'/%3E %3Cstop offset='1' stop-color='%2360a5fa' stop-opacity='.22'/%3E %3C/linearGradient%3E %3ClinearGradient id='g2' x1='0' y1='0' x2='1' y2='1'%3E %3Cstop offset='0' stop-color='%23fbbf24' stop-opacity='.50'/%3E %3Cstop offset='1' stop-color='%23fb923c' stop-opacity='.22'/%3E %3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='150' cy='88' r='52' fill='%23475569' fill-opacity='.07'/%3E %3Crect x='36' y='24' width='128' height='96' rx='16' fill='%23475569' fill-opacity='.12'/%3E %3Cpath d='M36 46v-8a14 14 0 0 1 14-14h100a14 14 0 0 1 14 14v8z' fill='%23475569' fill-opacity='.20'/%3E %3Ccircle cx='52' cy='35' r='3.5' fill='%23ffffff' fill-opacity='.95'/%3E %3Ccircle cx='64' cy='35' r='3.5' fill='%23ffffff' fill-opacity='.95'/%3E %3Ccircle cx='76' cy='35' r='3.5' fill='%23ffffff' fill-opacity='.95'/%3E %3Crect x='52' y='58' width='44' height='44' rx='11' fill='url%28%23g1%29'/%3E %3Crect x='106' y='58' width='44' height='44' rx='11' fill='url%28%23g2%29'/%3E %3Crect x='66' y='75' width='16' height='5' rx='2.5' fill='%23ffffff' fill-opacity='.95'/%3E %3Crect x='120' y='75' width='16' height='5' rx='2.5' fill='%23ffffff' fill-opacity='.95'/%3E %3Cpath d='M100 80h2' stroke='%23475569' stroke-opacity='.35' stroke-width='4' stroke-linecap='round'/%3E %3C/svg%3E");
+    }
     .product.cms { --brand: #ff6a00; --brand-light: #fff3eb; }
-    .product.fde { --brand: #1f63c9; --brand-light: #e9f1ff; }
+    .product.fde {
+        --brand: #1f63c9; --brand-light: #e9f1ff;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'%3E %3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E %3Cstop offset='0' stop-color='%2360a5fa' stop-opacity='.40'/%3E %3Cstop offset='1' stop-color='%2338bdf8' stop-opacity='.20'/%3E %3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='150' cy='88' r='50' fill='%231f63c9' fill-opacity='.08'/%3E %3Crect x='24' y='34' width='92' height='54' rx='16' fill='url%28%23g%29'/%3E %3Cpath d='M50 88l-9 16v-16z' fill='%2360a5fa' fill-opacity='.40'/%3E %3Crect x='42' y='50' width='56' height='6' rx='3' fill='%23ffffff' fill-opacity='.95'/%3E %3Crect x='42' y='64' width='34' height='6' rx='3' fill='%23ffffff' fill-opacity='.95'/%3E %3Cpath d='M136 30c-10 0-13 5-13 13v7c0 6-4 10-10 10 6 0 10 4 10 10v7c0 8 3 13 13 13' fill='none' stroke='%231f63c9' stroke-opacity='.45' stroke-width='6' stroke-linecap='round'/%3E %3Cpath d='M156 30c10 0 13 5 13 13v7c0 6 4 10 10 10-6 0-10 4-10 10v7c0 8-3 13-13 13' fill='none' stroke='%231f63c9' stroke-opacity='.45' stroke-width='6' stroke-linecap='round'/%3E %3Ccircle cx='148' cy='116' r='7' fill='%2322c55e' fill-opacity='.65'/%3E %3C/svg%3E");
+    }
+    .product.voice {
+        --brand: #7c3aed; --brand-light: #f3edff;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'%3E %3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='0' y2='0'%3E %3Cstop offset='0' stop-color='%238b5cf6' stop-opacity='.45'/%3E %3Cstop offset='1' stop-color='%23c4b5fd' stop-opacity='.20'/%3E %3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='152' cy='88' r='52' fill='%237c3aed' fill-opacity='.08'/%3E %3Crect x='26' y='86' width='8' height='28' rx='4' fill='url%28%23g%29'/%3E %3Crect x='40' y='68' width='8' height='46' rx='4' fill='url%28%23g%29'/%3E %3Crect x='54' y='52' width='8' height='62' rx='4' fill='url%28%23g%29'/%3E %3Crect x='68' y='74' width='8' height='40' rx='4' fill='url%28%23g%29'/%3E %3Crect x='82' y='60' width='8' height='54' rx='4' fill='url%28%23g%29'/%3E %3Crect x='96' y='80' width='8' height='34' rx='4' fill='url%28%23g%29'/%3E %3Crect x='110' y='68' width='8' height='46' rx='4' fill='url%28%23g%29'/%3E %3Cpath d='M158 26l36 13v26c0 22-15 35-36 45-21-10-36-23-36-45V39z' fill='%237c3aed' fill-opacity='.24'/%3E %3Cpath d='M143 72l13 13 23-26' fill='none' stroke='%23ffffff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E %3C/svg%3E");
+    }
+    .product.seat {
+        --brand: #0891b2; --brand-light: #e0f5fb;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'%3E %3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E %3Cstop offset='0' stop-color='%2322d3ee' stop-opacity='.45'/%3E %3Cstop offset='1' stop-color='%230891b2' stop-opacity='.22'/%3E %3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='146' cy='88' r='52' fill='%230891b2' fill-opacity='.08'/%3E %3Cpath d='M58 80a40 40 0 0 1 80 0' fill='none' stroke='%230891b2' stroke-opacity='.35' stroke-width='9' stroke-linecap='round'/%3E %3Crect x='46' y='74' width='22' height='36' rx='11' fill='url%28%23g%29'/%3E %3Crect x='128' y='74' width='22' height='36' rx='11' fill='url%28%23g%29'/%3E %3Cpath d='M139 110v10a12 12 0 0 1-12 12h-12' fill='none' stroke='%230891b2' stroke-opacity='.40' stroke-width='6' stroke-linecap='round'/%3E %3Ccircle cx='104' cy='132' r='7' fill='%23fbbf24' fill-opacity='.85'/%3E %3Crect x='16' y='104' width='38' height='24' rx='9' fill='%2367e8f9' fill-opacity='.35'/%3E %3Cpath d='M26 128l-6 9v-9z' fill='%2367e8f9' fill-opacity='.35'/%3E %3Crect x='25' y='112' width='20' height='5' rx='2.5' fill='%23ffffff' fill-opacity='.95'/%3E %3Crect x='25' y='121' width='12' height='5' rx='2.5' fill='%23ffffff' fill-opacity='.95'/%3E %3Crect x='152' y='34' width='8' height='18' rx='4' fill='%2322d3ee' fill-opacity='.55'/%3E %3Crect x='164' y='26' width='8' height='26' rx='4' fill='%230891b2' fill-opacity='.45'/%3E %3Crect x='176' y='34' width='8' height='18' rx='4' fill='%2322d3ee' fill-opacity='.55'/%3E %3C/svg%3E");
+    }
 
     .prod-top {
         display: flex;
@@ -357,21 +452,23 @@
     .prod-icon {
         display: grid;
         place-items: center;
-        width: 30px;
-        height: 30px;
+        width: 32px;
+        height: 32px;
         flex: none;
-        border-radius: 8px;
-        background: var(--brand-light);
+        border-radius: 10px;
+        background: linear-gradient(150deg, var(--brand-light), #fff);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 16%, transparent);
         color: var(--brand);
-        font-size: 12px;
+        font-size: 12.5px;
         font-weight: 800;
         letter-spacing: .5px;
     }
 
     .prod-tag {
-        padding: 3px 8px;
+        padding: 3px 9px;
         border-radius: 999px;
-        background: #F4F4F5;
+        background: #F5F5F6;
+        box-shadow: inset 0 0 0 1px rgba(24,24,27,.05);
         color: var(--text-secondary);
         font-size: 10.5px;
         font-weight: 600;
@@ -379,18 +476,18 @@
     }
 
     .prod-name {
-        margin: 10px 0 0;
+        margin: 11px 0 0;
         font-size: 16px;
         font-weight: 700;
-        letter-spacing: -.2px;
+        letter-spacing: -.3px;
     }
 
     .prod-desc {
-        margin: 5px 0 0;
+        margin: 6px 0 0;
         min-height: 37px;
         color: var(--text-secondary);
         font-size: 12px;
-        line-height: 1.55;
+        line-height: 1.6;
         text-wrap: balance;
     }
 
@@ -401,9 +498,9 @@
         gap: 4px;
         margin-top: 10px;
         padding: 6px 9px;
-        border-radius: 7px;
-        background: #FAFAFA;
-        border: 1px solid #F0F0F1;
+        border-radius: 8px;
+        background: rgba(250,250,251,.66);
+        border: 1px solid rgba(240,240,241,.9);
     }
 
     .flow span { color: var(--text-primary); font-size: 10.5px; font-weight: 600; }
@@ -412,9 +509,11 @@
     .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 
     .chips span {
-        padding: 3px 7px;
-        border-radius: 6px;
+        padding: 3px 8px;
+        border-radius: 7px;
         background: var(--brand-light);
+        background: color-mix(in srgb, var(--brand) 9%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 12%, transparent);
         color: var(--brand);
         font-size: 10.5px;
         font-weight: 600;
@@ -427,7 +526,7 @@
         gap: 8px;
         margin-top: auto;
         padding-top: 12px;
-        border-top: 1px solid #F0F0F1;
+        border-top: 1px solid rgba(240,240,241,.9);
     }
 
     .scale { color: var(--text-muted); font-size: 11px; }
@@ -439,15 +538,36 @@
         padding: 5px 11px;
         border-radius: 7px;
         background: var(--brand);
+        background-image: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0));
+        box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--brand) 85%, transparent);
         color: #fff;
         font-size: 11.5px;
         font-weight: 600;
-        transition: filter .15s ease;
+        transition: filter .18s ease, transform .22s var(--ease), box-shadow .22s var(--ease);
     }
 
-    .product:hover .enter { filter: brightness(1.08); }
+    .product:hover .enter,
+    .product:focus-visible .enter {
+        filter: brightness(1.06);
+        transform: translateX(2px);
+        box-shadow: 0 10px 18px -8px color-mix(in srgb, var(--brand) 85%, transparent);
+    }
 
     /* ---------- 可展开卡片（广告运营平台 / 官网）：展开态指示 ---------- */
+    .product.outbound {
+        --brand: #7c3aed; --brand-light: #f3edff;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'%3E %3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E %3Cstop offset='0' stop-color='%23a78bfa' stop-opacity='.45'/%3E %3Cstop offset='1' stop-color='%2322d3ee' stop-opacity='.28'/%3E %3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='146' cy='88' r='52' fill='%237c3aed' fill-opacity='.08'/%3E %3Cpath d='M58 82a40 40 0 0 1 80 0' fill='none' stroke='%237c3aed' stroke-opacity='.35' stroke-width='9' stroke-linecap='round'/%3E %3Crect x='46' y='74' width='22' height='36' rx='11' fill='url%28%23g%29'/%3E %3Crect x='128' y='74' width='22' height='36' rx='11' fill='url%28%23g%29'/%3E %3Cpath d='M139 110v10a12 12 0 0 1-12 12h-12' fill='none' stroke='%237c3aed' stroke-opacity='.40' stroke-width='6' stroke-linecap='round'/%3E %3Ccircle cx='104' cy='132' r='7' fill='%23fbbf24' fill-opacity='.85'/%3E %3Crect x='64' y='16' width='7' height='16' rx='3.5' fill='%2322d3ee' fill-opacity='.55'/%3E %3Crect x='76' y='10' width='7' height='22' rx='3.5' fill='%237c3aed' fill-opacity='.45'/%3E %3Crect x='88' y='16' width='7' height='16' rx='3.5' fill='%2322d3ee' fill-opacity='.55'/%3E %3Cpath d='M158 22l24 9v14c0 12-9 19-24 24-15-5-24-12-24-24V31z' fill='%237c3aed' fill-opacity='.22'/%3E %3Cpath d='M148 48l8 9 16-17' fill='none' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E %3C/svg%3E");
+    }
+    .product.sms {
+        --brand: #db2777; --brand-light: #fdebf3;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'%3E %3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E %3Cstop offset='0' stop-color='%23f472b6' stop-opacity='.40'/%3E %3Cstop offset='1' stop-color='%23db2777' stop-opacity='.20'/%3E %3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='146' cy='88' r='52' fill='%23db2777' fill-opacity='.08'/%3E %3Crect x='68' y='18' width='58' height='100' rx='15' fill='url%28%23g%29'/%3E %3Crect x='86' y='24' width='22' height='5' rx='2.5' fill='%23ffffff' fill-opacity='.85'/%3E %3Crect x='78' y='38' width='38' height='18' rx='9' fill='%23db2777' fill-opacity='.45'/%3E %3Crect x='82' y='62' width='34' height='18' rx='9' fill='%23f472b6' fill-opacity='.50'/%3E %3Crect x='78' y='86' width='26' height='14' rx='7' fill='%23fbbf24' fill-opacity='.60'/%3E %3Cpath d='M40 54a30 30 0 0 1 0 40' fill='none' stroke='%23db2777' stroke-opacity='.35' stroke-width='6' stroke-linecap='round'/%3E %3Cpath d='M26 42a46 46 0 0 1 0 64' fill='none' stroke='%23db2777' stroke-opacity='.18' stroke-width='6' stroke-linecap='round'/%3E %3Cpath d='M140 44l34 18-34 18 7-18z' fill='%2322d3ee' fill-opacity='.60'/%3E %3Ccircle cx='152' cy='112' r='6' fill='%23fbbf24' fill-opacity='.75'/%3E %3C/svg%3E");
+    }
+    .product.expandable {
+        cursor: pointer;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
     .product.expandable .caret {
         display: inline-block;
         font-style: normal;
@@ -459,14 +579,18 @@
     .product.expandable .lbl-close { display: none; }
 
     body.ads-open #adsCard .lbl-open,
-    body.site-open #siteCard .lbl-open { display: none; }
+    body.site-open #siteCard .lbl-open,
+    body.voice-open #voiceCard .lbl-open { display: none; }
     body.ads-open #adsCard .lbl-close,
-    body.site-open #siteCard .lbl-close { display: inline; }
+    body.site-open #siteCard .lbl-close,
+    body.voice-open #voiceCard .lbl-close { display: inline; }
     body.ads-open #adsCard .caret,
-    body.site-open #siteCard .caret { transform: rotate(180deg); }
+    body.site-open #siteCard .caret,
+    body.voice-open #voiceCard .caret { transform: rotate(180deg); }
 
     body.ads-open #adsCard,
-    body.site-open #siteCard {
+    body.site-open #siteCard,
+    body.voice-open #voiceCard {
         border-color: var(--brand);
         box-shadow: var(--shadow-md), 0 0 0 3px var(--brand-light);
     }
@@ -492,14 +616,14 @@
         align-items: center;
         gap: 5px;
         padding: 4px 10px 4px 9px;
-        border-radius: 7px;
-        border: 1px solid var(--brand);
+        border-radius: 8px;
+        border: 1px solid color-mix(in srgb, var(--brand) 60%, transparent);
         background: var(--brand-light);
         color: var(--brand);
         font-size: 11.5px;
         font-weight: 600;
         text-decoration: none;
-        transition: background .15s ease, color .15s ease;
+        transition: background .18s ease, color .18s ease, box-shadow .2s ease;
     }
 
     .ext::before {
@@ -526,21 +650,24 @@
     /* ---------- 页脚 ---------- */
     .foot {
         flex: none;
-        padding: 20px 32px 28px;
+        padding: 20px 32px 30px;
         color: var(--text-muted);
-        font-size: 12px;
+        font-size: 11.5px;
+        letter-spacing: .2px;
         text-align: center;
     }
 
     /* ---------- 响应式 ---------- */
     @media (max-width: 1280px) {
         body.ads-open .grid,
-        body.site-open .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        body.site-open .grid,
+        body.voice-open .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     @media (max-width: 1024px) {
         body.ads-open main,
-        body.site-open main { max-width: 100%; }
+        body.site-open main,
+        body.voice-open main { max-width: 100%; }
     }
 
     @media (max-width: 860px) {
@@ -571,7 +698,8 @@
             transition: transform .38s cubic-bezier(.4, 0, .2, 1);
         }
         body.ads-open #adsDetail,
-        body.site-open #siteDetail {
+        body.site-open #siteDetail,
+        body.voice-open #voiceDetail {
             transform: translateX(0);
             transition: transform .38s cubic-bezier(.4, 0, .2, 1);
         }
@@ -589,7 +717,7 @@
     <div class="brand">
         <div class="brand-mark">AG</div>
         <div>
-            <div class="brand-name">AIGC 产品中心</div>
+            <div class="brand-name">AI 产品中心</div>
             <div class="brand-sub">AI 产品原型演示入口</div>
         </div>
     </div>
@@ -601,7 +729,7 @@
 
 <main>
     <div class="page-head">
-        <h1>选择要进入的产品<span class="count-pill">6 个产品</span></h1>
+        <h1>选择要进入的产品<span class="count-pill">7 个产品</span></h1>
         <p>点击下方卡片直接进入对应产品的工作台。</p>
     </div>
 
@@ -609,23 +737,23 @@
     <div class="grid-col">
     <div class="grid">
 
-        <!-- 产品 1：通灵云智能营销平台（整卡跳外链，新标签打开墨刀原型） -->
+        <!-- 产品 1：通灵云智能客服平台（整卡跳外链，新标签打开墨刀原型） -->
         <a class="product mkt" href="https://modao.cc/proto/Lj12hfGwsuoqnjekzqHQeq/sharing?view_mode=device&amp;screen=rbpUgzDRlH75ZoIN2&amp;canvasId=rcUh0zlM7qyAnULd&amp;device=desktop_1920&amp;orientation=portrait"
            target="_blank" rel="noopener">
             <div class="prod-top">
                 <div class="prod-id">
                     <div class="prod-icon">营</div>
-                    <span class="prod-tag">时微科技 · 营销</span>
+                    <span class="prod-tag">时微科技 · 客服</span>
                 </div>
                 <span class="stage-pill is-poc"><i></i>POC</span>
             </div>
-            <h2 class="prod-name">通灵云智能营销平台</h2>
-            <p class="prod-desc">面向营销场景的智能投放与内容生产平台，打通创意生成、素材生产与效果回收。</p>
+            <h2 class="prod-name">通灵云智能客服平台</h2>
+            <p class="prod-desc">为销售一键分配 Agent 机器人，由 Agent 直接对接客户完成沟通与跟单，推动意向转化为实际订单，全面提升销售人效与成交率。</p>
             <div class="flow">
-                <span>创意生成</span><i>→</i><span>素材生产</span><i>→</i><span>渠道投放</span><i>→</i><span>效果回收</span>
+                <span>分配 Agent</span><i>→</i><span>智能触客</span><i>→</i><span>持续跟单</span><i>→</i><span>促成成交</span>
             </div>
             <div class="chips">
-                <span>智能创意</span><span>素材工厂</span><span>投放管理</span><span>数据回收</span>
+                <span>Agent 分配</span><span>自动对话</span><span>意向跟进</span><span>订单转化</span>
             </div>
             <div class="prod-foot">
                 <span class="scale">墨刀交互原型</span>
@@ -633,7 +761,57 @@
             </div>
         </a>
 
-        <!-- 产品 2：猩造AI（整卡进原型，右侧「线上环境」外链官网） -->
+        <!-- 产品 2：通灵云短信营销平台（整卡跳外链，新标签打开墨刀原型） -->
+        <a class="product sms" href="https://modao.cc/proto/0Eio7NVLt7rsgqhkDVWym/sharing?view_mode=read_only&amp;device=desktop_1920&amp;orientation=portrait"
+           target="_blank" rel="noopener">
+            <div class="prod-top">
+                <div class="prod-id">
+                    <div class="prod-icon">信</div>
+                    <span class="prod-tag">时微科技 · 短信营销</span>
+                </div>
+                <span class="stage-pill is-building"><i></i>原型中</span>
+            </div>
+            <h2 class="prod-name">通灵云短信营销平台</h2>
+            <p class="prod-desc">面向批量触客场景的短信营销平台，支持名单分群、模板编排、定时群发与到达转化效果回收。</p>
+            <div class="flow">
+                <span>名单分群</span><i>→</i><span>模板编排</span><i>→</i><span>定时群发</span><i>→</i><span>效果回收</span>
+            </div>
+            <div class="chips">
+                <span>短信模板</span><span>批量群发</span><span>发送统计</span><span>转化追踪</span>
+            </div>
+            <div class="prod-foot">
+                <span class="scale">墨刀交互原型</span>
+                <span class="enter">打开原型 ↗</span>
+            </div>
+        </a>
+
+        <!-- 产品 3：通灵云智能外呼平台（合并「AI语音质检」+「语音坐席」，点击向右展开） -->
+        <div class="product outbound expandable" id="voiceCard" role="button" tabindex="0"
+             aria-expanded="false" aria-controls="voiceDetail">
+            <div class="prod-top">
+                <div class="prod-id">
+                    <div class="prod-icon">呼</div>
+                    <span class="prod-tag">AIGC · 智能外呼</span>
+                </div>
+                <span class="stage-pill is-building"><i></i>原型中</span>
+            </div>
+            <h2 class="prod-name">通灵云智能外呼平台</h2>
+            <p class="prod-desc">AI 语音外呼一体化平台：语音坐席自动拨打并与客户多轮沟通，通话质检全量复核意向与话术合规。</p>
+            <div class="flow">
+                <span>名单导入</span><i>→</i><span>AI 外呼</span><i>→</i><span>意向判定</span><i>→</i><span>质检复核</span>
+            </div>
+            <div class="chips">
+                <span>语音坐席</span><span>AI 语音质检</span><span>意向评级</span><span>话术合规</span>
+            </div>
+            <div class="prod-foot">
+                <span class="scale">2 个子平台</span>
+                <span class="enter">
+                    <span class="lbl-open">展开</span><span class="lbl-close">收起</span><i class="caret">▾</i>
+                </span>
+            </div>
+        </div>
+
+        <!-- 产品 4：猩造AI（整卡进原型，右侧「线上环境」外链官网） -->
         <div class="product xz">
             <a class="hit" href="猩造登录页-邀请码原型.html" aria-label="进入猩造AI 原型（登录后跳转首页）"></a>
             <div class="prod-top">
@@ -657,7 +835,56 @@
             </div>
         </div>
 
-        <!-- 产品 3：广告运营平台（合并「公众号运营平台」+「甲方看板」，点击向右展开） -->
+        <!-- 产品 5：TD FDE 风控 -->
+        <a class="product tianding" href="tianding-qc/index.html">
+            <div class="prod-top">
+                <div class="prod-id">
+                    <div class="prod-icon">TD</div>
+                    <span class="prod-tag">TD · FDE 风控</span>
+                </div>
+                <span class="stage-pill is-delivering"><i></i>交付中</span>
+            </div>
+            <h2 class="prod-name">TD FDE 风控</h2>
+            <p class="prod-desc">TD 证券投资 AI 智能管理平台（T-ONE）演示入口，覆盖人事、合规、订单、投顾助手与数据资产</p>
+            <div class="flow">
+                <span>数据接入</span><i>→</i><span>风险识别</span><i>→</i><span>人工复核</span><i>→</i><span>处置闭环</span>
+            </div>
+            <div class="chips">
+                <span>天枢</span><span>包大人</span><span>大管家</span><span>盯盘侠</span><span>有据</span>
+            </div>
+            <div class="prod-foot">
+                <span class="scale">6 大系统模块</span>
+                <span class="enter">进入风控平台 →</span>
+            </div>
+        </a>
+
+        <!-- 产品 6：通灵云官网（官网前台 + 内容管理后台 + AI 场景工作台，点击向右展开） -->
+        <div class="product site expandable" id="siteCard" role="button" tabindex="0"
+             aria-expanded="false" aria-controls="siteDetail">
+            <div class="prod-top">
+                <div class="prod-id">
+                    <div class="prod-icon">通</div>
+                    <span class="prod-tag">时微科技 · 官网</span>
+                </div>
+                <span class="stage-pill is-building"><i></i>开发中</span>
+            </div>
+            <h2 class="prod-name">通灵云官网</h2>
+            <p class="prod-desc">双模型官网前台、内容管理后台与 AI 场景工作台，覆盖模型展示、在线体验、文章发布与对话质检演示。</p>
+            <div class="flow">
+                <span>官网前台</span><i>→</i><span>内容后台</span><i>→</i><span>场景工作台</span>
+            </div>
+            <div class="chips">
+                <span>官网前台</span><span>内容管理后台</span><span>质检大模型</span><span>AI 场景工作台</span>
+            </div>
+            <div class="prod-foot">
+                <span class="scale">3 个入口</span>
+                <span class="enter">
+                    <span class="lbl-open">展开</span><span class="lbl-close">收起</span><i class="caret">▾</i>
+                </span>
+            </div>
+        </div>
+
+        <!-- 产品 7：广告运营平台（合并「公众号运营平台」+「甲方看板」，点击向右展开） -->
         <div class="product ads expandable" id="adsCard" role="button" tabindex="0"
              aria-expanded="false" aria-controls="adsDetail">
             <div class="prod-top">
@@ -683,80 +910,67 @@
             </div>
         </div>
 
-        <!-- 产品 4：天鼎FDE风控 -->
-        <a class="product tianding" href="tianding-qc/index.html">
-            <div class="prod-top">
-                <div class="prod-id">
-                    <div class="prod-icon">鼎</div>
-                    <span class="prod-tag">天鼎 · FDE 风控</span>
-                </div>
-                <span class="stage-pill is-delivering"><i></i>交付中</span>
-            </div>
-            <h2 class="prod-name">天鼎FDE风控</h2>
-            <p class="prod-desc">天鼎证券投资 AI 智能管理平台（T-ONE）演示入口，覆盖人事、合规、订单、投顾助手与数据资产</p>
-            <div class="flow">
-                <span>数据接入</span><i>→</i><span>风险识别</span><i>→</i><span>人工复核</span><i>→</i><span>处置闭环</span>
-            </div>
-            <div class="chips">
-                <span>天枢</span><span>包大人</span><span>大管家</span><span>盯盘侠</span><span>有据</span>
-            </div>
-            <div class="prod-foot">
-                <span class="scale">6 大系统模块</span>
-                <span class="enter">进入风控平台 →</span>
-            </div>
-        </a>
+    </div>
+    </div>
 
-        <!-- 产品 5：通灵云双模型官网（官网前台 + 官网内容管理后台，点击向右展开） -->
-        <div class="product site expandable" id="siteCard" role="button" tabindex="0"
-             aria-expanded="false" aria-controls="siteDetail">
-            <div class="prod-top">
-                <div class="prod-id">
-                    <div class="prod-icon">通</div>
-                    <span class="prod-tag">时微科技 · 官网</span>
+    <!-- 通灵云智能外呼平台展开面板：AI语音质检 + 语音坐席 -->
+    <aside class="detail" id="voiceDetail" aria-label="通灵云智能外呼平台子平台" aria-hidden="true">
+        <div class="detail-inner">
+            <div class="detail-head">
+                <div>
+                    <h2>通灵云智能外呼平台</h2>
+                    <p>两个子平台，一个负责外呼触达，一个负责通话质检。</p>
                 </div>
-                <span class="stage-pill is-building"><i></i>开发中</span>
+                <button type="button" class="detail-close" id="voiceClose" aria-label="收起面板">×</button>
             </div>
-            <h2 class="prod-name">通灵云双模型官网</h2>
-            <p class="prod-desc">双模型官网前台 + 官网内容管理后台，覆盖模型展示、在线体验与文章编辑发布。</p>
-            <div class="flow">
-                <span>官网前台</span><i>→</i><span>内容后台</span><i>→</i><span>编辑发布</span>
-            </div>
-            <div class="chips">
-                <span>官网前台</span><span>内容管理后台</span><span>质检大模型</span><span>营销大模型</span>
-            </div>
-            <div class="prod-foot">
-                <span class="scale">2 个入口</span>
-                <span class="enter">
-                    <span class="lbl-open">展开</span><span class="lbl-close">收起</span><i class="caret">▾</i>
-                </span>
-            </div>
+
+            <!-- 子平台 1：AI语音质检 -->
+            <a class="product voice sub-card" href="https://modao.cc/proto/AhMeYKakt9grp5OnOrDUlB/sharing?view_mode=read_only"
+               target="_blank" rel="noopener">
+                <div class="prod-top">
+                    <div class="prod-id">
+                        <div class="prod-icon">检</div>
+                        <span class="prod-tag">AIGC · 语音质检</span>
+                    </div>
+                </div>
+                <h2 class="prod-name">AI语音质检</h2>
+                <p class="prod-desc">面向 AI 语音外呼平台的通话质检系统，自动判定客户意向度，并识别坐席销售话术中的违规风险点，输出全量质检结果。</p>
+                <div class="flow">
+                    <span>通话接入</span><i>→</i><span>语音转写</span><i>→</i><span>意向评级</span><i>→</i><span>违规筛查</span>
+                </div>
+                <div class="chips">
+                    <span>意向度质检</span><span>话术合规</span><span>违规预警</span><span>质检报表</span>
+                </div>
+                <div class="prod-foot">
+                    <span class="scale">墨刀交互原型</span>
+                    <span class="enter">打开原型 ↗</span>
+                </div>
+            </a>
+
+            <!-- 子平台 2：语音坐席 -->
+            <a class="product seat sub-card" href="https://modao.cc/proto/design/pb2mjoda3r9fmguph"
+               target="_blank" rel="noopener">
+                <div class="prod-top">
+                    <div class="prod-id">
+                        <div class="prod-icon">坐</div>
+                        <span class="prod-tag">AIGC · 语音坐席</span>
+                    </div>
+                </div>
+                <h2 class="prod-name">语音坐席</h2>
+                <p class="prod-desc">AI 语音坐席自动完成批量外呼与接听，按话术与知识库与客户多轮对话，识别意向并流转人工跟进。</p>
+                <div class="flow">
+                    <span>名单导入</span><i>→</i><span>智能外呼</span><i>→</i><span>多轮应答</span><i>→</i><span>意向流转</span>
+                </div>
+                <div class="chips">
+                    <span>自动外呼</span><span>话术编排</span><span>实时打断</span><span>通话记录</span>
+                </div>
+                <div class="prod-foot">
+                    <span class="scale">墨刀交互原型</span>
+                    <span class="enter">打开原型 ↗</span>
+                </div>
+            </a>
         </div>
-
-        <!-- 产品 6：AI 场景工作台（FDE 对话 + 金融质检） -->
-        <a class="product fde" href="智能营销demo.html">
-            <div class="prod-top">
-                <div class="prod-id">
-                    <div class="prod-icon">场</div>
-                    <span class="prod-tag">时微科技 · FDE</span>
-                </div>
-                <span class="stage-pill is-poc"><i></i>POC</span>
-            </div>
-            <h2 class="prod-name">AI 场景工作台</h2>
-            <p class="prod-desc">FDE 技术对话 + 金融投顾对话质检，双模块离线演示工作台。</p>
-            <div class="flow">
-                <span>业务需求</span><i>→</i><span>FDE 对话</span><i>→</i><span>对话质检</span><i>→</i><span>JSON 结果</span>
-            </div>
-            <div class="chips">
-                <span>FDE 对话</span><span>企业能力库</span><span>客诉 T0–T3</span><span>销售违规 S01–S05</span>
-            </div>
-            <div class="prod-foot">
-                <span class="scale">离线规则演示</span>
-                <span class="enter">进入工作台 →</span>
-            </div>
-        </a>
-
-    </div>
-    </div>
+    </aside>
 
     <!-- 右侧展开面板 -->
     <aside class="detail" id="adsDetail" aria-label="广告运营平台子平台" aria-hidden="true">
@@ -815,13 +1029,13 @@
         </div>
     </aside>
 
-    <!-- 官网展开面板：官网前台 + 官网内容管理后台 -->
+    <!-- 官网展开面板：官网前台 + 官网内容管理后台 + AI 场景工作台 -->
     <aside class="detail" id="siteDetail" aria-label="官网子入口" aria-hidden="true">
         <div class="detail-inner">
             <div class="detail-head">
                 <div>
-                    <h2>通灵云双模型官网</h2>
-                    <p>两个入口：官网前台负责展示与在线体验，内容管理后台负责文章编辑发布。</p>
+                    <h2>通灵云官网</h2>
+                    <p>三个入口：官网前台负责展示与在线体验，内容管理后台负责文章编辑发布，AI 场景工作台负责 FDE 对话与对话质检。</p>
                 </div>
                 <button type="button" class="detail-close" id="siteClose" aria-label="收起面板">×</button>
             </div>
@@ -834,7 +1048,7 @@
                         <span class="prod-tag">时微科技 · 官网前台</span>
                     </div>
                 </div>
-                <h2 class="prod-name">通灵云双模型官网</h2>
+                <h2 class="prod-name">通灵云官网</h2>
                 <p class="prod-desc">双模型官网原型：模型档案、在线体验、场景赋能与留资转化。</p>
                 <div class="flow">
                     <span>官网首页</span><i>→</i><span>模型档案</span><i>→</i><span>在线体验</span>
@@ -869,6 +1083,28 @@
                     <span class="enter">进入后台 →</span>
                 </div>
             </a>
+
+            <!-- 子入口 3：AI 场景工作台 -->
+            <a class="product fde sub-card" href="智能营销demo.html">
+                <div class="prod-top">
+                    <div class="prod-id">
+                        <div class="prod-icon">场</div>
+                        <span class="prod-tag">时微科技 · FDE</span>
+                    </div>
+                </div>
+                <h2 class="prod-name">AI 场景工作台</h2>
+                <p class="prod-desc">FDE 技术对话 + 金融投顾对话质检，双模块离线演示工作台。</p>
+                <div class="flow">
+                    <span>业务需求</span><i>→</i><span>FDE 对话</span><i>→</i><span>对话质检</span><i>→</i><span>JSON 结果</span>
+                </div>
+                <div class="chips">
+                    <span>FDE 对话</span><span>企业能力库</span><span>客诉 T0–T3</span><span>销售违规 S01–S05</span>
+                </div>
+                <div class="prod-foot">
+                    <span class="scale">离线规则演示</span>
+                    <span class="enter">进入工作台 →</span>
+                </div>
+            </a>
         </div>
     </aside>
     </div>
@@ -879,6 +1115,7 @@
 <script>
 (function () {
     var groups = [
+        { card: document.getElementById('voiceCard'), panel: document.getElementById('voiceDetail'), closeBtn: document.getElementById('voiceClose'), cls: 'voice-open' },
         { card: document.getElementById('adsCard'), panel: document.getElementById('adsDetail'), closeBtn: document.getElementById('adsClose'), cls: 'ads-open' },
         { card: document.getElementById('siteCard'), panel: document.getElementById('siteDetail'), closeBtn: document.getElementById('siteClose'), cls: 'site-open' }
     ].filter(function (g) { return g.card && g.panel; });
