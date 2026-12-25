@@ -6628,9 +6628,9 @@ function renderTaskDimensionList(tasks) {
         html = '<div style="text-align:center;padding:40px;color:var(--text-muted)">暂无匹配任务</div>';
     } else {
         html = '<div class="task-table-scroll"><table style="min-width:1980px"><thead><tr>' +
-            '<th>任务ID</th><th>任务名称</th><th>租户名称（租户ID）</th><th>模型类型</th><th>分辨率</th><th>任务状态</th>' +
+            '<th>任务ID</th><th>任务名称</th><th>租户名称（租户ID）</th><th>模型类型</th><th>提示词（台词）</th><th>分辨率</th><th>任务状态</th>' +
             '<th>消耗积分</th><th>单价</th><th>下发时间</th><th>开始生成时间</th><th>完成时间</th>' +
-            '<th>提示词</th><th>失败原因</th><th>操作</th>' +
+            '<th>失败原因</th><th>操作</th>' +
             '</tr></thead><tbody>';
         for (var i = 0; i < rows.length; i++) {
             var r = rows[i];
@@ -6657,6 +6657,7 @@ function renderTaskDimensionList(tasks) {
                 '<td><span class="task-sub-cell">' + escapeHtml(t.taskName) + '<span class="task-sub-idx">子任务 #' + st.id + '</span></span></td>' +
                 '<td><span class="chip chip-blue">' + escapeHtml(t.tenantName) + '</span> <span style="font-size:11px;color:var(--text-muted)">' + escapeHtml(t.tenantId || '-') + '</span></td>' +
                 '<td style="font-size:12px;white-space:nowrap">' + escapeHtml(t.model || '-') + '</td>' +
+                '<td><div class="task-prompt" title="' + escapeHtml(st.script || '') + '">' + escapeHtml(st.script || '-') + '</div></td>' +
                 '<td style="font-size:12px;white-space:nowrap">' + (t.resolution || '-') + '</td>' +
                 '<td><span class="status ' + stCls + '">' + stIcon + ' ' + stLabel + '</span></td>' +
                 '<td style="white-space:nowrap">' + costHtml + '</td>' +
@@ -6664,7 +6665,6 @@ function renderTaskDimensionList(tasks) {
                 '<td style="font-size:12px;white-space:nowrap">' + (t.createdAt || '-') + '</td>' +
                 '<td style="font-size:12px;white-space:nowrap;color:var(--text-secondary)">' + range.start + '</td>' +
                 '<td style="font-size:12px;white-space:nowrap;color:var(--text-secondary)">' + range.end + '</td>' +
-                '<td><div class="task-prompt" title="' + escapeHtml(st.script || '') + '">' + escapeHtml(st.script || '-') + '</div></td>' +
                 '<td>' + failHtml + '</td>' +
                 '<td style="white-space:nowrap">' + getSubTaskActionButtons(t, st) + '</td></tr>';
         }
