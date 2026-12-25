@@ -1166,6 +1166,23 @@
         #view-tenants .tenant-table-scroll thead th:last-child { background: #FAFAFA; z-index: 4; }
         #view-tenants .tenant-table-scroll tbody tr:hover td:last-child { background: #FAFAFA; }
         #view-tenants table th, #view-tenants table td { white-space: nowrap; }
+        /* 任务统计 · 子任务列表 */
+        #view-tasks .task-table-scroll { overflow-x: auto; }
+        #view-tasks .task-table-scroll::-webkit-scrollbar { height: 8px; }
+        #view-tasks .task-table-scroll::-webkit-scrollbar-thumb { background: #D4D4D8; border-radius: 4px; }
+        #view-tasks .task-table-scroll::-webkit-scrollbar-track { background: #F4F4F5; }
+        #view-tasks .task-table-scroll th:last-child,
+        #view-tasks .task-table-scroll td:last-child {
+            position: sticky; right: 0; z-index: 3;
+            background: var(--card-bg);
+            box-shadow: -8px 0 10px -8px rgba(0, 0, 0, 0.12);
+        }
+        #view-tasks .task-table-scroll thead th:last-child { background: #FAFAFA; z-index: 4; }
+        #view-tasks .task-table-scroll tbody tr:hover td:last-child { background: #FAFAFA; }
+        .task-sub-cell { font-size: 13px; font-weight: 600; }
+        .task-sub-cell .task-sub-idx { font-size: 11px; color: var(--text-muted); font-weight: 400; display: block; margin-top: 2px; }
+        .task-prompt { font-size: 12px; max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+        .task-fail-reason { font-size: 12px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         #view-tenants table td .user-cell-sub { white-space: nowrap; }
         .user-cell-account { font-weight: 600; }
         .user-cell-sub { font-size: 11px; color: var(--text-muted); display: block; margin-top: 2px; }
@@ -1413,7 +1430,7 @@
             <div class="task-metrics task-stat-metrics" id="taskMetricsRow"></div>
 
             <div class="info-card" style="margin-bottom:20px">
-                <h4>任务列表 <span class="card-tag">按下发时间倒序</span><span style="font-size:11px;color:var(--text-muted);margin-left:8px">点击行展开查看子任务</span></h4>
+                <h4>任务列表 <span class="card-tag">按下发时间倒序</span><span style="font-size:11px;color:var(--text-muted);margin-left:8px">按子任务（视频）逐条展示 · 点击行查看任务详情</span></h4>
                 <div id="taskListTable"></div>
             </div>
         </div>
@@ -6411,7 +6428,7 @@ function renderTaskMetrics(tasks) {
     var stats = buildTaskStats(tasks);
     document.getElementById('taskMetricsRow').innerHTML =
         '<div class="task-metric"><div class="task-metric-value" style="color:var(--primary)">' + stats.taskCount + '</div><div class="task-metric-label">任务数' + (stats.cancelledTasks ? '（含已取消 ' + stats.cancelledTasks + '）' : '') + '</div></div>' +
-        '<div class="task-metric"><div class="task-metric-value" style="color:var(--blue)">' + stats.videoCount + '</div><div class="task-metric-label">视频数</div></div>' +
+        '<div class="task-metric"><div class="task-metric-value" style="color:var(--blue)">' + stats.videoCount + '</div><div class="task-metric-label"' + (stats.cancelledVideos ? ' title="含已取消子任务"' : '') + '>视频数' + (stats.cancelledVideos ? '（含已取消 ' + stats.cancelledVideos + '）' : '') + '</div></div>' +
         '<div class="task-metric"><div class="task-metric-value" style="color:var(--green)">' + stats.successRate + '%</div><div class="task-metric-label" title="不含已取消子任务">成功率</div></div>' +
         '<div class="task-metric"><div class="task-metric-value" style="color:' + (stats.failRate > 0 ? 'var(--red)' : 'var(--text-muted)') + '">' + stats.failRate + '%</div><div class="task-metric-label" title="不含已取消子任务">失败率</div></div>' +
         '<div class="task-metric"><div class="task-metric-value">' + stats.avgDuration + 's</div><div class="task-metric-label">平均成片时长</div></div>' +
@@ -6536,79 +6553,162 @@ function renderTasks() {
     renderTaskDimensionList(list);
 }
 
-function renderTaskDimensionList(tasks) {
-    var list = tasks.slice().sort(function(a, b) { return b.createdAt.localeCompare(a.createdAt); });
+// 时间字符串（YYYY-MM-DD HH:mm）与时间戳互转
+function parseMinuteTs(str) {
+    var m = String(str || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    if (!m) return null;
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5])).getTime();
+}
+
+function formatMinuteTs(ts) {
+    var d = new Date(ts);
+    var pad = function(n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+
+// 子任务的开始 / 完成时间：数据层只存任务级时间，这里按任务时间区间均匀切分
+function getSubTimeRange(task, sub, idx, total) {
+    var startTs = parseMinuteTs(task.startedAt || task.createdAt);
+    if (startTs === null) return { start: '-', end: '-' };
+    if (sub.status === 'queued') return { start: '-', end: '-' };
+    var n = Math.max(1, total || 1);
+    var endTs = parseMinuteTs(task.completedAt || task.cancelledAt);
+    var spanMin = (endTs && endTs > startTs) ? (endTs - startTs) / 60000 : n; // 生成中按 1 分钟/子任务估算
+    if (!(spanMin > 0)) spanMin = n;
+    var per = spanMin / n;
+    var segStart = startTs + Math.round(idx * per) * 60000;
+    var segEnd = startTs + Math.round((idx + 1) * per) * 60000;
+    var start = formatMinuteTs(segStart);
+    var end;
+    if (sub.status === 'generating') end = '-';
+    else if (sub.status === 'cancelled') end = task.cancelledAt || formatMinuteTs(segEnd);
+    else end = formatMinuteTs(segEnd);
+    return { start: start, end: end };
+}
+
+// 任务 → 子任务（视频）明细行，按下发时间倒序、子任务序号升序
+function getFlattenedSubTaskRows(tasks) {
+    var rows = [];
+    for (var i = 0; i < tasks.length; i++) {
+        var t = tasks[i];
+        var subs = t.subTasks || [];
+        for (var k = 0; k < subs.length; k++) {
+            rows.push({ task: t, sub: subs[k], idx: k, total: subs.length });
+        }
+    }
+    rows.sort(function(a, b) {
+        var c = String(b.task.createdAt).localeCompare(String(a.task.createdAt));
+        if (c !== 0) return c;
+        if (a.task.taskId !== b.task.taskId) return a.task.taskId.localeCompare(b.task.taskId);
+        return Number(a.sub.id) - Number(b.sub.id);
+    });
+    return rows;
+}
+
+function getSubTaskActionButtons(task, sub) {
+    var tid = task.taskId, sid = Number(sub.id);
     var html = '';
-    if (list.length === 0) {
+    if (sub.status === 'completed') {
+        html += '<button class="btn btn-xs" onclick="event.stopPropagation();previewSubTask(\'' + tid + '\',' + sid + ')">▶ 预览</button>';
+    }
+    if (sub.status === 'failed' || sub.status === 'cancelled') {
+        html += (html ? ' ' : '') + '<button class="btn btn-xs" onclick="event.stopPropagation();retrySubTask(\'' + tid + '\',' + sid + ')">重试</button>';
+    }
+    if (sub.status === 'queued' || sub.status === 'generating') {
+        html += (html ? ' ' : '') + '<button class="btn btn-xs btn-danger" onclick="event.stopPropagation();cancelSubTask(\'' + tid + '\',' + sid + ')">取消任务</button>';
+    }
+    if (!html) html = '<span style="font-size:11px;color:var(--text-muted)">—</span>';
+    return html;
+}
+
+function renderTaskDimensionList(tasks) {
+    var rows = getFlattenedSubTaskRows(tasks);
+    var html = '';
+    if (!rows.length) {
         html = '<div style="text-align:center;padding:40px;color:var(--text-muted)">暂无匹配任务</div>';
     } else {
-        html = '<div style="overflow-x:auto"><table style="min-width:1520px"><thead><tr><th style="width:32px"></th><th>任务ID</th><th>任务名称</th><th>租户</th><th>模型</th><th>分辨率</th><th>视频数</th><th>状态</th><th>进度</th><th>消耗积分 / 单价</th><th>排队</th><th>下发时间</th><th>开始时间</th><th>完成时间</th><th>操作</th></tr></thead><tbody>';
-        for (var i = 0; i < list.length; i++) {
-            var t = list[i];
-            var stCls = getTaskStatusClass(t.status);
-            var stIcon = getTaskStatusIcon(t.status);
-            var stLabel = getTaskStatusLabel(t.status);
-            var pct = t.progress || 0;
-            var barCls = pct === 100 ? '' : ' warn';
-            var rowId = 'task_row_' + t.taskId;
-            var subId = 'task_sub_' + t.taskId;
-            var unitPrice = getTaskUnitPrice(t);
-            var queueText = getQueueText(t);
-            html += '<tr class="expand-row" id="' + rowId + '" onclick="toggleTaskDimensionExpand(\'' + t.taskId + '\')">' +
-                '<td style="text-align:center;font-size:12px"><span class="expand-icon" id="expand_icon_' + t.taskId + '">▶</span></td>' +
+        html = '<div class="task-table-scroll"><table style="min-width:1980px"><thead><tr>' +
+            '<th>任务ID</th><th>任务名称</th><th>租户名称（租户ID）</th><th>模型类型</th><th>分辨率</th><th>任务状态</th>' +
+            '<th>消耗积分</th><th>单价</th><th>下发时间</th><th>开始生成时间</th><th>完成时间</th>' +
+            '<th>提示词</th><th>失败原因</th><th>操作</th>' +
+            '</tr></thead><tbody>';
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            var t = r.task, st = r.sub;
+            var stCls = getTaskStatusClass(st.status);
+            var stIcon = getTaskStatusIcon(st.status);
+            var stLabel = getTaskStatusLabel(st.status);
+            var range = getSubTimeRange(t, st, r.idx, r.total);
+            var unitPrice = getSubUnitPrice(t, st);
+            var cost = Number(st.cost) || 0;
+            var costHtml = cost > 0
+                ? '<strong>' + cost.toLocaleString() + '</strong>'
+                : '<span style="color:var(--text-muted)">-</span>';
+            var failHtml;
+            if (st.status === 'failed') {
+                failHtml = '<span class="task-fail-reason" style="color:var(--red)" title="' + escapeHtml(st.error || '') + '">' + escapeHtml(st.error || '未知失败原因') + '</span>';
+            } else if (st.status === 'cancelled') {
+                failHtml = '<span style="font-size:12px;color:var(--text-muted)">运营管理员取消，不计费</span>';
+            } else {
+                failHtml = '<span style="font-size:12px;color:var(--text-muted)">-</span>';
+            }
+            html += '<tr onclick="openTaskDetail(\'' + t.taskId + '\')" style="cursor:pointer">' +
                 '<td><code style="font-size:12px;background:#F0F0F3;padding:2px 6px;border-radius:4px">' + t.taskId + '</code></td>' +
-                '<td><strong>' + escapeHtml(t.taskName) + '</strong></td>' +
-                '<td><span class="chip chip-blue">' + escapeHtml(t.tenantName) + '</span></td>' +
+                '<td><span class="task-sub-cell">' + escapeHtml(t.taskName) + '<span class="task-sub-idx">子任务 #' + st.id + '</span></span></td>' +
+                '<td><span class="chip chip-blue">' + escapeHtml(t.tenantName) + '</span> <span style="font-size:11px;color:var(--text-muted)">' + escapeHtml(t.tenantId || '-') + '</span></td>' +
                 '<td style="font-size:12px;white-space:nowrap">' + escapeHtml(t.model || '-') + '</td>' +
                 '<td style="font-size:12px;white-space:nowrap">' + (t.resolution || '-') + '</td>' +
-                '<td style="text-align:center">' + getTaskSubTaskCount(t) + '</td>' +
                 '<td><span class="status ' + stCls + '">' + stIcon + ' ' + stLabel + '</span></td>' +
-                '<td><div class="bar" style="min-width:60px;display:inline-flex;vertical-align:middle"><div class="bar-fill' + barCls + '" style="width:' + pct + '%"></div></div><span style="font-size:11px;color:var(--text-muted);margin-left:4px">' + pct + '%</span></td>' +
-                '<td style="white-space:nowrap"><strong>' + (t.totalCost || 0).toLocaleString() + '</strong><br><span style="font-size:11px;color:var(--text-muted)">' + unitPrice + ' 积分/秒</span></td>' +
-                '<td style="font-size:12px;white-space:nowrap;color:' + (t.status === 'queued' ? 'var(--orange)' : 'var(--text-muted)') + '">' + queueText + '</td>' +
-                '<td style="font-size:12px;white-space:nowrap">' + t.createdAt + '</td>' +
-                '<td style="font-size:12px;white-space:nowrap;color:var(--text-secondary)">' + (t.startedAt || '-') + '</td>' +
-                '<td style="font-size:12px;white-space:nowrap;color:var(--text-secondary)">' + (t.completedAt || (t.cancelledAt ? '取消于 ' + t.cancelledAt : '-')) + '</td>' +
-                '<td style="white-space:nowrap">' + getTaskActionButtons(t) + '</td></tr>';
-
-            var subTasks = t.subTasks || [];
-            html += '<tr id="' + subId + '" style="display:none"><td colspan="15" style="padding:0 18px"><div class="subtask-wrap" style="padding:0">' +
-                '<table class="subtask-table"><thead><tr><th>#</th><th>台词</th><th>状态</th><th>视频预览</th><th>视频时长</th><th>计费时长</th><th>单价</th><th>消耗积分</th><th>错误信息</th></tr></thead><tbody>';
-            for (var sq = 0; sq < subTasks.length; sq++) {
-                var st = subTasks[sq];
-                var sstCls = getTaskStatusClass(st.status);
-                var sstIcon = getTaskStatusIcon(st.status);
-                var sstLabel = getTaskStatusLabel(st.status);
-                var subNote = st.error || (st.status === 'cancelled' ? '运营管理员取消，不计费' : '-');
-                html += '<tr>' +
-                    '<td style="font-size:12px;font-weight:600">#' + st.id + '</td>' +
-                    '<td style="font-size:12px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + escapeHtml(st.script) + '">' + escapeHtml(st.script) + '</td>' +
-                    '<td><span class="status ' + sstCls + '" style="font-size:10px">' + sstIcon + ' ' + sstLabel + '</span></td>' +
-                    '<td style="text-align:center">' + (st.status === 'completed'
-                        ? '<button class="btn btn-xs" onclick="event.stopPropagation();previewSubTask(\'' + t.taskId + '\',' + st.id + ')">▶ 预览</button>'
-                        : '<span style="font-size:11px;color:var(--text-muted)">-</span>') + '</td>' +
-                    '<td style="font-size:12px">' + (st.duration > 0 ? st.duration + 's' : '-') + '</td>' +
-                    '<td style="font-size:12px">' + (st.billableSeconds > 0 ? st.billableSeconds + 's' : '不计费') + '</td>' +
-                    '<td style="font-size:12px;white-space:nowrap">' + getSubUnitPrice(t, st) + ' 积分/秒</td>' +
-                    '<td style="font-size:12px">' + (st.cost > 0 ? st.cost : '-') + '</td>' +
-                    '<td style="font-size:11px;color:' + (st.error ? 'var(--red)' : 'var(--text-muted)') + '">' + subNote + '</td>' +
-                    '</tr>';
-            }
-            html += '</tbody></table></div></td></tr>';
+                '<td style="white-space:nowrap">' + costHtml + '</td>' +
+                '<td style="font-size:12px;white-space:nowrap;color:var(--text-secondary)">' + unitPrice + ' 积分/秒</td>' +
+                '<td style="font-size:12px;white-space:nowrap">' + (t.createdAt || '-') + '</td>' +
+                '<td style="font-size:12px;white-space:nowrap;color:var(--text-secondary)">' + range.start + '</td>' +
+                '<td style="font-size:12px;white-space:nowrap;color:var(--text-secondary)">' + range.end + '</td>' +
+                '<td><div class="task-prompt" title="' + escapeHtml(st.script || '') + '">' + escapeHtml(st.script || '-') + '</div></td>' +
+                '<td>' + failHtml + '</td>' +
+                '<td style="white-space:nowrap">' + getSubTaskActionButtons(t, st) + '</td></tr>';
         }
         html += '</tbody></table></div>';
     }
     document.getElementById('taskListTable').innerHTML = html;
 }
 
-function toggleTaskDimensionExpand(taskId) {
-    var subRow = document.getElementById('task_sub_' + taskId);
-    var icon = document.getElementById('expand_icon_' + taskId);
-    if (!subRow || !icon) return;
-    var isOpen = subRow.style.display !== 'none';
-    subRow.style.display = isOpen ? 'none' : '';
-    icon.classList.toggle('open', !isOpen);
-    icon.textContent = isOpen ? '▶' : '▼';
+// 根据子任务状态重算父任务的状态 / 进度 / 扣费
+function recalcTaskBySubTasks(task) {
+    var subs = task.subTasks || [];
+    var n = subs.length;
+    recalcTaskCost(task);
+    if (!n) return task;
+    var c = { queued: 0, generating: 0, completed: 0, failed: 0, cancelled: 0 };
+    subs.forEach(function(x) { if (c.hasOwnProperty(x.status)) c[x.status]++; });
+    task.progress = Math.round(c.completed / n * 100);
+    if (c.generating) {
+        task.status = 'generating';
+        task.completedAt = null;
+    } else if (c.queued) {
+        task.status = 'queued';
+        task.completedAt = null;
+        if (!task.queuePosition) task.queuePosition = 1;
+        if (Number(task.queueWaitSec) <= 0) task.queueWaitSec = c.queued * 180;
+        if (!task.queueNo) task.queueNo = 'Q-' + getTaskNowStr().slice(5, 10).replace('-', '') + '-' + String(c.queued).padStart(3, '0');
+    } else if (c.completed === n) {
+        task.status = 'completed';
+        task.progress = 100;
+        task.completedAt = task.completedAt || getTaskNowStr();
+        task.cancelledAt = null;
+    } else if (c.completed > 0 && (c.failed > 0 || c.cancelled > 0)) {
+        task.status = 'partial';
+        task.completedAt = task.completedAt || getTaskNowStr();
+    } else if (c.failed > 0) {
+        task.status = 'failed';
+        task.completedAt = task.completedAt || getTaskNowStr();
+    } else if (c.cancelled === n) {
+        task.status = 'cancelled';
+        task.completedAt = null;
+        task.cancelledAt = task.cancelledAt || getTaskNowStr();
+    }
+    if (task.status !== 'queued') { task.queuePosition = null; task.queueWaitSec = null; task.queueNo = ''; }
+    return task;
 }
 
 function cancelTask(taskId) {
@@ -6676,6 +6776,57 @@ function retryTask(taskId) {
     addAuditLog('任务', t.taskName, fromLabel, '重新排队', '运营管理员手动重试任务（' + t.tenantName + '），重试 ' + targets.length + ' 条视频');
     saveData(); syncTenantTodayFromTasks(); renderTasks();
     toast('任务「' + t.taskName + '」已重新加入队列（第 1 位）', 'success');
+    if (document.getElementById('taskDrawer').classList.contains('show')) openTaskDetail(taskId);
+}
+
+// 取消单个子任务（排队中取消不扣费；生成中取消不扣未完成部分）
+function cancelSubTask(taskId, subId) {
+    var t = AppState.opsTasks.find(function(x) { return x.taskId === taskId; });
+    if (!t) return;
+    var st = (t.subTasks || []).find(function(x) { return Number(x.id) === Number(subId); });
+    if (!st) return;
+    if (st.status !== 'queued' && st.status !== 'generating') { toast('仅排队中或生成中的子任务可取消', 'error'); return; }
+    var wasQueued = st.status === 'queued';
+    showConfirm('取消任务（子任务）',
+        '确定要取消「' + t.taskName + '」的子任务 #' + st.id + ' 吗？（属于 ' + t.tenantName + '）' +
+        (wasQueued ? '该子任务仍在排队中，取消后不扣积分。' : '取消后已完成部分照常计费，未完成部分不扣积分。'),
+        '⛔', function() {
+            var fromLabel = getTaskStatusLabel(st.status);
+            var billedBefore = Number(st.cost) || 0;
+            st.status = 'cancelled';
+            st.cost = 0;
+            st.billableSeconds = 0;
+            st.progress = 0;
+            st.error = null;
+            recalcTaskBySubTasks(t);
+            addAuditLog('任务', t.taskName + ' #' + st.id, fromLabel, '已取消',
+                '运营管理员手动取消子任务（' + t.tenantName + '），计费 ' + (Number(st.cost) || 0) + ' 积分' +
+                (wasQueued ? '（排队中取消不扣费）' : '（未完成部分不扣费）') +
+                (billedBefore !== (Number(st.cost) || 0) ? '，取消前计费 ' + billedBefore + ' 积分' : ''));
+            saveData(); syncTenantTodayFromTasks(); renderTasks();
+            toast('子任务 #' + st.id + ' 已取消' + (wasQueued ? '，未扣积分' : ''), 'error');
+            if (document.getElementById('taskDrawer').classList.contains('show')) openTaskDetail(taskId);
+        });
+}
+
+// 重试单个子任务
+function retrySubTask(taskId, subId) {
+    var t = AppState.opsTasks.find(function(x) { return x.taskId === taskId; });
+    if (!t) return;
+    var st = (t.subTasks || []).find(function(x) { return Number(x.id) === Number(subId); });
+    if (!st) return;
+    if (st.status !== 'failed' && st.status !== 'cancelled') { toast('仅失败或已取消的子任务可重试', 'error'); return; }
+    var fromLabel = getTaskStatusLabel(st.status);
+    st.status = 'queued';
+    st.error = null;
+    st.progress = 0;
+    st.cost = 0;
+    st.billableSeconds = 0;
+    recalcTaskBySubTasks(t);
+    addAuditLog('任务', t.taskName + ' #' + st.id, fromLabel, '重新排队',
+        '运营管理员手动重试子任务（' + t.tenantName + '），已重新加入队列');
+    saveData(); syncTenantTodayFromTasks(); renderTasks();
+    toast('子任务 #' + st.id + ' 已重新加入队列', 'success');
     if (document.getElementById('taskDrawer').classList.contains('show')) openTaskDetail(taskId);
 }
 
@@ -6970,7 +7121,13 @@ function previewSubTask(taskId, subId) {
         ['视频时长', (st.duration > 0 ? st.duration + 's' : '-')],
         ['计费时长', (st.billableSeconds > 0 ? st.billableSeconds + 's' : '不计费')],
         ['消耗积分', (st.cost > 0 ? st.cost : 0) + ' 积分（' + getSubUnitPrice(t, st) + ' 积分/秒）'],
-        ['开始 / 完成', (st.startedAt || t.startedAt || '-') + ' / ' + (st.completedAt || t.completedAt || '-')]
+        ['开始 / 完成', (function() {
+            var subs = t.subTasks || [];
+            var idx = 0;
+            for (var i = 0; i < subs.length; i++) { if (Number(subs[i].id) === Number(st.id)) { idx = i; break; } }
+            var rg = getSubTimeRange(t, st, idx, subs.length);
+            return rg.start + ' / ' + rg.end;
+        })()]
     ].map(function(pair) {
         return '<div style="display:flex;gap:8px"><span style="color:var(--text-muted);width:84px;flex:none">' + pair[0] + '</span><span style="flex:1;min-width:0">' + pair[1] + '</span></div>';
     }).join('');
