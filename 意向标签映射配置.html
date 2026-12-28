@@ -164,6 +164,14 @@
   .tag-blue { color: #1d4ed8; background: var(--primary-light); border-color: #bfdbfe; }
   .tag-gray { color: #4b5563; background: #f3f4f6; border-color: #e5e7eb; }
   .tag-red { color: #b91c1c; background: var(--danger-bg); border-color: var(--danger-border); }
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px;
+    border-radius: 10px; font-size: 11px; font-weight: 500; line-height: 1;
+    white-space: nowrap; flex-shrink: 0; cursor: default; user-select: none;
+  }
+  .status-badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .status-badge.on { color: #15803d; background: #ecfdf5; }
+  .status-badge.off { color: #6b7280; background: #f3f4f6; }
   .code-chip {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 24px; height: 22px; padding: 0 6px; border-radius: 4px;
@@ -470,7 +478,6 @@
         <div class="stat-pills">
           <span class="stat-pill clickable" onclick="App.quickFilterStatus('pending')" title="点击快速筛选全部待映射项">待映射原码 <strong id="statPending" style="color:#b45309;">0</strong></span>
           <span class="stat-pill clickable" onclick="App.quickFilterStatus('mapped')" title="点击快速筛选已映射项">已映射 <strong id="statMapped" style="color:#15803d;">0</strong></span>
-          <span class="stat-pill">启用中意向 <strong id="statDict">0</strong></span>
         </div>
         <div>
           <button class="btn-link muted" onclick="App.resetFilters()">重置筛选条件</button>
@@ -784,7 +791,6 @@
     document.getElementById('pendingBadge').textContent = totalPending;
     document.getElementById('statPending').textContent = totalPending;
     document.getElementById('statMapped').textContent = totalMapped;
-    document.getElementById('statDict').textContent = enabledDict(state.tenantId).length;
 
     document.getElementById('currentTenantName').textContent = TENANTS[state.tenantId].name;
 
@@ -856,8 +862,8 @@
         '<div class="script-item-title">' +
           '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(s.title) + '</span>' +
           (s.scriptStatus === '启用'
-            ? '<span class="tag tag-green" style="flex-shrink:0;">启用</span>'
-            : '<span class="tag tag-gray" style="flex-shrink:0;">停用</span>') +
+            ? '<span class="status-badge on">启用</span>'
+            : '<span class="status-badge off">停用</span>') +
         '</div>' +
         '<div class="script-item-meta">' +
           '<span>' + esc(PLATFORMS[s.source].short) + ' · ' + esc(s.appCode) + '</span>' +
@@ -891,7 +897,7 @@
               '<span>平台：<b>' + esc(PLATFORMS[curScript.source].label) + '</b></span>' +
               '<span>账号：<b class="mono">' + esc(curScript.appCode) + '</b></span>' +
               '<span>所属行业：<b>' + esc(curScript.industry) + '</b></span>' +
-              '<span>话术状态：<b style="color:' + (curScript.scriptStatus === '启用' ? 'var(--success)' : 'var(--muted)') + ';">' + esc(curScript.scriptStatus) + '</b></span>' +
+              '<span style="display:inline-flex;align-items:center;gap:6px;">话术状态：' + (curScript.scriptStatus === '启用' ? '<span class="status-badge on">启用</span>' : '<span class="status-badge off">停用</span>') + '</span>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -1801,8 +1807,125 @@
     );
   }
 
+  // ---------- 从欣叭（XinBa）同步话术与原始意向标签 ----------
+  const xinbaSyncRounds = {};
+  const syncedScriptIds = new Set();
+  function nextXbScriptId() {
+    let max = 1000;
+    scripts.forEach(s => { const m = s.id.match(/^TPL-(\d+)$/); if (m) max = Math.max(max, parseInt(m[1], 10)); });
+    return 'TPL-' + (max + 1);
+  }
+  function simulateSyncFromXinBa() {
+    const tid = state.tenantId;
+    const round = xinbaSyncRounds[tid] || 0;
+    xinbaSyncRounds[tid] = round + 1;
+    const t = nowStr();
+    const isEdu = tid === 'T1002';
+
+    const batches = [
+      {
+        script: {
+          title: isEdu ? '寒假班招生外呼话术' : '年末回馈外呼话术',
+          appCode: isEdu ? 'XB' : 'XBJZBPO',
+          industry: isEdu ? '301 · 教育培训' : '102 · 金融信贷',
+          rawItems: isEdu
+            ? [['C_INT_01', '想了解寒假班课程安排'], ['C_INT_02', '询问课时费用和优惠'], ['C_INT_03', '同意预约免费试听课'], ['C_INT_04', '孩子暂时没空，下学期再说'], ['C_INT_05', '已经在其他机构报名'], ['C_INT_06', '现在开会不方便接电话'], ['C_INT_07', '让孩子妈妈稍后回电'], ['C_INT_08', '打错了，家里没有学生'], ['C_INT_09', '别再打电话推销了'], ['C_INT_10', '智能语音助理自动接听']]
+            : [['INT_01', '有贷款需求，询问利率'], ['INT_02', '额度满意，准备申请'], ['INT_03', '想对比其他银行产品'], ['INT_04', '利息太高，暂不考虑'], ['INT_05', '已办理同类贷款'], ['INT_06', '现在不方便说话'], ['INT_07', '下周发工资后再联系'], ['INT_08', '号码打错不是本人'], ['INT_09', '要求不要再打电话'], ['INT_10', '机器人语音自动回复']]
+        },
+        extraToExisting: [['SMS_REQ', '要求发送短信介绍'], ['CB_TIME', '约定具体时间回访']]
+      },
+      {
+        script: {
+          title: isEdu ? '试听课到课提醒话术' : '老客额度提升回访话术',
+          appCode: isEdu ? 'XBJZBPO' : 'XB',
+          industry: isEdu ? '301 · 教育培训' : '105 · 消费金融',
+          rawItems: isEdu
+            ? [['REM_01', '确认准时到课'], ['REM_02', '临时有事改期'], ['REM_03', '询问上课地址']]
+            : [['CR_01', '同意提升额度'], ['CR_02', '想了解提额条件'], ['CR_03', '暂不需要提额']]
+        },
+        extraToExisting: [['NIGHT_CB', '要求晚上再联系']]
+      }
+    ];
+
+    const payload = batches[round] || null;
+    const addedScripts = [];
+    const addedExistingItems = [];
+
+    scripts.forEach(s => {
+      if (s.tenantId === tid && s.source === 'XinBa') s.syncTime = t;
+    });
+
+    if (payload) {
+      const id = nextXbScriptId();
+      const ns = {
+        id, title: payload.script.title, source: 'XinBa', appCode: payload.script.appCode, tenantId: tid,
+        industry: payload.script.industry, scriptStatus: '启用',
+        blockRule: '上游默认策略', highIntent: '开启', assistantFlag: '开启',
+        syncTime: t,
+        items: payload.script.rawItems.map(([code, desc]) => mkItem(code, desc, '', '', '', '', '', t))
+      };
+      scripts.unshift(ns);
+      syncedScriptIds.add(id);
+      addedScripts.push(ns);
+
+      const targetScript = scripts.find(s => s.tenantId === tid && s.source === 'XinBa' && !syncedScriptIds.has(s.id));
+      if (targetScript) {
+        payload.extraToExisting.forEach(([code, desc]) => {
+          if (!targetScript.items.some(i => i.rawCode === code)) {
+            const it = mkItem(code, desc, '', '', '', '', '', t);
+            targetScript.items.push(it);
+            addedExistingItems.push({ script: targetScript, item: it });
+          }
+        });
+      }
+    }
+
+    render();
+
+    const newCount = addedScripts.length;
+    const totalNewTags = addedScripts.reduce((n, s) => n + s.items.length, 0) + addedExistingItems.length;
+    const firstNewScriptId = newCount ? addedScripts[0].id : '';
+
+    const newScriptRows = addedScripts.map(s =>
+      '<tr><td><b>' + esc(s.title) + '</b></td><td class="mono">' + esc(s.id) + '</td><td class="mono">' + esc(s.appCode) + '</td>' +
+      '<td>' + s.items.length + ' 个</td><td><span class="tag tag-orange">待映射 ' + s.items.filter(i => !i.swCode).length + '</span></td></tr>'
+    ).join('');
+    const existRows = addedExistingItems.map(x =>
+      '<tr><td>' + esc(x.script.title) + '</td><td><span class="raw-code">' + esc(x.item.rawCode) + '</span></td><td>' + esc(x.item.desc) + '</td><td><span class="tag tag-orange">待映射</span></td></tr>'
+    ).join('');
+
+    showModal(
+      modalHeader('同步结果 · 欣叭（XinBa）话术与意向标签') +
+      '<div class="modal-body">' +
+        (totalNewTags
+          ? '<div class="alert alert-success" style="margin-bottom:14px;">✓ 本次从欣叭（XinBa）拉取完成：新增话术 <b>' + newCount + '</b> 个、新增原始意向标签 <b>' + totalNewTags + '</b> 个。新拉取的意向标签均为「待映射」，已有映射关系不受影响。</div>'
+          : '<div class="alert alert-info" style="margin-bottom:14px;">已与欣叭（XinBa）完成同步，本次无新增话术或原始意向标签，已刷新同步时间。</div>') +
+        (newScriptRows
+          ? '<div class="section-block"><div class="section-title">新增话术（' + newCount + '）</div>' +
+            '<div class="scroll-table"><table class="tbl"><thead><tr><th>话术名称</th><th>话术 ID</th><th>账号</th><th>意向标签数</th><th>映射进度</th></tr></thead><tbody>' + newScriptRows + '</tbody></table></div></div>'
+          : '') +
+        (existRows
+          ? '<div class="section-block"><div class="section-title">已有话术新增意向标签（' + addedExistingItems.length + '）</div>' +
+            '<div class="scroll-table"><table class="tbl"><thead><tr><th>所属话术</th><th>原码</th><th>欣叭描述</th><th>处理状态</th></tr></thead><tbody>' + existRows + '</tbody></table></div></div>'
+          : '') +
+      '<div class="modal-foot"><span class="muted small">同步来源：欣叭（XinBa）· 当前租户</span>' +
+        '<div class="modal-foot-right"><button class="btn" onclick="App.closeModal()">关闭</button>' +
+        (firstNewScriptId ? '<button class="btn btn-primary" onclick="App.goSyncResultScript(\'' + esc(firstNewScriptId) + '\')">去配置新话术意向</button>' : '') +
+        '</div></div>',
+      'modal-lg'
+    );
+  }
+  function goSyncResultScript(scriptId) {
+    closeModal();
+    state.filters = { platform: '', appCode: '', scriptStatus: '', itemStatus: '', unifiedCode: '', keyword: '' };
+    state.selectedScriptId = scriptId;
+    state.selected.clear();
+    render();
+  }
+
   // ---------- 公开事件接口 ----------
   window.App = {
+    goSyncResultScript,
     previewTenant,
     onBatchRowSelect,
     selectVisiblePending,
@@ -1879,11 +2002,7 @@
     filterByRefs, jumpToItem,
     openDictModal, submitDict, openToggleDictModal, confirmEnableDict, confirmDisableDict,
     openDeleteDictModal, confirmDeleteDict, openDictLogs,
-    simulateSync() {
-      scripts.filter(s => s.tenantId === state.tenantId).forEach(s => { s.syncTime = nowStr(); });
-      render();
-      toast('已从上游同步最新话术与原码（当前演示环境无新增原码）', 'success');
-    }
+    simulateSync() { simulateSyncFromXinBa(); },
   };
 
   // 键盘 Esc 关闭弹窗/抽屉
