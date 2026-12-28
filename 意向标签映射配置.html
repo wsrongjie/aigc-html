@@ -469,14 +469,14 @@
         <div class="filter-item">
           <label>关键词</label>
           <div class="filter-actions">
-            <input id="fKeyword" class="input" placeholder="话术名称 / ID / 原码" onkeydown="if(event.key==='Enter') App.onFilterChange('keyword')">
+            <input id="fKeyword" class="input" placeholder="话术名称 / ID / 意向标签" onkeydown="if(event.key==='Enter') App.onFilterChange('keyword')">
             <button class="btn btn-primary" onclick="App.onFilterChange('keyword')" style="padding:0 11px;">查询</button>
           </div>
         </div>
       </div>
       <div class="filter-bottom">
         <div class="stat-pills">
-          <span class="stat-pill clickable" onclick="App.quickFilterStatus('pending')" title="点击快速筛选全部待映射项">待映射原码 <strong id="statPending" style="color:#b45309;">0</strong></span>
+          <span class="stat-pill clickable" onclick="App.quickFilterStatus('pending')" title="点击快速筛选全部待映射项">待映射意向标签 <strong id="statPending" style="color:#b45309;">0</strong></span>
           <span class="stat-pill clickable" onclick="App.quickFilterStatus('mapped')" title="点击快速筛选已映射项">已映射 <strong id="statMapped" style="color:#15803d;">0</strong></span>
         </div>
         <div>
@@ -521,9 +521,9 @@
   const CURRENT_USER = '产品演示（我）';
 
   const PLATFORMS = {
-    XinBa: { label: 'XinBa（欣叭）', short: '欣叭', descHeader: '欣叭描述', accounts: ['XB', 'XBBPO', 'XBJZBPO'] },
-    Tianrun: { label: 'Tianrun（天润融通·示例）', short: '天润融通', descHeader: '平台描述', accounts: ['TR_MAIN', 'TR_BPO'] },
-    SelfBuilt: { label: 'SelfBuilt（自建外呼·示例）', short: '自建外呼', descHeader: '平台描述', accounts: ['SB_CORE', 'SB_BPO'] }
+    XinBa: { label: 'XinBa（欣叭）', short: '欣叭', descHeader: '意向描述', accounts: ['XB', 'XBBPO', 'XBJZBPO'] },
+    Tianrun: { label: 'Tianrun（天润融通·示例）', short: '天润融通', descHeader: '意向描述', accounts: ['TR_MAIN', 'TR_BPO'] },
+    SelfBuilt: { label: 'SelfBuilt（自建外呼·示例）', short: '自建外呼', descHeader: '意向描述', accounts: ['SB_CORE', 'SB_BPO'] }
   };
 
   const TENANTS = {
@@ -576,7 +576,7 @@
   };
 
   function mkHistory(syncBy, syncTime, swCode, by, time, remark, actionLabel) {
-    const h = [{ time: syncTime, by: syncBy, action: '上游同步原码', from: '—', to: '待映射', reason: '同步上游话术原始意向' }];
+    const h = [{ time: syncTime, by: syncBy, action: '上游同步意向标签', from: '—', to: '待映射', reason: '同步上游话术意向标签' }];
     if (swCode) {
       const d = getDict(swCode);
       h.push({ time, by, action: actionLabel || '选择并确认', from: '待映射', to: d ? (d.code + ' ' + d.name) : swCode, reason: remark || '—' });
@@ -599,7 +599,7 @@
     {
       id: 'TPL-1001', title: '话术甲', source: 'XinBa', appCode: 'XBJZBPO', tenantId: 'T1001',
       industry: '102 · 金融信贷', scriptStatus: '启用',
-      blockRule: '明确拒绝 2 次自动拉黑', highIntent: '开启（原码 A）', assistantFlag: '开启',
+      blockRule: '明确拒绝 2 次自动拉黑', highIntent: '开启（意向标签 A）', assistantFlag: '开启',
       syncTime: '2026-12-28 09:30:12',
       items: [
         mkItem('A', '希望继续了解', 'A', '张伟', '2026-12-27 16:20:11', '客户主动询问产品细节', '选择并确认'),
@@ -633,7 +633,7 @@
     {
       id: 'TPL-1002', title: '少儿编程体验课邀约', source: 'XinBa', appCode: 'XB', tenantId: 'T1002',
       industry: '301 · 教育培训', scriptStatus: '启用',
-      blockRule: '投诉原码立即拉黑', highIntent: '开启（原码 AGREE）', assistantFlag: '关闭',
+      blockRule: '投诉意向标签立即拉黑', highIntent: '开启（意向标签 AGREE）', assistantFlag: '关闭',
       syncTime: '2026-12-28 09:30:12',
       items: [
         mkItem('AGREE', '同意预约试听课', 'A', '周老师', '2026-12-27 10:12:30', '家长同意周六上午带孩子来试听', '选择并确认'),
@@ -646,7 +646,7 @@
     {
       id: 'TR-8830', title: '秋季班老带新回访', source: 'Tianrun', appCode: 'TR_BPO', tenantId: 'T1002',
       industry: '301 · 教育培训', scriptStatus: '启用',
-      blockRule: '反感原码拉黑', highIntent: '开启（R_01）', assistantFlag: '关闭',
+      blockRule: '反感意向标签拉黑', highIntent: '开启（R_01）', assistantFlag: '关闭',
       syncTime: '2026-12-28 09:25:00',
       items: [
         mkItem('R_01', '有兴趣了解活动', '', '', '', '', ''),
@@ -671,7 +671,7 @@
     if (it.swCode) {
       const d = getDict(it.swCode, s.tenantId);
       const lastEntry = it.history[it.history.length - 1];
-      if (d && lastEntry && lastEntry.action !== '上游同步原码') lastEntry.to = d.code + ' ' + d.name;
+      if (d && lastEntry && lastEntry.action !== '上游同步意向标签') lastEntry.to = d.code + ' ' + d.name;
     }
   }));
 
@@ -874,7 +874,7 @@
 
     let rightHtml = '';
     if (!curScript) {
-      rightHtml = '<div class="empty-state" style="padding-top:140px;"><div class="empty-icon">☰</div><div>请选择左侧话术查看待映射的原码明细</div></div>';
+      rightHtml = '<div class="empty-state" style="padding-top:140px;"><div class="empty-icon">☰</div><div>请选择左侧话术查看待映射的意向标签明细</div></div>';
     } else {
       const curFiltered = curScript.items.filter(it => itemMatch(it, true));
       const allPend = curScript.items.filter(i => !i.swCode).length;
@@ -923,14 +923,14 @@
   }
   function renderScriptItemsTable(script, items, descHeader) {
     if (!items.length) {
-      return '<div class="empty-state"><div class="empty-icon">✓</div><div>当前筛选条件下暂无明细</div><button class="btn-link" onclick="App.setItemStatus(\'\')">查看全部原码</button></div>';
+      return '<div class="empty-state"><div class="empty-icon">✓</div><div>当前筛选条件下暂无明细</div><button class="btn-link" onclick="App.setItemStatus(\'\')">查看全部意向标签</button></div>';
     }
     const allChecked = items.every(it => state.selected.has(makeItemId(script, it)));
     const rows = items.map(it => itemRowHtml(script, it, false, descHeader)).join('');
     return '<div class="table-wrap"><table class="tbl">' +
       '<thead><tr>' +
         '<th style="width:36px;"><input type="checkbox" ' + (allChecked ? 'checked' : '') + ' onchange="App.toggleSelectScriptAll(\'' + esc(script.id) + '\', this.checked)" title="全选当前列表"></th>' +
-        '<th style="width:100px;">原码</th>' +
+        '<th style="width:110px;">意向标签</th>' +
         '<th>' + esc(descHeader) + '</th>' +
         '<th style="width:96px;">处理状态</th>' +
         '<th style="width:180px;">时微意向</th>' +
@@ -1031,7 +1031,7 @@
           '<div class="kv-grid">' +
             '<div class="kv-item"><div class="k">处理状态</div><div class="v">' + statusTag(it) + '</div></div>' +
             '<div class="kv-item"><div class="k">时微统一意向</div><div class="v">' + swLabelHtml(it.swCode, s.tenantId) + '</div></div>' +
-            '<div class="kv-item"><div class="k">原始意向编码</div><div class="v mono">' + esc(it.rawCode) + '</div></div>' +
+            '<div class="kv-item"><div class="k">意向标签</div><div class="v mono">' + esc(it.rawCode) + '</div></div>' +
             '<div class="kv-item"><div class="k">平台意向描述</div><div class="v">' + esc(it.desc) + '</div></div>' +
             '<div class="kv-item"><div class="k">上次操作人</div><div class="v">' + esc(it.lastTime ? it.lastBy : '—') + '</div></div>' +
             '<div class="kv-item"><div class="k">上次操作时间</div><div class="v">' + esc(it.lastTime || '—') + '</div></div>' +
@@ -1113,7 +1113,7 @@
       modalHeader(isChange ? '修改时微意向' : '选择时微意向') +
       '<div class="modal-body">' +
         '<div class="simple-source">' +
-          '<div>原始意向：<span class="raw-code">' + esc(it.rawCode) + '</span> <b style="margin-left:4px;">' + esc(it.desc) + '</b></div>' +
+          '<div>意向标签：<span class="raw-code">' + esc(it.rawCode) + '</span> <b style="margin-left:4px;">' + esc(it.desc) + '</b></div>' +
           '<div class="sub">所属话术：' + esc(s.title) + '（' + esc(PLATFORMS[s.source].short) + ' · ' + esc(s.appCode) + '）</div>' +
         '</div>' +
         (isChange
@@ -1246,7 +1246,7 @@
       modalHeader('解除意向映射') +
       '<div class="modal-body">' +
         '<div class="simple-source">' +
-          '<div>原始意向：<span class="raw-code">' + esc(it.rawCode) + '</span> <b style="margin-left:4px;">' + esc(it.desc) + '</b></div>' +
+          '<div>意向标签：<span class="raw-code">' + esc(it.rawCode) + '</span> <b style="margin-left:4px;">' + esc(it.desc) + '</b></div>' +
           '<div class="sub">所属话术：' + esc(s.title) + '</div>' +
         '</div>' +
         '<div class="form-group">' +
@@ -1287,7 +1287,7 @@
     toast('已解除映射，' + found.item.rawCode + ' 已回到“待映射”', 'success');
   }
 
-  // ---------- 批量打标（逐行为选中的原始意向分别配置时微意向） ----------
+  // ---------- 批量打标（逐行为选中的意向标签分别配置时微意向） ----------
   function getCurrentVisiblePairs() {
     const s = scripts.find(x => x.id === state.selectedScriptId && x.tenantId === state.tenantId);
     if (!s) return [];
@@ -1363,7 +1363,7 @@
       '<div class="modal-body">' +
         '<div class="simple-source" style="padding:8px 12px;margin-bottom:12px;">话术：<b>' + esc(curScriptTitleForBatch(pairs)) + '</b></div>' +
         '<div class="scroll-table" style="max-height:360px;"><table class="tbl"><thead><tr>' +
-          '<th style="width:110px;">原码</th><th style="width:140px;">平台原描述</th><th style="width:100px;">处理状态</th><th style="width:235px;">时微意向</th><th>判定说明</th>' +
+          '<th style="width:110px;">意向标签</th><th style="width:140px;">意向描述</th><th style="width:100px;">处理状态</th><th style="width:235px;">时微意向</th><th>判定说明</th>' +
         '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
         '<div class="form-group" style="margin-top:14px;margin-bottom:10px;">' +
           '<input id="batchReason" class="input" placeholder="操作备注（选填）">' +
@@ -1460,12 +1460,12 @@
     state.selected.clear();
     render();
 
-    const sRows = successList.map(x => '<tr><td>' + esc(x.script.title) + '<div class="sub-line">原码 <span class="mono">' + esc(x.item.rawCode) + '</span></div></td>' +
+    const sRows = successList.map(x => '<tr><td>' + esc(x.script.title) + '<div class="sub-line">意向标签 <span class="mono">' + esc(x.item.rawCode) + '</span></div></td>' +
       '<td>' + esc(x.item.desc) + '</td>' +
       '<td>' + (x.isNew ? '<span class="tag tag-green">新增映射</span>' : '<span class="tag tag-blue">改标</span>') + '</td>' +
       '<td>' + esc(x.oldLabel) + '</td>' +
       '<td>' + swLabelHtml(x.target, x.script.tenantId) + '</td></tr>').join('');
-    const kRows = skipList.map(x => '<tr><td>' + esc(x.script.title) + '<div class="sub-line">原码 <span class="mono">' + esc(x.item.rawCode) + '</span></div></td><td>' + esc(x.item.desc) + '</td><td class="muted small">' + esc(x.reason) + '</td></tr>').join('');
+    const kRows = skipList.map(x => '<tr><td>' + esc(x.script.title) + '<div class="sub-line">意向标签 <span class="mono">' + esc(x.item.rawCode) + '</span></div></td><td>' + esc(x.item.desc) + '</td><td class="muted small">' + esc(x.reason) + '</td></tr>').join('');
     const newCount = successList.filter(x => x.isNew).length;
     const editCount = successList.length - newCount;
 
@@ -1475,11 +1475,11 @@
         '<div class="alert alert-success" style="margin-bottom:14px;font-size:13px;">✓ 提交完成：新增映射 <b>' + newCount + '</b> 条、修改映射 <b>' + editCount + '</b> 条' + (skipList.length ? '，跳过（未提交）<b>' + skipList.length + '</b> 条' : '') + '。</div>' +
         '<div class="section-block">' +
           '<div class="section-title">成功明细（' + successList.length + '）</div>' +
-          (successList.length ? '<div class="scroll-table"><table class="tbl"><thead><tr><th>话术 / 原码</th><th>平台描述</th><th>操作类型</th><th>原时微意向</th><th>新时微意向</th></tr></thead><tbody>' + sRows + '</tbody></table></div>' : '<div class="muted small">无成功明细</div>') +
+          (successList.length ? '<div class="scroll-table"><table class="tbl"><thead><tr><th>话术 / 意向标签</th><th>意向描述</th><th>操作类型</th><th>原时微意向</th><th>新时微意向</th></tr></thead><tbody>' + sRows + '</tbody></table></div>' : '<div class="muted small">无成功明细</div>') +
         '</div>' +
         '<div class="section-block">' +
           '<div class="section-title">未提交 / 跳过明细（' + skipList.length + '）</div>' +
-          (skipList.length ? '<div class="scroll-table"><table class="tbl"><thead><tr><th>话术 / 原码</th><th>平台描述</th><th>说明</th></tr></thead><tbody>' + kRows + '</tbody></table></div>' : '<div class="muted small">无</div>') +
+          (skipList.length ? '<div class="scroll-table"><table class="tbl"><thead><tr><th>话术 / 意向标签</th><th>意向描述</th><th>说明</th></tr></thead><tbody>' + kRows + '</tbody></table></div>' : '<div class="muted small">无</div>') +
         '</div>' +
       '</div>' +
       '<div class="modal-foot"><span></span>' +
@@ -1509,7 +1509,7 @@
           '当前共有 <b>' + refs.length + '</b> 条生效映射正在引用该标签（统一意向为 <span class="mono">' + esc(code) + '</span>）。' +
           (refs.length ? ' 需先改映射或解除引用后，才能停用该标签。' : ' 当前无生效引用，可正常停用。') +
         '</div>' +
-        (refs.length ? '<div class="scroll-table" style="max-height:320px;"><table class="tbl"><thead><tr><th>平台/账号</th><th>话术</th><th>原码与描述</th><th>快捷处理</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="muted" style="padding:18px 0;text-align:center;">暂无引用明细</div>') +
+        (refs.length ? '<div class="scroll-table" style="max-height:320px;"><table class="tbl"><thead><tr><th>平台/账号</th><th>话术</th><th>意向标签与描述</th><th>快捷处理</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="muted" style="padding:18px 0;text-align:center;">暂无引用明细</div>') +
       '</div>' +
       '<div class="modal-foot"><span class="muted small">历史引用标记：' + (d.everReferenced ? '曾产生过引用（不可删除）' : '从未被引用（可删除）') + '</span>' +
         '<div class="modal-foot-right">' +
@@ -1640,7 +1640,7 @@
         (refs.length
           ? '<div class="alert alert-danger" style="margin-bottom:12px;"><div>⚠ <b>当前仍有 ' + refs.length + ' 条生效映射正在使用该标签，不可停用。</b><br>按规则须先将相关映射“改标”到其他标签或“解除”引用，再执行停用。</div></div>' +
             '<div class="section-title">正在使用中的映射明细 <span class="muted small" style="font-weight:400;">（可点击右上角在映射页筛选处理）</span></div>' +
-            '<div class="scroll-table"><table class="tbl"><thead><tr><th>平台</th><th>话术</th><th>原码</th><th>时微意向</th></tr></thead><tbody>' + refRows + '</tbody></table></div>'
+            '<div class="scroll-table"><table class="tbl"><thead><tr><th>平台</th><th>话术</th><th>意向标签</th><th>时微意向</th></tr></thead><tbody>' + refRows + '</tbody></table></div>'
           : '<div class="alert alert-success" style="margin-bottom:12px;">✓ 当前生效映射引用数为 <b>0</b>，满足停用条件。</div>' +
             '<p class="muted small" style="margin:0;">停用后：新映射的下拉框不再展示该标签；历史操作记录仍保留，后续可重新启用。</p>') +
       '</div>' +
@@ -1740,7 +1740,7 @@
       modalHeader('原型说明（本弹窗不属于正式页面功能）') +
       '<div class="modal-body">' +
         '<div class="proto-note-grid">' +
-          '<div class="proto-note-item"><h4>一、给研发的规则口径（正式界面已去掉解释文字，规则以此处为准）</h4><p>1. <b>多租户隔离</b>：<span class="mono">tenant_id</span> 从登录会话获取（后端不可信前端传参），页内无切换入口。字典唯一键 <span class="mono">(tenant_id, potential_sw)</span>；意向映射表需补 <span class="mono">tenant_id</span>，唯一键 <span class="mono">(tenant_id, source, template_id, potential)</span>，关联字典按 <span class="mono">tenant_id + potential_sw</span> 查询。<br>2. <b>单条映射 / 改标 / 解除</b>：待映射点「选择并确认」只需选时微意向即可保存；已映射点「改标」须改选其他标签并填修改原因（Excel 规则）；「解除」须填原因，解除后回到待映射（清空 <span class="mono">potential_sw</span>）。原因存储建议映射表加 <span class="mono">last_reason</span> 或建操作日志表。判定说明取字典 <span class="mono">remark</span>。<br>3. <b>批量打标</b>：勾选部分或全选后打开（未勾选时默认带入当前话术列表全部明细）。每行独立选择时微意向（待映射可空，已映射默认当前值且不可置空）。<b>只提交有变化的记录</b>（新增 + 改标），未选目标的待映射项和未改动的已映射项不提交。接口入参用明细数组 <span class="mono">[{template_id, potential, potential_sw}, ...]</span>，并返回成功/未提交明细。注意：此规则已覆盖原 Excel“只批量处理待映射项”，写需求文档时需同步修改。<br>4. <b>时微意向库</b>：列表仅展示意向标签（<span class="mono">potential_sw</span>）、意向名称（<span class="mono">potential_description_sw</span>，不可空）、判定说明（<span class="mono">remark</span>）、操作（修改/删除）。无启停状态；意向标签（编码）在租户内唯一、修改时不可改编码，只能改名称与判定说明，映射页名称随字典同步。<b>删除不做关联映射校验</b>，二次确认后直接逻辑删除（<span class="mono">is_deleted=1</span>）并记录操作日志；若被删标签仍被映射引用，映射列表保留原编码并红字提示「标签已删除」，可改标或解除，候选下拉不再出现该标签。<br>5. <b>业务意向映射配置</b>：操作列仅保留「选择并确认」（待映射）/「改标」「解除」（已映射），<b>不提供详情入口</b>。<br>6. <b>并发与只读</b>：映射保存按版本号做乐观锁，版本不一致拒绝覆盖并提示刷新；话术与原码均来自上游同步，页面只读。</p></div>' +
+          '<div class="proto-note-item"><h4>一、给研发的规则口径（正式界面已去掉解释文字，规则以此处为准）</h4><p>1. <b>多租户隔离</b>：<span class="mono">tenant_id</span> 从登录会话获取（后端不可信前端传参），页内无切换入口。字典唯一键 <span class="mono">(tenant_id, potential_sw)</span>；意向映射表需补 <span class="mono">tenant_id</span>，唯一键 <span class="mono">(tenant_id, source, template_id, potential)</span>，关联字典按 <span class="mono">tenant_id + potential_sw</span> 查询。<br>2. <b>单条映射 / 改标 / 解除</b>：待映射点「选择并确认」只需选时微意向即可保存；已映射点「改标」须改选其他标签并填修改原因（Excel 规则）；「解除」须填原因，解除后回到待映射（清空 <span class="mono">potential_sw</span>）。原因存储建议映射表加 <span class="mono">last_reason</span> 或建操作日志表。判定说明取字典 <span class="mono">remark</span>。<br>3. <b>批量打标</b>：勾选部分或全选后打开（未勾选时默认带入当前话术列表全部明细）。每行独立选择时微意向（待映射可空，已映射默认当前值且不可置空）。<b>只提交有变化的记录</b>（新增 + 改标），未选目标的待映射项和未改动的已映射项不提交。接口入参用明细数组 <span class="mono">[{template_id, potential, potential_sw}, ...]</span>，并返回成功/未提交明细。注意：此规则已覆盖原 Excel“只批量处理待映射项”，写需求文档时需同步修改。<br>4. <b>时微意向库</b>：列表仅展示意向标签（<span class="mono">potential_sw</span>）、意向名称（<span class="mono">potential_description_sw</span>，不可空）、判定说明（<span class="mono">remark</span>）、操作（修改/删除）。无启停状态；意向标签（编码）在租户内唯一、修改时不可改编码，只能改名称与判定说明，映射页名称随字典同步。<b>删除不做关联映射校验</b>，二次确认后直接逻辑删除（<span class="mono">is_deleted=1</span>）并记录操作日志；若被删标签仍被映射引用，映射列表保留原编码并红字提示「标签已删除」，可改标或解除，候选下拉不再出现该标签。<br>5. <b>业务意向映射配置</b>：上游原码列显示名称为「意向标签」（对应映射表 <span class="mono">potential</span>），上游描述列统一显示为「意向描述」；目标列仍为「时微意向」（对应 <span class="mono">potential_sw</span>）。操作列仅保留「选择并确认」（待映射）/「改标」「解除」（已映射），<b>不提供详情入口</b>。<br>6. <b>并发与只读</b>：映射保存按版本号做乐观锁，版本不一致拒绝覆盖并提示刷新；话术与意向标签均来自上游同步，页面只读。</p></div>' +
           '<div class="proto-note-item"><h4>二、原型演示工具（模拟非正式入口的操作）</h4>' +
             '<p style="margin-bottom:8px;">模拟进入另一租户的登录工作空间（验证租户间同码不同义，如编码 A）：</p>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
@@ -1758,7 +1758,7 @@
     );
   }
 
-  // ---------- 从欣叭（XinBa）同步话术与原始意向标签 ----------
+  // ---------- 从欣叭（XinBa）同步话术与意向标签 ----------
   const xinbaSyncRounds = {};
   const syncedScriptIds = new Set();
   function nextXbScriptId() {
@@ -1849,15 +1849,15 @@
       modalHeader('同步结果 · 欣叭（XinBa）话术与意向标签') +
       '<div class="modal-body">' +
         (totalNewTags
-          ? '<div class="alert alert-success" style="margin-bottom:14px;">✓ 本次从欣叭（XinBa）拉取完成：新增话术 <b>' + newCount + '</b> 个、新增原始意向标签 <b>' + totalNewTags + '</b> 个。新拉取的意向标签均为「待映射」，已有映射关系不受影响。</div>'
-          : '<div class="alert alert-info" style="margin-bottom:14px;">已与欣叭（XinBa）完成同步，本次无新增话术或原始意向标签，已刷新同步时间。</div>') +
+          ? '<div class="alert alert-success" style="margin-bottom:14px;">✓ 本次从欣叭（XinBa）拉取完成：新增话术 <b>' + newCount + '</b> 个、新增意向标签 <b>' + totalNewTags + '</b> 个。新拉取的意向标签均为「待映射」，已有映射关系不受影响。</div>'
+          : '<div class="alert alert-info" style="margin-bottom:14px;">已与欣叭（XinBa）完成同步，本次无新增话术或意向标签，已刷新同步时间。</div>') +
         (newScriptRows
           ? '<div class="section-block"><div class="section-title">新增话术（' + newCount + '）</div>' +
             '<div class="scroll-table"><table class="tbl"><thead><tr><th>话术名称</th><th>话术 ID</th><th>账号</th><th>意向标签数</th><th>映射进度</th></tr></thead><tbody>' + newScriptRows + '</tbody></table></div></div>'
           : '') +
         (existRows
           ? '<div class="section-block"><div class="section-title">已有话术新增意向标签（' + addedExistingItems.length + '）</div>' +
-            '<div class="scroll-table"><table class="tbl"><thead><tr><th>所属话术</th><th>原码</th><th>欣叭描述</th><th>处理状态</th></tr></thead><tbody>' + existRows + '</tbody></table></div></div>'
+            '<div class="scroll-table"><table class="tbl"><thead><tr><th>所属话术</th><th>意向标签</th><th>意向描述</th><th>处理状态</th></tr></thead><tbody>' + existRows + '</tbody></table></div></div>'
           : '') +
       '<div class="modal-foot"><span class="muted small">同步来源：欣叭（XinBa）· 当前租户</span>' +
         '<div class="modal-foot-right"><button class="btn" onclick="App.closeModal()">关闭</button>' +
