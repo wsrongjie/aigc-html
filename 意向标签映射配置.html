@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>时微 · 外呼意向标签映射配置 - 页面原型</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-light: #eff6ff;
+    --primary-border: #bfdbfe;
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --border: #e5e7eb;
+    --border-light: #eef0f4;
+    --text: #1f2937;
+    --text-strong: #111827;
+    --muted: #6b7280;
+    --muted-light: #9ca3af;
+    --success: #16a34a;
+    --success-bg: #f0fdf4;
+    --success-border: #bbf7d0;
+    --warning: #d97706;
+    --warning-bg: #fffbeb;
+    --warning-border: #fde68a;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --danger-border: #fecaca;
+    --radius: 8px;
+    --shadow: 0 1px 3px rgba(16, 24, 40, 0.05);
+    --shadow-lg: 0 12px 36px rgba(15, 23, 42, 0.16);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  button, input, select, textarea { font-family: inherit; font-size: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: 0.55; }
+  .hidden { display: none !important; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  /* 顶栏 */
+  .topbar {
+    height: 56px;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-logo {
+    width: 32px; height: 32px; border-radius: 7px;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: #fff; font-weight: 700; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .brand-name { font-size: 15px; font-weight: 600; color: var(--text-strong); }
+  .proto-badge {
+    font-size: 11px; padding: 2px 7px; border-radius: 4px;
+    background: #f3e8ff; color: #7e22ce; font-weight: 500; margin-left: 4px;
+  }
+  .topbar-right { display: flex; align-items: center; gap: 14px; color: var(--muted); }
+  .user-chip { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+  .avatar {
+    width: 26px; height: 26px; border-radius: 50%; background: #dbeafe; color: #1d4ed8;
+    display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px;
+  }
+
+  .page { padding: 18px 24px 40px; max-width: 1680px; margin: 0 auto; min-width: 1080px; }
+  .breadcrumb { color: var(--muted-light); font-size: 12px; margin-bottom: 6px; }
+  .breadcrumb b { color: var(--muted); font-weight: 400; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 14px; }
+  .page-head h1 { margin: 0; font-size: 20px; color: var(--text-strong); font-weight: 600; }
+  .page-desc { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+  .head-actions { display: flex; gap: 8px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+  .tab {
+    background: none; border: none; padding: 10px 2px 11px; font-size: 14px; color: var(--muted);
+    border-bottom: 2px solid transparent; margin-bottom: -1px; display: flex; align-items: center; gap: 7px;
+    font-weight: 500;
+  }
+  .tab:hover { color: var(--primary); }
+  .tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+  .count-badge {
+    background: #fef3c7; color: #b45309; border-radius: 10px; font-size: 11px;
+    padding: 0 7px; line-height: 18px; font-weight: 600;
+  }
+
+  /* 卡片与筛选 */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .filter-card { padding: 16px 18px 12px; margin-bottom: 14px; }
+  .filter-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(140px, 1fr));
+    gap: 12px 14px;
+    align-items: end;
+  }
+  .filter-item label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .input, .select, .textarea {
+    width: 100%; border: 1px solid #d1d5db; border-radius: 6px; background: #fff;
+    color: var(--text); padding: 0 10px; height: 34px; outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  .textarea { height: auto; padding: 8px 10px; resize: vertical; min-height: 76px; }
+  .input:focus, .select:focus, .textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+  .input:disabled, .select:disabled { background: #f9fafb; color: var(--muted); }
+  .filter-actions { display: flex; gap: 8px; }
+
+  .filter-bottom {
+    display: flex; justify-content: space-between; align-items: center;
+    border-top: 1px dashed var(--border-light); margin-top: 13px; padding-top: 10px;
+    color: var(--muted); font-size: 12px; gap: 12px;
+  }
+  .stat-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .stat-pill {
+    border: 1px solid var(--border); background: #fafbfc; border-radius: 6px;
+    padding: 3px 10px; font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px;
+  }
+  .stat-pill.clickable:hover { border-color: var(--primary-border); color: var(--primary); background: var(--primary-light); }
+  .stat-pill strong { color: var(--text-strong); font-size: 13px; }
+
+  /* 按钮 */
+  .btn {
+    height: 34px; padding: 0 14px; border-radius: 6px; border: 1px solid #d1d5db;
+    background: #fff; color: #374151; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    white-space: nowrap; transition: all .15s;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); color: #fff; }
+  .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn-danger:hover:not(:disabled) { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+  .btn-danger-ghost { color: var(--danger); border-color: #fca5a5; background: #fff; }
+  .btn-danger-ghost:hover:not(:disabled) { color: #b91c1c; border-color: var(--danger); background: var(--danger-bg); }
+  .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+  .btn-link {
+    border: none; background: none; color: var(--primary); padding: 2px 5px; font-size: 13px; font-weight: 500; border-radius: 4px;
+  }
+  .btn-link:hover:not(:disabled) { background: var(--primary-light); color: var(--primary-hover); }
+  .btn-link.danger { color: var(--danger); }
+  .btn-link.danger:hover:not(:disabled) { background: var(--danger-bg); color: #b91c1c; }
+  .btn-link.muted { color: var(--muted); }
+
+  /* 标签 */
+  .tag {
+    display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 4px;
+    font-size: 12px; line-height: 20px; white-space: nowrap; border: 1px solid transparent;
+  }
+  .tag-green { color: #15803d; background: var(--success-bg); border-color: var(--success-border); }
+  .tag-orange { color: #b45309; background: var(--warning-bg); border-color: var(--warning-border); }
+  .tag-blue { color: #1d4ed8; background: var(--primary-light); border-color: #bfdbfe; }
+  .tag-gray { color: #4b5563; background: #f3f4f6; border-color: #e5e7eb; }
+  .tag-red { color: #b91c1c; background: var(--danger-bg); border-color: var(--danger-border); }
+  .code-chip {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 24px; height: 22px; padding: 0 6px; border-radius: 4px;
+    background: #eef2ff; color: #3730a3; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; font-weight: 600;
+  }
+  .sw-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: #1e3a8a; }
+  .raw-code {
+    display: inline-block; padding: 2px 7px; border-radius: 4px; background: #f3f4f6;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; color: #374151; font-size: 12px;
+  }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+
+  /* 提示框 */
+  .alert {
+    border-radius: 6px; padding: 9px 12px; font-size: 12px; display: flex; gap: 8px; align-items: flex-start; line-height: 1.55;
+  }
+  .alert-info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+  .alert-warning { background: var(--warning-bg); color: #92400e; border: 1px solid var(--warning-border); }
+  .alert-danger { background: var(--danger-bg); color: #991b1b; border: 1px solid var(--danger-border); }
+  .alert-success { background: var(--success-bg); color: #166534; border: 1px solid var(--success-border); }
+
+  /* 工作台布局 */
+  .workspace { overflow: hidden; }
+  .ws-topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 11px 16px; border-bottom: 1px solid var(--border); background: #fcfcfd; gap: 12px;
+  }
+  .segmented { display: inline-flex; background: #f3f4f6; padding: 3px; border-radius: 6px; gap: 2px; }
+  .segmented button {
+    border: none; background: transparent; padding: 5px 13px; border-radius: 4px; color: var(--muted); font-weight: 500; font-size: 12px;
+  }
+  .segmented button.active { background: #fff; color: var(--text-strong); box-shadow: 0 1px 2px rgba(0,0,0,.08); font-weight: 600; }
+  .ws-summary { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--muted); }
+
+  .ws-body { display: flex; min-height: 560px; }
+  .script-panel {
+    width: 296px; flex-shrink: 0; border-right: 1px solid var(--border); background: #fafbfc;
+    display: flex; flex-direction: column; max-height: 680px;
+  }
+  .script-panel-head {
+    padding: 11px 14px; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center;
+    font-weight: 600; font-size: 12px; color: #4b5563; background: #fff;
+  }
+  .script-list { overflow-y: auto; flex: 1; padding: 8px; }
+  .script-item {
+    background: #fff; border: 1px solid var(--border); border-radius: 7px; padding: 11px 12px; margin-bottom: 8px;
+    cursor: pointer; transition: all .15s; position: relative;
+  }
+  .script-item:hover { border-color: #93c5fd; }
+  .script-item.active { border-color: var(--primary); background: #f5f9ff; box-shadow: 0 0 0 2px rgba(37,99,235,.08); }
+  .script-item.active::before {
+    content: ""; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 3px; background: var(--primary); border-radius: 2px;
+  }
+  .script-item-title { font-weight: 600; font-size: 13px; color: var(--text-strong); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .script-item-meta { margin-top: 6px; color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .script-card-stats { margin-top: 8px; padding-top: 7px; border-top: 1px dashed #edf0f4; display: flex; align-items: center; gap: 9px; font-size: 11px; color: var(--muted); }
+  .script-card-stats b { color: var(--text-strong); }
+  .info-meta-line { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 5px 13px; font-size: 12px; color: var(--muted); }
+  .info-meta-line b { color: var(--text-strong); font-weight: 600; }
+  .simple-source { background: #f8fafc; border: 1px solid var(--border-light); border-radius: 6px; padding: 10px 12px; margin-bottom: 15px; font-size: 13px; color: var(--text-strong); }
+  .simple-source .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  .detail-panel { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .script-info { padding: 14px 18px; border-bottom: 1px solid var(--border); background: #fff; }
+  .script-info-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 0; flex-wrap: wrap; }
+  .script-info-title { font-size: 15px; font-weight: 600; color: var(--text-strong); display: flex; align-items: center; gap: 8px; }
+  .upstream-grid {
+    display: grid; grid-template-columns: repeat(6, minmax(100px, 1fr)); gap: 10px;
+    background: #f8fafc; border: 1px solid #edf2f7; border-radius: 6px; padding: 9px 12px;
+  }
+  .up-item .k { font-size: 11px; color: var(--muted-light); margin-bottom: 2px; }
+  .up-item .v { font-size: 12px; color: #374151; font-weight: 500; }
+  .lock-note { font-size: 11px; color: #64748b; background: #f1f5f9; padding: 2px 7px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px; }
+
+  .table-toolbar {
+    padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--border-light);
+    background: #fff; flex-wrap: wrap;
+  }
+  .filter-pills { display: flex; gap: 6px; }
+  .fpill {
+    border: 1px solid transparent; background: transparent; padding: 4px 11px; border-radius: 5px; color: var(--muted); font-size: 12px;
+  }
+  .fpill:hover { background: #f3f4f6; }
+  .fpill.active { background: var(--primary-light); color: var(--primary); font-weight: 600; border-color: #dbeafe; }
+  .batch-bar { display: flex; align-items: center; gap: 8px; }
+  .selected-hint { font-size: 12px; color: var(--primary); background: var(--primary-light); padding: 3px 9px; border-radius: 4px; }
+
+  .table-wrap { overflow: auto; flex: 1; }
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl th {
+    text-align: left; background: #f8fafc; color: #4b5563; font-weight: 600; font-size: 12px;
+    padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  .tbl td { padding: 11px 12px; border-bottom: 1px solid var(--border-light); vertical-align: middle; color: #374151; }
+  .tbl tbody tr:hover { background: #f9fbff; }
+  .tbl tbody tr.row-selected { background: #f0f7ff; }
+  .tbl tbody tr.clickable-row { cursor: pointer; }
+  .sub-line { font-size: 11px; color: var(--muted-light); margin-top: 2px; }
+  .empty-state { padding: 56px 20px; text-align: center; color: var(--muted); }
+  .empty-icon { font-size: 32px; margin-bottom: 8px; opacity: .55; }
+
+  /* 字典视图 */
+  .dict-card { overflow: hidden; }
+  .dict-toolbar { padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); }
+  .dict-filters { display: flex; gap: 10px; align-items: center; }
+  .dict-filters .input { width: 250px; }
+  .dict-filters .select { width: 140px; }
+  .link-count { color: var(--primary); font-weight: 600; text-decoration: none; cursor: pointer; background: #eff6ff; padding: 2px 9px; border-radius: 12px; border: 1px solid #dbeafe; }
+  .link-count:hover { background: #dbeafe; }
+  .link-count.zero { color: var(--muted); background: #f9fafb; border-color: #e5e7eb; }
+
+  /* 抽屉 */
+  .drawer-mask { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.32); z-index: 900; }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 540px; max-width: 94vw; background: #fff; z-index: 901;
+    box-shadow: -6px 0 28px rgba(15,23,42,.14); display: flex; flex-direction: column;
+  }
+  .drawer-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .drawer-title { font-size: 16px; font-weight: 600; color: var(--text-strong); }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 18px 20px; }
+  .drawer-foot { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; background: #fafbfc; }
+  .close-x { border: none; background: none; font-size: 22px; color: var(--muted-light); line-height: 1; padding: 2px 6px; border-radius: 4px; }
+  .close-x:hover { background: #f3f4f6; color: var(--text); }
+  .section-block { margin-bottom: 20px; }
+  .section-title { font-size: 13px; font-weight: 600; color: var(--text-strong); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+  .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; background: #f8fafc; border: 1px solid var(--border-light); border-radius: 6px; padding: 12px 14px; }
+  .kv-item.full { grid-column: 1 / -1; }
+  .kv-item .k { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .kv-item .v { font-size: 13px; color: var(--text-strong); }
+  .kv-item input.kv-readonly { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+
+  .timeline { list-style: none; padding: 0; margin: 0; }
+  .timeline li { position: relative; padding: 0 0 16px 20px; border-left: 2px solid #e5e7eb; margin-left: 6px; }
+  .timeline li:last-child { border-left-color: transparent; padding-bottom: 0; }
+  .timeline li::before {
+    content: ""; position: absolute; left: -6px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: #93c5fd; border: 2px solid #fff; box-shadow: 0 0 0 1px #bfdbfe;
+  }
+  .timeline-title { font-weight: 600; font-size: 12px; color: var(--text-strong); }
+  .timeline-meta { font-size: 11px; color: var(--muted); margin: 2px 0 4px; }
+  .timeline-desc { font-size: 12px; color: #4b5563; background: #f8fafc; padding: 6px 9px; border-radius: 5px; }
+
+  /* 弹窗 */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.42); z-index: 1000;
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .modal {
+    width: 640px; max-width: 96vw; max-height: 92vh; background: #fff; border-radius: 10px; box-shadow: var(--shadow-lg);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-lg { width: 880px; }
+  .modal-xl { width: 1060px; }
+  .modal-sm { width: 520px; }
+  .modal-head { padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .modal-title { font-size: 16px; font-weight: 600; color: var(--text-strong); }
+  .modal-body { padding: 18px 20px; overflow-y: auto; }
+  .modal-foot { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fafbfc; }
+  .modal-foot-right { display: flex; gap: 8px; margin-left: auto; }
+
+  .form-group { margin-bottom: 15px; }
+  .form-label { display: block; font-weight: 500; color: #374151; margin-bottom: 6px; font-size: 13px; }
+  .form-label .req { color: var(--danger); margin-left: 3px; }
+  .form-help { font-size: 12px; color: var(--muted); margin-top: 5px; }
+  .form-err { font-size: 12px; color: var(--danger); margin-top: 5px; display: none; }
+  .form-err.show { display: block; }
+
+  .readonly-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 6px; padding: 11px 13px; margin-bottom: 15px; }
+  .ro-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 18px; }
+  .ro-row { font-size: 12px; color: var(--muted); }
+  .ro-row b { color: var(--text-strong); font-weight: 600; margin-left: 6px; }
+
+  .diff-box { display: grid; grid-template-columns: 1fr 32px 1fr; align-items: center; gap: 8px; margin: 12px 0 15px; }
+  .diff-card { border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; min-height: 62px; background: #fafbfc; }
+  .diff-card.new { border-color: #bfdbfe; background: #f5f9ff; }
+  .diff-card .k { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+  .diff-arrow { text-align: center; color: var(--muted-light); font-size: 18px; }
+
+  .intent-preview { border: 1px dashed #bfdbfe; background: #f8fbff; border-radius: 6px; padding: 10px 12px; margin-top: 8px; font-size: 12px; }
+  .intent-preview .row1 { display: flex; align-items: center; gap: 8px; font-weight: 600; color: #1e3a8a; font-size: 13px; }
+  .intent-preview .row2 { color: #4b5563; margin-top: 5px; }
+  .quick-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+  .qtag { border: 1px solid var(--border); background: #fff; border-radius: 4px; padding: 2px 8px; font-size: 11px; color: #4b5563; cursor: pointer; }
+  .qtag:hover { border-color: var(--primary); color: var(--primary); }
+
+  .batch-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+  .bs-card { border: 1px solid var(--border); border-radius: 6px; padding: 9px 12px; background: #fafbfc; }
+  .bs-card .num { font-size: 20px; font-weight: 700; color: var(--text-strong); }
+  .bs-card .lbl { font-size: 12px; color: var(--muted); }
+  .bs-card.ok { background: var(--success-bg); border-color: var(--success-border); }
+  .bs-card.ok .num { color: var(--success); }
+  .bs-card.skip { background: var(--warning-bg); border-color: var(--warning-border); }
+  .bs-card.skip .num { color: var(--warning); }
+
+  .scroll-table { max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; }
+  .check-line { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #374151; cursor: pointer; user-select: none; }
+  .check-line input { margin-top: 3px; }
+  .dev-sim { background: #faf5ff; border: 1px dashed #d8b4fe; border-radius: 6px; padding: 8px 11px; margin-top: 12px; font-size: 12px; color: #6b21a8; }
+  .dev-sim label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+  .proto-note-grid { display: grid; gap: 12px; }
+  .proto-note-item { border: 1px solid var(--border); border-radius: 6px; padding: 11px 13px; background: #fcfcfd; }
+  .proto-note-item h4 { margin: 0 0 5px; font-size: 13px; color: var(--text-strong); }
+  .proto-note-item p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.65; }
+
+  /* Toast */
+  .toast-root { position: fixed; top: 68px; right: 24px; z-index: 2000; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+  .toast {
+    background: #fff; border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(15,23,42,.12); border-radius: 8px;
+    padding: 10px 16px; font-size: 13px; color: var(--text-strong); display: flex; align-items: center; gap: 8px; min-width: 260px; max-width: 560px;
+    animation: toastIn .2s ease-out;
+  }
+  .toast.success { border-color: var(--success-border); }
+  .toast.error { border-color: var(--danger-border); }
+  .toast.warn { border-color: var(--warning-border); }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 6px; }
+  ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">时</div>
+    <span class="brand-name">时微 · 智能外呼管理后台</span>
+  </div>
+  <div class="topbar-right">
+    <div style="display:flex;align-items:center;gap:7px;background:#f8fafc;border:1px solid var(--border);border-radius:6px;padding:4px 11px;font-size:12px;color:var(--muted);">
+      <span style="width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block;"></span>
+      <span>当前所在租户：<b id="currentTenantName" style="color:var(--text-strong);">星河金融</b></span>
+    </div>
+    <button class="btn btn-sm" style="color:#9ca3af;border-color:#e5e7eb;" onclick="App.openGuide()" title="仅原型演示使用，非正式页面功能">原型说明</button>
+    <div class="user-chip"><div class="avatar">产</div><span>产品演示账号</span></div>
+  </div>
+</header>
+
+<div class="page">
+  <div class="page-head">
+    <div>
+      <div class="breadcrumb">外呼管理 / 意向管理 / <b id="breadcrumbCurrent">意向映射配置</b></div>
+      <h1 id="pageTitle">意向映射配置</h1>
+    </div>
+    <div class="head-actions" id="headActions"></div>
+  </div>
+
+  <div class="tabs">
+    <button id="tab-mapping" class="tab active" onclick="App.switchTab('mapping')">
+      意向映射配置 <span class="count-badge" id="pendingBadge">0</span>
+    </button>
+    <button id="tab-dict" class="tab" onclick="App.switchTab('dict')">时微意向库</button>
+  </div>
+
+  <!-- 映射配置视图 -->
+  <div id="mappingView">
+    <div class="card filter-card">
+      <div class="filter-grid">
+        <div class="filter-item">
+          <label>平台来源</label>
+          <select id="fPlatform" class="select" onchange="App.onFilterChange('platform')">
+            <option value="">全部平台</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label>账号标识</label>
+          <select id="fAppCode" class="select" onchange="App.onFilterChange('appCode')">
+            <option value="">全部账号</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label>话术状态</label>
+          <select id="fScriptStatus" class="select" onchange="App.onFilterChange('scriptStatus')">
+            <option value="">全部状态</option>
+            <option value="启用">启用中</option>
+            <option value="停用">已停用</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label>处理状态</label>
+          <select id="fItemStatus" class="select" onchange="App.onFilterChange('itemStatus')">
+            <option value="">全部处理状态</option>
+            <option value="pending">待映射</option>
+            <option value="mapped">已映射</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label>时微意向</label>
+          <select id="fUnifiedCode" class="select" onchange="App.onFilterChange('unifiedCode')">
+            <option value="">全部时微意向</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label>关键词</label>
+          <div class="filter-actions">
+            <input id="fKeyword" class="input" placeholder="话术名称 / ID / 原码" onkeydown="if(event.key==='Enter') App.onFilterChange('keyword')">
+            <button class="btn btn-primary" onclick="App.onFilterChange('keyword')" style="padding:0 11px;">查询</button>
+          </div>
+        </div>
+      </div>
+      <div class="filter-bottom">
+        <div class="stat-pills">
+          <span class="stat-pill clickable" onclick="App.quickFilterStatus('pending')" title="点击快速筛选全部待映射项">待映射原码 <strong id="statPending" style="color:#b45309;">0</strong></span>
+          <span class="stat-pill clickable" onclick="App.quickFilterStatus('mapped')" title="点击快速筛选已映射项">已映射 <strong id="statMapped" style="color:#15803d;">0</strong></span>
+          <span class="stat-pill">启用中意向 <strong id="statDict">0</strong></span>
+        </div>
+        <div>
+          <button class="btn-link muted" onclick="App.resetFilters()">重置筛选条件</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card workspace">
+      <div id="wsBody"></div>
+    </div>
+  </div>
+
+  <!-- 统一意向库视图 -->
+  <div id="dictView" class="hidden">
+    <div class="card dict-card">
+      <div class="dict-toolbar">
+        <div class="dict-filters">
+          <input id="dFilterKw" class="input" placeholder="搜索编码 / 名称 / 判定说明" oninput="App.onDictFilter()">
+          <select id="dFilterEnabled" class="select" onchange="App.onDictFilter()">
+            <option value="">全部启用状态</option>
+            <option value="1">启用</option>
+            <option value="0">停用</option>
+          </select>
+          <button class="btn btn-sm" style="height:34px;" onclick="App.resetDictFilter()">重置</button>
+        </div>
+      </div>
+      <div class="table-wrap" id="dictTableWrap"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 抽屉 -->
+<div id="drawerMask" class="drawer-mask hidden" onclick="App.closeDrawer()"></div>
+<aside id="drawer" class="drawer hidden"></aside>
+
+<!-- 弹窗 -->
+<div id="modalMask" class="modal-mask hidden" onclick="App.handleMaskClick(event)">
+  <div id="modalBox" class="modal" onclick="event.stopPropagation()"></div>
+</div>
+
+<div id="toastRoot" class="toast-root"></div>
+
+<script>
+(function () {
+  const NOW_DATE = '2026-12-28';
+  const CURRENT_USER = '产品演示（我）';
+
+  const PLATFORMS = {
+    XinBa: { label: 'XinBa（欣叭）', short: '欣叭', descHeader: '欣叭描述', accounts: ['XB', 'XBBPO', 'XBJZBPO'] },
+    Tianrun: { label: 'Tianrun（天润融通·示例）', short: '天润融通', descHeader: '平台描述', accounts: ['TR_MAIN', 'TR_BPO'] },
+    SelfBuilt: { label: 'SelfBuilt（自建外呼·示例）', short: '自建外呼', descHeader: '平台描述', accounts: ['SB_CORE', 'SB_BPO'] }
+  };
+
+  const TENANTS = {
+    T1001: { id: 'T1001', name: '星河金融', note: '金融信贷业务租户' },
+    T1002: { id: 'T1002', name: '云启教育', note: '课程招生业务租户' }
+  };
+
+  function withTenant(tenantId, arr) {
+    return arr.map(d => Object.assign({ tenantId, deleted: false, createdBy: d.updatedBy, createTime: d.updateTime }, d));
+  }
+
+  const dict = [
+    ...withTenant('T1001', [
+      { code: 'A', name: '准目标人群', remark: '明确表达兴趣，愿意继续了解产品、留下联系方式或预约后续沟通', enabled: true, everReferenced: true, updatedBy: '系统管理员', updateTime: '2026-12-20 14:10:22' },
+      { code: 'B', name: '意向一般', remark: '态度模糊、有一定兴趣但暂不愿做决定，需要后续培育跟进', enabled: true, everReferenced: true, updatedBy: '系统管理员', updateTime: '2026-12-20 14:11:05' },
+      { code: 'C', name: '无意向', remark: '明确拒绝、表示无需求或不需要该类产品', enabled: true, everReferenced: true, updatedBy: '系统管理员', updateTime: '2026-12-20 14:11:40' },
+      { code: 'D', name: '稍后联系', remark: '客户正在忙、开会、开车，或明确约定其他时间再联系', enabled: true, everReferenced: true, createdBy: '系统管理员', createTime: '2026-12-18 09:15:00', updatedBy: '王产品', updateTime: '2026-12-22 09:30:12' },
+      { code: 'E', name: '非目标人群', remark: '非本人接听、打错电话、号码归属不符合目标客群', enabled: true, everReferenced: true, updatedBy: '系统管理员', updateTime: '2026-12-20 14:12:18' },
+      { code: 'F', name: '投诉/拉黑风险', remark: '明确要求不要再打、情绪激动或有投诉倾向，建议加入黑名单', enabled: true, everReferenced: true, updatedBy: '王产品', updateTime: '2026-12-24 17:42:00' },
+      { code: 'G', name: '智能助理/语音信箱', remark: '被手机 AI 助理、语音信箱自动接听', enabled: true, everReferenced: true, updatedBy: '王产品', updateTime: '2026-12-25 11:20:00' },
+      { code: 'H', name: '其他待定意向', remark: '暂未归类但需保留观察的特殊反馈', enabled: false, everReferenced: false, updatedBy: '王产品', updateTime: '2026-12-26 16:05:40' }
+    ]),
+    ...withTenant('T1002', [
+      { code: 'A', name: '预约试听', remark: '家长明确同意预约试听课或登记学员信息', enabled: true, everReferenced: true, updatedBy: '教育租户管理员', updateTime: '2026-12-21 10:05:00' },
+      { code: 'B', name: '意向待定', remark: '只咨询价格、师资或课程时间，未明确承诺试听', enabled: true, everReferenced: true, updatedBy: '教育租户管理员', updateTime: '2026-12-21 10:06:00' },
+      { code: 'C', name: '明确无意向', remark: '明确表示不考虑报课、无学习需求', enabled: true, everReferenced: true, updatedBy: '教育租户管理员', updateTime: '2026-12-21 10:07:00' },
+      { code: 'D', name: '课后/晚点联系', remark: '家长上班中或孩子正在上课，约定课后时间再联系', enabled: true, everReferenced: false, updatedBy: '教育租户管理员', updateTime: '2026-12-21 10:08:00' },
+      { code: 'E', name: '非目标家长', remark: '非学员家长本人或联系方式有误', enabled: true, everReferenced: true, updatedBy: '教育租户管理员', updateTime: '2026-12-21 10:09:00' },
+      { code: 'F', name: '投诉/拉黑风险', remark: '家长明确要求停止外呼或有投诉倾向', enabled: true, everReferenced: true, updatedBy: '教育租户管理员', updateTime: '2026-12-21 10:10:00' }
+    ])
+  ];
+
+
+  const dictLogs = [
+    { tenantId: 'T1001', time: '2026-12-25 11:20:00', by: '王产品', action: '解除引用 / 修改备注', target: 'G 智能助理/语音信箱', detail: '历史映射解除后仍保留“曾被引用”记录，用于控制删除权限' },
+    { tenantId: 'T1001', time: '2026-12-24 17:42:00', by: '王产品', action: '修改', target: 'F 投诉/拉黑风险', detail: '更新判定说明，编码保持不变' },
+    { tenantId: 'T1001', time: '2026-12-26 16:05:40', by: '王产品', action: '新增', target: 'H 其他待定意向', detail: '新增统一意向标签，默认未启用' },
+    { tenantId: 'T1002', time: '2026-12-21 10:05:00', by: '教育租户管理员', action: '初始化', target: 'A 预约试听 等 6 个标签', detail: '按教育租户业务特性初始化，编码 A 在本租户代表“预约试听”' }
+  ];
+
+  let simulateConflictNext = false;
+
+  const state = {
+    tenantId: 'T1001',
+    tab: 'mapping',
+    selectedScriptId: 'TPL-1001',
+    filters: { platform: '', appCode: '', scriptStatus: '', itemStatus: '', unifiedCode: '', keyword: '' },
+    selected: new Set(),
+    dictFilter: { keyword: '', enabled: '' }
+  };
+
+  function mkHistory(syncBy, syncTime, swCode, by, time, remark, actionLabel) {
+    const h = [{ time: syncTime, by: syncBy, action: '上游同步原码', from: '—', to: '待映射', reason: '同步上游话术原始意向' }];
+    if (swCode) {
+      const d = getDict(swCode);
+      h.push({ time, by, action: actionLabel || '选择并确认', from: '待映射', to: d ? (d.code + ' ' + d.name) : swCode, reason: remark || '—' });
+    }
+    return h;
+  }
+
+  function mkItem(rawCode, desc, swCode, lastBy, lastTime, remark, actionLabel, syncTime) {
+    return {
+      rawCode, desc, swCode: swCode || '', is_used: 1,
+      lastBy: swCode ? lastBy : (lastBy || '—'),
+      lastTime: swCode ? lastTime : '',
+      remark: swCode ? (remark || '') : '',
+      version: 1,
+      history: mkHistory('系统同步', syncTime || '2026-12-27 08:00:00', swCode, lastBy, lastTime, remark, actionLabel)
+    };
+  }
+
+  const scripts = [
+    {
+      id: 'TPL-1001', title: '话术甲', source: 'XinBa', appCode: 'XBJZBPO', tenantId: 'T1001',
+      industry: '102 · 金融信贷', scriptStatus: '启用',
+      blockRule: '明确拒绝 2 次自动拉黑', highIntent: '开启（原码 A）', assistantFlag: '开启',
+      syncTime: '2026-12-28 09:30:12',
+      items: [
+        mkItem('A', '希望继续了解', 'A', '张伟', '2026-12-27 16:20:11', '客户主动询问产品细节', '选择并确认'),
+        mkItem('B2', '稍后再打', '', '', '', '', '', '2026-12-28 09:30:12'),
+        mkItem('C', '明确拒绝', 'C', '张伟', '2026-12-27 16:21:03', '客户明确说不需要', '选择并确认'),
+        mkItem('D1', '客户在开会', '', '系统同步', '2026-12-28 09:30:12', '', '')
+      ]
+    },
+    {
+      id: 'TPL-1003', title: '车险续保提醒', source: 'XinBa', appCode: 'XBBPO', tenantId: 'T1001',
+      industry: '208 · 汽车服务', scriptStatus: '停用',
+      blockRule: '不自动拉黑', highIntent: '关闭', assistantFlag: '开启',
+      syncTime: '2026-12-25 18:00:00',
+      items: [
+        mkItem('INS_01', '询问保费报价', '', '', '', '', ''),
+        mkItem('INS_02', '已在他处续保', 'E', '王运营', '2026-12-24 10:11:00', '非当前目标人群', '选择并确认'),
+        mkItem('INS_03', '下月再联系', '', '', '', '', '')
+      ]
+    },
+    {
+      id: 'TR-8821', title: '信用卡分期外呼话术', source: 'Tianrun', appCode: 'TR_MAIN', tenantId: 'T1001',
+      industry: '105 · 消费金融', scriptStatus: '启用',
+      blockRule: '连续拒绝拉黑', highIntent: '开启（AGREE）', assistantFlag: '开启',
+      syncTime: '2026-12-28 09:25:00',
+      items: [
+        mkItem('AGREE', '同意办理分期', '', '', '', '', ''),
+        mkItem('BUSY', '在忙稍后联系', 'D', '陈主管', '2026-12-27 15:40:12', '客户约定下午 4 点后再打', '选择并确认'),
+        mkItem('NO', '不需要', 'C', '陈主管', '2026-12-27 15:41:00', '', '选择并确认')
+      ]
+    },
+    {
+      id: 'TPL-1002', title: '少儿编程体验课邀约', source: 'XinBa', appCode: 'XB', tenantId: 'T1002',
+      industry: '301 · 教育培训', scriptStatus: '启用',
+      blockRule: '投诉原码立即拉黑', highIntent: '开启（原码 AGREE）', assistantFlag: '关闭',
+      syncTime: '2026-12-28 09:30:12',
+      items: [
+        mkItem('AGREE', '同意预约试听课', 'A', '周老师', '2026-12-27 10:12:30', '家长同意周六上午带孩子来试听', '选择并确认'),
+        mkItem('THINK', '考虑上课时间', 'B', '周老师', '2026-12-27 10:15:00', '家长需先确认孩子周末排课', '选择并确认'),
+        mkItem('REFUSE', '不考虑报课', 'C', '周老师', '2026-12-27 10:20:00', '已报其他机构', '选择并确认'),
+        mkItem('WRONG', '不是家长本人', '', '', '', '', ''),
+        mkItem('ASSIST', '智能语音助手', '', '', '', '', '')
+      ]
+    },
+    {
+      id: 'TR-8830', title: '秋季班老带新回访', source: 'Tianrun', appCode: 'TR_BPO', tenantId: 'T1002',
+      industry: '301 · 教育培训', scriptStatus: '启用',
+      blockRule: '反感原码拉黑', highIntent: '开启（R_01）', assistantFlag: '关闭',
+      syncTime: '2026-12-28 09:25:00',
+      items: [
+        mkItem('R_01', '有兴趣了解活动', '', '', '', '', ''),
+        mkItem('R_02', '要求别再打电话', 'F', '陈老师', '2026-12-27 15:50:09', '家长明确要求停止外呼，必须屏蔽', '选择并确认')
+      ]
+    },
+    {
+      id: 'SB-2001', title: '老学员续费扩科外呼', source: 'SelfBuilt', appCode: 'SB_CORE', tenantId: 'T1002',
+      industry: '301 · 教育培训', scriptStatus: '启用',
+      blockRule: '按业务黑白名单库', highIntent: '开启（INT_HIGH）', assistantFlag: '开启',
+      syncTime: '2026-12-28 09:20:00',
+      items: [
+        mkItem('INT_HIGH', '主动询价扩科', '', '', '', '', ''),
+        mkItem('INT_WAIT', '对比其他机构中', '', '', '', '', ''),
+        mkItem('BOT', 'AI助理接听', '', '', '', '', '')
+      ]
+    }
+  ];
+
+  scripts.forEach(s => s.items.forEach(it => {
+    it.tenantId = s.tenantId;
+    if (it.swCode) {
+      const d = getDict(it.swCode, s.tenantId);
+      const lastEntry = it.history[it.history.length - 1];
+      if (d && lastEntry && lastEntry.action !== '上游同步原码') lastEntry.to = d.code + ' ' + d.name;
+    }
+  }));
+
+  let drawerItemId = null;
+  let modalCtx = null;
+  let modalTypeBeforeGuide = null;
+
+  // ---------- 工具函数 ----------
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function nowStr() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    return NOW_DATE + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+  function getDict(code, tenantId) {
+    const tid = tenantId || state.tenantId;
+    return dict.find(d => d.tenantId === tid && d.code === code && !d.deleted);
+  }
+  function enabledDict(tenantId) {
+    const tid = tenantId || state.tenantId;
+    return dict.filter(d => d.tenantId === tid && !d.deleted && d.enabled);
+  }
+  function dictLabel(code, tenantId) {
+    const d = getDict(code, tenantId);
+    return d ? (d.code + ' ' + d.name) : code;
+  }
+  function makeItemId(script, item) { return script.id + '::' + item.rawCode; }
+  function findItemById(id) {
+    for (const s of scripts) {
+      const it = s.items.find(i => makeItemId(s, i) === id);
+      if (it) return { script: s, item: it };
+    }
+    return null;
+  }
+  function activeRefs(code, tenantId) {
+    const tid = tenantId || state.tenantId;
+    const refs = [];
+    scripts.forEach(s => {
+      if (s.tenantId !== tid) return;
+      s.items.forEach(it => {
+        if (it.swCode === code && it.is_used !== 0) refs.push({ script: s, item: it });
+      });
+    });
+    return refs;
+  }
+  function toast(msg, type) {
+    const root = document.getElementById('toastRoot');
+    while (root.children.length >= 3) root.removeChild(root.firstChild);
+    const el = document.createElement('div');
+    el.className = 'toast ' + (type || '');
+    const icon = type === 'error' ? '✕' : type === 'warn' ? '!' : '✓';
+    const color = type === 'error' ? 'var(--danger)' : type === 'warn' ? 'var(--warning)' : 'var(--success)';
+    el.innerHTML = '<span style="color:' + color + ';font-weight:700;">' + icon + '</span><span>' + esc(msg) + '</span>';
+    root.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .25s'; setTimeout(() => el.remove(), 260); }, 3200);
+  }
+
+  // ---------- 筛选与派生数据 ----------
+  function scriptBaseMatch(s) {
+    if (s.tenantId !== state.tenantId) return false;
+    const f = state.filters;
+    if (f.platform && s.source !== f.platform) return false;
+    if (f.appCode && s.appCode !== f.appCode) return false;
+    if (f.scriptStatus && s.scriptStatus !== f.scriptStatus) return false;
+    return true;
+  }
+  function itemMatch(it, scriptMatchByKw) {
+    const f = state.filters;
+    if (f.itemStatus === 'pending' && it.swCode) return false;
+    if (f.itemStatus === 'mapped' && !it.swCode) return false;
+    if (f.unifiedCode && it.swCode !== f.unifiedCode) return false;
+    const kw = f.keyword.trim().toLowerCase();
+    if (kw && !scriptMatchByKw) {
+      const hit = it.rawCode.toLowerCase().includes(kw) || it.desc.toLowerCase().includes(kw);
+      if (!hit) return false;
+    }
+    return true;
+  }
+  function getFilteredScripts() {
+    const kw = state.filters.keyword.trim().toLowerCase();
+    const out = [];
+    scripts.forEach(s => {
+      if (!scriptBaseMatch(s)) return;
+      const scriptMatchByKw = !!kw && (s.title.toLowerCase().includes(kw) || s.id.toLowerCase().includes(kw));
+      const matchedItems = s.items.filter(it => itemMatch(it, scriptMatchByKw));
+      if (matchedItems.length > 0 || (scriptMatchByKw && !state.filters.itemStatus && !state.filters.unifiedCode)) {
+        out.push(s);
+      }
+    });
+    return out;
+  }
+  function ensureSelectedScript(filtered) {
+    if (!filtered.some(s => s.id === state.selectedScriptId)) {
+      state.selectedScriptId = filtered.length ? filtered[0].id : null;
+    }
+  }
+
+  // ---------- 主渲染 ----------
+  function render() {
+    document.getElementById('tab-mapping').classList.toggle('active', state.tab === 'mapping');
+    document.getElementById('tab-dict').classList.toggle('active', state.tab === 'dict');
+    document.getElementById('mappingView').classList.toggle('hidden', state.tab !== 'mapping');
+    document.getElementById('dictView').classList.toggle('hidden', state.tab !== 'dict');
+
+    const tenantScripts = scripts.filter(s => s.tenantId === state.tenantId);
+    const totalPending = tenantScripts.reduce((acc, s) => acc + s.items.filter(i => !i.swCode).length, 0);
+    const totalMapped = tenantScripts.reduce((acc, s) => acc + s.items.filter(i => i.swCode).length, 0);
+    document.getElementById('pendingBadge').textContent = totalPending;
+    document.getElementById('statPending').textContent = totalPending;
+    document.getElementById('statMapped').textContent = totalMapped;
+    document.getElementById('statDict').textContent = enabledDict(state.tenantId).length;
+
+    document.getElementById('currentTenantName').textContent = TENANTS[state.tenantId].name;
+
+    // 顶部筛选框回显
+    renderFilterOptions();
+    document.getElementById('fPlatform').value = state.filters.platform;
+    document.getElementById('fAppCode').value = state.filters.appCode;
+    document.getElementById('fScriptStatus').value = state.filters.scriptStatus;
+    document.getElementById('fItemStatus').value = state.filters.itemStatus;
+    document.getElementById('fUnifiedCode').value = state.filters.unifiedCode;
+    document.getElementById('fKeyword').value = state.filters.keyword;
+
+    if (state.tab === 'mapping') {
+      document.getElementById('breadcrumbCurrent').textContent = '意向映射配置';
+      document.getElementById('pageTitle').textContent = '意向映射配置';
+      document.getElementById('headActions').innerHTML =
+        '<button class="btn" onclick="App.simulateSync()">同步上游意向</button>';
+      renderMappingWorkspace();
+    } else {
+      document.getElementById('breadcrumbCurrent').textContent = '时微意向库';
+      document.getElementById('pageTitle').textContent = '时微意向库';
+      document.getElementById('headActions').innerHTML =
+        '<button class="btn" onclick="App.openDictLogs()">操作记录</button>' +
+        '<button class="btn btn-primary" onclick="App.openDictModal(\'create\')">+ 新增统一意向</button>';
+      renderDictTable();
+    }
+    if (drawerItemId && !document.getElementById('drawer').classList.contains('hidden')) renderDrawerContent();
+  }
+
+  function renderFilterOptions() {
+    const pSel = document.getElementById('fPlatform');
+    const curP = state.filters.platform;
+    pSel.innerHTML = '<option value="">全部平台</option>' + Object.keys(PLATFORMS).map(k =>
+      '<option value="' + esc(k) + '">' + esc(PLATFORMS[k].label) + '</option>'
+    ).join('');
+    pSel.value = curP;
+
+    const aSel = document.getElementById('fAppCode');
+    let accounts = [];
+    scripts.forEach(s => {
+      if (s.tenantId !== state.tenantId) return;
+      if (curP && s.source !== curP) return;
+      if (!accounts.includes(s.appCode)) accounts.push(s.appCode);
+    });
+    if (state.filters.appCode && !accounts.includes(state.filters.appCode)) accounts.unshift(state.filters.appCode);
+    aSel.innerHTML = '<option value="">全部账号</option>' + accounts.map(a =>
+      '<option value="' + esc(a) + '">' + esc(a) + '</option>'
+    ).join('');
+
+    const uSel = document.getElementById('fUnifiedCode');
+    const list = dict.filter(d => !d.deleted && (d.enabled || d.code === state.filters.unifiedCode));
+    uSel.innerHTML = '<option value="">全部时微意向</option>' + list.map(d =>
+      '<option value="' + esc(d.code) + '">' + esc(d.code + ' ' + d.name) + (d.enabled ? '' : '（已停用）') + '</option>'
+    ).join('');
+  }
+
+  function renderMappingWorkspace() {
+    const body = document.getElementById('wsBody');
+    const filteredScripts = getFilteredScripts();
+    ensureSelectedScript(filteredScripts);
+    const curScript = scripts.find(s => s.id === state.selectedScriptId);
+
+    const listHtml = filteredScripts.length ? filteredScripts.map(s => {
+      const total = s.items.length;
+      const mapped = s.items.filter(i => i.swCode).length;
+      const pending = total - mapped;
+      const active = s.id === state.selectedScriptId ? 'active' : '';
+      return '<div class="script-item ' + active + '" onclick="App.selectScript(\'' + esc(s.id) + '\')">' +
+        '<div class="script-item-title">' +
+          '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(s.title) + '</span>' +
+          (s.scriptStatus === '启用'
+            ? '<span class="tag tag-green" style="flex-shrink:0;">启用</span>'
+            : '<span class="tag tag-gray" style="flex-shrink:0;">停用</span>') +
+        '</div>' +
+        '<div class="script-item-meta">' +
+          '<span>' + esc(PLATFORMS[s.source].short) + ' · ' + esc(s.appCode) + '</span>' +
+          '<span class="mono" style="color:#b0b7c3;">' + esc(s.id) + '</span>' +
+        '</div>' +
+        '<div class="script-card-stats">' +
+          '<span>共 <b>' + total + '</b> 个标签</span>' +
+          '<span style="color:var(--success);font-weight:600;">已映射 ' + mapped + '</span>' +
+          '<span style="color:' + (pending ? 'var(--warning)' : '#9ca3af') + ';font-weight:600;">待映射 ' + pending + '</span>' +
+        '</div>' +
+      '</div>';
+    }).join('') : '<div class="empty-state"><div class="empty-icon">⌕</div><div>没有符合筛选条件的话术</div><button class="btn btn-sm" style="margin-top:12px;" onclick="App.resetFilters()">清除筛选条件</button></div>';
+
+    let rightHtml = '';
+    if (!curScript) {
+      rightHtml = '<div class="empty-state" style="padding-top:140px;"><div class="empty-icon">☰</div><div>请选择左侧话术查看待映射的原码明细</div></div>';
+    } else {
+      const curFiltered = curScript.items.filter(it => itemMatch(it, true));
+      const allPend = curScript.items.filter(i => !i.swCode).length;
+      const descHeader = PLATFORMS[curScript.source].descHeader;
+      const itemStatus = state.filters.itemStatus;
+
+      rightHtml =
+        '<div class="script-info">' +
+          '<div class="script-info-top">' +
+            '<div class="script-info-title">' + esc(curScript.title) +
+              '<span class="lock-note" title="上游同步字段，不可编辑">上游同步</span>' +
+            '</div>' +
+            '<div class="info-meta-line">' +
+              '<span>话术 ID：<b class="mono">' + esc(curScript.id) + '</b></span>' +
+              '<span>平台：<b>' + esc(PLATFORMS[curScript.source].label) + '</b></span>' +
+              '<span>账号：<b class="mono">' + esc(curScript.appCode) + '</b></span>' +
+              '<span>所属行业：<b>' + esc(curScript.industry) + '</b></span>' +
+              '<span>话术状态：<b style="color:' + (curScript.scriptStatus === '启用' ? 'var(--success)' : 'var(--muted)') + ';">' + esc(curScript.scriptStatus) + '</b></span>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="table-toolbar">' +
+          '<div class="filter-pills">' +
+            '<button class="fpill ' + (!itemStatus ? 'active' : '') + '" onclick="App.setItemStatus(\'\')">全部 (' + curScript.items.length + ')</button>' +
+            '<button class="fpill ' + (itemStatus === 'pending' ? 'active' : '') + '" onclick="App.setItemStatus(\'pending\')">待映射 (' + allPend + ')</button>' +
+            '<button class="fpill ' + (itemStatus === 'mapped' ? 'active' : '') + '" onclick="App.setItemStatus(\'mapped\')">已映射 (' + (curScript.items.length - allPend) + ')</button>' +
+          '</div>' +
+          '<div class="batch-bar">' + batchBarInner() + '</div>' +
+        '</div>' +
+        renderScriptItemsTable(curScript, curFiltered, descHeader);
+    }
+
+    body.innerHTML = '<div class="ws-body">' +
+      '<div class="script-panel"><div class="script-panel-head"><span>话术列表</span><span>' + filteredScripts.length + ' 个</span></div>' +
+      '<div class="script-list">' + listHtml + '</div></div>' +
+      '<div class="detail-panel">' + rightHtml + '</div>' +
+    '</div>';
+  }
+
+  function batchBarInner() {
+    const n = state.selected.size;
+    return (n
+      ? '<span class="selected-hint">已选 ' + n + ' 项</span><button class="btn-link muted" onclick="App.clearSelection()">清空</button>'
+      : '<button class="btn-link" onclick="App.selectVisiblePending()" title="一键选中当前列表里的全部待映射意向">全选待映射</button>') +
+      '<button class="btn btn-primary btn-sm" title="勾选全部或部分意向后逐行配置（含改标）；未勾选时自动带入当前话术列表的全部明细" onclick="App.openBatchModal()">批量打标' + (n ? ' (' + n + ')' : '') + '</button>';
+  }
+  function renderScriptItemsTable(script, items, descHeader) {
+    if (!items.length) {
+      return '<div class="empty-state"><div class="empty-icon">✓</div><div>当前筛选条件下暂无明细</div><button class="btn-link" onclick="App.setItemStatus(\'\')">查看全部原码</button></div>';
+    }
+    const allChecked = items.every(it => state.selected.has(makeItemId(script, it)));
+    const rows = items.map(it => itemRowHtml(script, it, false, descHeader)).join('');
+    return '<div class="table-wrap"><table class="tbl">' +
+      '<thead><tr>' +
+        '<th style="width:36px;"><input type="checkbox" ' + (allChecked ? 'checked' : '') + ' onchange="App.toggleSelectScriptAll(\'' + esc(script.id) + '\', this.checked)" title="全选当前列表"></th>' +
+        '<th style="width:100px;">原码</th>' +
+        '<th>' + esc(descHeader) + '</th>' +
+        '<th style="width:96px;">处理状态</th>' +
+        '<th style="width:180px;">时微意向</th>' +
+        '<th style="width:150px;">最近操作</th>' +
+        '<th style="width:205px;">操作</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
+  function statusTag(it) {
+    return it.swCode ? '<span class="tag tag-green">已映射</span>' : '<span class="tag tag-orange">待映射</span>';
+  }
+  function swLabelHtml(code, tenantId) {
+    if (!code) return '<span class="muted" style="font-size:12px;">— 尚未选择</span>';
+    const d = getDict(code, tenantId);
+    const name = d ? d.name : '（标签已删除）';
+    const dis = d && !d.enabled ? ' <span class="tag tag-gray" style="font-size:10px;padding:0 4px;line-height:16px;">已停用</span>' : '';
+    return '<span class="sw-label"><span class="code-chip">' + esc(code) + '</span><span>' + esc(name) + '</span></span>' + dis;
+  }
+  function actionsHtml(id, it) {
+    const eid = esc(id);
+    if (it.swCode) {
+      return '<button class="btn-link" onclick="App.openDetailById(\'' + eid + '\')">详情</button>' +
+        '<button class="btn-link" onclick="App.openEditModal(\'' + eid + '\')">改标</button>' +
+        '<button class="btn-link danger" onclick="App.openUnbindModal(\'' + eid + '\')">解除</button>';
+    }
+    return '<button class="btn-link" onclick="App.openDetailById(\'' + eid + '\')">详情</button>' +
+      '<button class="btn-link" style="font-weight:600;" onclick="App.openEditModal(\'' + eid + '\')">选择并确认</button>';
+  }
+  function itemRowHtml(script, it, showScript, descHeader) {
+    const id = makeItemId(script, it);
+    const sel = state.selected.has(id);
+    const chk = sel ? 'checked' : '';
+    return '<tr class="' + (sel ? 'row-selected' : '') + '">' +
+      '<td><input type="checkbox" ' + chk + ' onchange="App.toggleItem(\'' + esc(id) + '\', this.checked)"></td>' +
+      '<td><span class="raw-code">' + esc(it.rawCode) + '</span></td>' +
+      '<td><div style="font-weight:500;color:var(--text-strong);">' + esc(it.desc) + '</div>' + (showScript ? '<div class="sub-line">' + esc(script.title) + '</div>' : '') + '</td>' +
+      '<td>' + statusTag(it) + '</td>' +
+      '<td>' + swLabelHtml(it.swCode, script.tenantId) + '</td>' +
+      '<td>' + (it.lastTime ? '<div>' + esc(it.lastBy) + '</div><div class="sub-line">' + esc(it.lastTime.slice(5, 16)) + '</div>' : '<span class="muted">—</span>') + '</td>' +
+      '<td style="white-space:nowrap;">' + actionsHtml(id, it) + '</td>' +
+    '</tr>';
+  }
+
+  // ---------- 统一意向库 ----------
+  function onDictFilter() {
+    state.dictFilter.keyword = document.getElementById('dFilterKw').value;
+    state.dictFilter.enabled = document.getElementById('dFilterEnabled').value;
+    renderDictTable();
+  }
+  function renderDictTable() {
+    const kw = state.dictFilter.keyword.trim().toLowerCase();
+    const en = state.dictFilter.enabled;
+    const list = dict.filter(d => {
+      if (d.tenantId !== state.tenantId || d.deleted) return false;
+      if (en !== '' && String(d.enabled ? 1 : 0) !== en) return false;
+      if (kw && !(d.code.toLowerCase().includes(kw) || d.name.toLowerCase().includes(kw) || d.remark.toLowerCase().includes(kw))) return false;
+      return true;
+    });
+    const rows = list.map(d => {
+      const refs = activeRefs(d.code).length;
+      const disTip = refs > 0 ? '仍有生效映射引用，请先改映射或解除' : '';
+      const delTip = d.everReferenced ? '仅从未被引用的标签可删除（存在历史引用）' : '逻辑删除该标签，保留操作记录';
+      return '<tr>' +
+        '<td><span class="code-chip">' + esc(d.code) + '</span></td>' +
+        '<td><div style="font-weight:600;color:var(--text-strong);">' + esc(d.name) + '</div></td>' +
+        '<td style="max-width:340px;color:#4b5563;">' + esc(d.remark || '—') + '</td>' +
+        '<td><button class="link-count ' + (refs ? '' : 'zero') + '" onclick="App.openRefsModal(\'' + esc(d.code) + '\')" title="点击查看引用该标签的映射明细">' + refs + ' 条</button>' +
+          (d.everReferenced && refs === 0 ? '<div class="sub-line">历史引用过</div>' : (!d.everReferenced ? '<div class="sub-line">从未被引用</div>' : '')) + '</td>' +
+        '<td>' + (d.enabled ? '<span class="tag tag-green">启用</span>' : '<span class="tag tag-gray">停用</span>') + '</td>' +
+        '<td style="white-space:nowrap;"><div>' + esc(d.createdBy || d.updatedBy) + '</div><div class="sub-line">' + esc((d.createTime || d.updateTime).slice(0, 16)) + '</div></td>' +
+        '<td style="white-space:nowrap;"><div>' + esc(d.updatedBy) + '</div><div class="sub-line">' + esc(d.updateTime.slice(0, 16)) + '</div></td>' +
+        '<td style="white-space:nowrap;">' +
+          '<button class="btn-link" onclick="App.openDictModal(\'edit\', \'' + esc(d.code) + '\')">修改</button>' +
+          '<button class="btn-link ' + (d.enabled ? '' : '') + '" ' + (refs > 0 && d.enabled ? 'title="' + disTip + '"' : '') + ' onclick="App.openToggleDictModal(\'' + esc(d.code) + '\')">' + (d.enabled ? '停用' : '启用') + '</button>' +
+          (d.everReferenced
+            ? '<button class="btn-link muted" title="' + delTip + '" onclick="App.openDeleteDictModal(\'' + esc(d.code) + '\')">删除</button>'
+            : '<button class="btn-link danger" title="' + delTip + '" onclick="App.openDeleteDictModal(\'' + esc(d.code) + '\')">删除</button>') +
+        '</td>' +
+      '</tr>';
+    }).join('');
+
+    document.getElementById('dictTableWrap').innerHTML = list.length ?
+      '<table class="tbl"><thead><tr>' +
+      '<th style="width:96px;">意向编码</th><th style="width:145px;">意向名称</th><th>判定说明</th>' +
+      '<th style="width:112px;">生效映射引用</th><th style="width:76px;">状态</th><th style="width:138px;">创建人 / 创建时间</th><th style="width:138px;">最近修改</th><th style="width:196px;">操作</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table>' :
+      '<div class="empty-state"><div>没有符合条件的统一意向标签</div></div>';
+  }
+
+  // ---------- 抽屉 ----------
+  function openDrawer(id) {
+    drawerItemId = id;
+    document.getElementById('drawerMask').classList.remove('hidden');
+    document.getElementById('drawer').classList.remove('hidden');
+    renderDrawerContent();
+  }
+  function renderDrawerContent() {
+    const found = findItemById(drawerItemId);
+    if (!found) { closeDrawer(); return; }
+    const { script: s, item: it } = found;
+    const cur = it.swCode ? dictLabel(it.swCode, s.tenantId) : '尚未选择';
+    const lastReason = it.remark || '—';
+    const hist = (it.history || []).slice().reverse().map(h =>
+      '<li><div class="timeline-title">' + esc(h.action) + '</div>' +
+      '<div class="timeline-meta">' + esc(h.by) + ' · ' + esc(h.time) + '</div>' +
+      '<div class="timeline-desc">变更：' + esc(h.from) + ' → <b>' + esc(h.to) + '</b><br>原因/备注：' + esc(h.reason) + '</div></li>'
+    ).join('');
+
+    document.getElementById('drawer').innerHTML =
+      '<div class="drawer-head"><div class="drawer-title">映射详情 <span class="mono muted small" style="font-weight:400;margin-left:6px;">' + esc(it.rawCode) + '</span></div>' +
+      '<button class="close-x" onclick="App.closeDrawer()">×</button></div>' +
+      '<div class="drawer-body">' +
+        '<div class="section-block">' +
+          '<div class="section-title">映射信息</div>' +
+          '<div class="kv-grid">' +
+            '<div class="kv-item"><div class="k">处理状态</div><div class="v">' + statusTag(it) + '</div></div>' +
+            '<div class="kv-item"><div class="k">时微统一意向</div><div class="v">' + swLabelHtml(it.swCode, s.tenantId) + '</div></div>' +
+            '<div class="kv-item"><div class="k">原始意向编码</div><div class="v mono">' + esc(it.rawCode) + '</div></div>' +
+            '<div class="kv-item"><div class="k">平台意向描述</div><div class="v">' + esc(it.desc) + '</div></div>' +
+            '<div class="kv-item"><div class="k">上次操作人</div><div class="v">' + esc(it.lastTime ? it.lastBy : '—') + '</div></div>' +
+            '<div class="kv-item"><div class="k">上次操作时间</div><div class="v">' + esc(it.lastTime || '—') + '</div></div>' +
+            '<div class="kv-item full"><div class="k">最近操作原因 / 备注</div><div class="v">' + esc(lastReason) + '</div></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="section-block">' +
+          '<div class="section-title">上游信息 <span class="lock-note">只读</span></div>' +
+          '<div class="kv-grid">' +
+            '<div class="kv-item"><div class="k">平台来源</div><div class="v">' + esc(PLATFORMS[s.source].label) + '</div></div>' +
+            '<div class="kv-item"><div class="k">账号标识</div><div class="v mono">' + esc(s.appCode) + '</div></div>' +
+            '<div class="kv-item"><div class="k">话术名称</div><div class="v">' + esc(s.title) + '</div></div>' +
+            '<div class="kv-item"><div class="k">话术 ID</div><div class="v mono">' + esc(s.id) + '</div></div>' +
+            '<div class="kv-item"><div class="k">所属行业</div><div class="v">' + esc(s.industry) + '</div></div>' +
+            '<div class="kv-item"><div class="k">话术状态</div><div class="v">' + esc(s.scriptStatus) + '</div></div>' +
+            '<div class="kv-item"><div class="k">拉黑</div><div class="v">' + esc(s.blockRule) + '</div></div>' +
+            '<div class="kv-item"><div class="k">高意向</div><div class="v">' + esc(s.highIntent) + '</div></div>' +
+            '<div class="kv-item"><div class="k">助理标志</div><div class="v">' + esc(s.assistantFlag) + '</div></div>' +
+            '<div class="kv-item"><div class="k">上游同步时间</div><div class="v">' + esc(s.syncTime) + '</div></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="section-block">' +
+          '<div class="section-title">操作记录</div>' +
+          '<ul class="timeline">' + hist + '</ul>' +
+        '</div>' +
+      '</div>' +
+      '<div class="drawer-foot">' +
+        '<button class="btn" onclick="App.closeDrawer()">关闭</button>' +
+        (it.swCode
+          ? '<button class="btn btn-danger-ghost" onclick="App.openUnbindModal(\'' + esc(drawerItemId) + '\')">解除映射</button><button class="btn btn-primary" onclick="App.openEditModal(\'' + esc(drawerItemId) + '\')">改标</button>'
+          : '<button class="btn btn-primary" onclick="App.openEditModal(\'' + esc(drawerItemId) + '\')">选择并确认</button>') +
+      '</div>';
+  }
+  function closeDrawer() {
+    drawerItemId = null;
+    document.getElementById('drawerMask').classList.add('hidden');
+    document.getElementById('drawer').classList.add('hidden');
+  }
+
+  // ---------- 弹窗基础 ----------
+  function showModal(html, size) {
+    const box = document.getElementById('modalBox');
+    box.className = 'modal ' + (size || '');
+    box.innerHTML = html;
+    document.getElementById('modalMask').classList.remove('hidden');
+  }
+  function closeModal() {
+    document.getElementById('modalMask').classList.add('hidden');
+    modalCtx = null;
+  }
+  function modalHeader(title) {
+    return '<div class="modal-head"><div class="modal-title">' + esc(title) + '</div><button class="close-x" onclick="App.closeModal()">×</button></div>';
+  }
+  function handleMaskClick(e) {
+    if (e.target === document.getElementById('modalMask')) closeModal();
+  }
+
+  // ---------- 单条映射 / 改标 ----------
+  function targetSelectHtml(id, selectedVal, includeEmpty, disabled) {
+    const opts = enabledDict().map(d =>
+      '<option value="' + esc(d.code) + '"' + (d.code === selectedVal ? ' selected' : '') + '>' + esc(d.code + '  ' + d.name) + '</option>'
+    ).join('');
+    return '<select id="' + id + '" class="select" ' + (disabled ? 'disabled' : '') + ' onchange="App.refreshIntentPreview(\'' + id + '\')">' +
+      (includeEmpty ? '<option value="">请选择统一意向标签</option>' : '') + opts + '</select>';
+  }
+  function intentPreviewHtml(code) {
+    const d = getDict(code);
+    if (!d) return '<div style="margin-top:6px;font-size:12px;color:#9ca3af;">选择后展示该标签的判定说明</div>';
+    return '<div style="margin-top:6px;font-size:12px;color:#4b5563;">判定说明：' + esc(d.remark || '（未填写）') + '</div>';
+  }
+  function openEditModal(id) {
+    const found = findItemById(id);
+    if (!found) return;
+    const { script: s, item: it } = found;
+    const isChange = !!it.swCode;
+    modalCtx = { type: 'edit', id };
+    const defaultTarget = isChange ? it.swCode : '';
+    showModal(
+      modalHeader(isChange ? '修改时微意向' : '选择时微意向') +
+      '<div class="modal-body">' +
+        '<div class="simple-source">' +
+          '<div>原始意向：<span class="raw-code">' + esc(it.rawCode) + '</span> <b style="margin-left:4px;">' + esc(it.desc) + '</b></div>' +
+          '<div class="sub">所属话术：' + esc(s.title) + '（' + esc(PLATFORMS[s.source].short) + ' · ' + esc(s.appCode) + '）</div>' +
+        '</div>' +
+        (isChange
+          ? '<div class="form-group" style="margin-bottom:12px;"><label class="form-label" style="color:var(--muted);font-weight:400;">当前映射</label>' +
+            '<div style="padding:7px 10px;background:#fafbfc;border:1px solid var(--border-light);border-radius:6px;">' + swLabelHtml(it.swCode, s.tenantId) + '</div></div>'
+          : '') +
+        '<div class="form-group">' +
+          '<label class="form-label">' + (isChange ? '修改为' : '时微意向') + '<span class="req">*</span></label>' +
+          targetSelectHtml('editTarget', defaultTarget, !isChange, false) +
+          '<div id="editPreview">' + intentPreviewHtml(defaultTarget) + '</div>' +
+        '</div>' +
+        (isChange
+          ? '<div class="form-group">' +
+            '<label class="form-label">修改原因<span class="req">*</span></label>' +
+            '<textarea id="editReason" class="textarea" style="min-height:64px;" placeholder="请输入修改原因"></textarea>' +
+            '<div class="form-err" id="editReasonErr">请填写修改原因。</div>' +
+          '</div>'
+          : '') +
+      '</div>' +
+      '<div class="modal-foot">' +
+        '<div class="modal-foot-right"><button class="btn" onclick="App.closeModal()">取消</button>' +
+        '<button class="btn btn-primary" onclick="App.submitEdit()">确定</button></div></div>',
+      'modal-sm'
+    );
+  }
+
+  function refreshIntentPreview(selectId) {
+    if (selectId === 'editTarget') {
+      const el = document.getElementById('editTarget');
+      document.getElementById('editPreview').innerHTML = intentPreviewHtml(el ? el.value : '');
+    }
+  }
+
+  function submitEdit() {
+    const { id } = modalCtx;
+    const found = findItemById(id);
+    if (!found) { closeModal(); return; }
+    const { script: s, item: it } = found;
+    const target = document.getElementById('editTarget').value;
+    const reasonEl = document.getElementById('editReason');
+    const reason = reasonEl ? reasonEl.value.trim() : '';
+    const isChange = !!it.swCode;
+
+    if (!target) { toast('请选择时微意向', 'warn'); return; }
+    if (isChange && !reason) {
+      document.getElementById('editReasonErr').classList.add('show');
+      reasonEl.focus();
+      return;
+    }
+    if (isChange && target === it.swCode) {
+      toast('时微意向未变化，请重新选择或取消', 'warn');
+      return;
+    }
+    if (simulateConflictNext) {
+      simulateConflictNext = false;
+      renderConflictView('edit', id, target);
+      return;
+    }
+
+    applyMapping(s, it, target, reason || '选择并确认', isChange ? '改标' : '选择并确认');
+    closeModal();
+    render();
+    toast('已保存：' + it.rawCode + ' → ' + dictLabel(target), 'success');
+  }
+
+  function applyMapping(s, it, targetCode, reason, actionLabel) {
+    const oldLabel = it.swCode ? dictLabel(it.swCode, s.tenantId) : '待映射';
+    const newLabel = targetCode ? dictLabel(targetCode, s.tenantId) : '待映射（尚未选择）';
+    it.swCode = targetCode || '';
+    it.lastBy = CURRENT_USER;
+    it.lastTime = nowStr();
+    it.remark = reason;
+    it.version = (it.version || 1) + 1;
+    it.history = it.history || [];
+    it.history.push({ time: it.lastTime, by: it.lastBy, action: actionLabel, from: oldLabel, to: newLabel, reason });
+    if (targetCode) {
+      const d = getDict(targetCode, s.tenantId);
+      if (d) d.everReferenced = true;
+    }
+  }
+
+  function renderConflictView(sourceType, id, targetCode) {
+    const found = findItemById(id);
+    if (!found) return;
+    const { script: s, item: it } = found;
+    const externalCode = enabledDict(s.tenantId).find(d => d.code !== targetCode && d.code !== it.swCode).code;
+    modalCtx = { type: 'conflict', id, externalCode, sourceType, targetCode, tenantId: s.tenantId };
+    showModal(
+      modalHeader('数据已被他人修改（乐观锁拦截）') +
+      '<div class="modal-body">' +
+        '<div class="alert alert-danger" style="margin-bottom:14px;">' +
+          '<span>⚠</span><div><b>本次提交未生效，系统禁止覆盖较新的结果。</b><br>在您编辑期间，其他同事已更新了这条映射。请刷新查看最新结果后再决定是否重新操作。</div>' +
+        '</div>' +
+        '<div class="kv-grid">' +
+          '<div class="kv-item"><div class="k">操作人（他人）</div><div class="v">李运营</div></div>' +
+          '<div class="kv-item"><div class="k">操作时间</div><div class="v">' + esc(nowStr()) + '</div></div>' +
+          '<div class="kv-item"><div class="k">他人最新修改结果</div><div class="v" style="color:var(--danger);font-weight:600;">' + esc(dictLabel(externalCode, s.tenantId)) + '</div></div>' +
+          '<div class="kv-item"><div class="k">您本次提交的值（未生效）</div><div class="v" style="color:var(--muted);">' + esc(dictLabel(targetCode, s.tenantId)) + '</div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="modal-foot"><span></span>' +
+        '<div class="modal-foot-right">' +
+          '<button class="btn" onclick="App.abandonConflict()">放弃并关闭</button>' +
+          '<button class="btn btn-primary" onclick="App.refreshConflict()">刷新并查看最新结果</button>' +
+        '</div></div>'
+    );
+  }
+  function abandonConflict() {
+    closeModal();
+    toast('已取消本次提交，数据未发生变更', 'warn');
+  }
+  function refreshConflict() {
+    const ctx = modalCtx;
+    const found = ctx && findItemById(ctx.id);
+    if (found) {
+      applyMapping(found.script, found.item, ctx.externalCode, '他人并发修改（模拟数据）', '改标（他人操作）');
+    }
+    closeModal();
+    render();
+    if (found) openDrawer(ctx.id);
+    toast('已刷新为最新结果：' + dictLabel(ctx.externalCode), 'success');
+  }
+
+  // ---------- 解除映射 ----------
+  function openUnbindModal(id) {
+    const found = findItemById(id);
+    if (!found || !found.item.swCode) return;
+    modalCtx = { type: 'unbind', id };
+    const { script: s, item: it } = found;
+    showModal(
+      modalHeader('解除意向映射') +
+      '<div class="modal-body">' +
+        '<div class="simple-source">' +
+          '<div>原始意向：<span class="raw-code">' + esc(it.rawCode) + '</span> <b style="margin-left:4px;">' + esc(it.desc) + '</b></div>' +
+          '<div class="sub">所属话术：' + esc(s.title) + '</div>' +
+        '</div>' +
+        '<div class="form-group">' +
+          '<label class="form-label">当前映射</label>' +
+          '<div style="padding:7px 10px;background:#fafbfc;border:1px solid var(--border-light);border-radius:6px;">' + swLabelHtml(it.swCode, s.tenantId) + '</div>' +
+        '</div>' +
+        '<div class="form-group">' +
+          '<label class="form-label">解除原因<span class="req">*</span></label>' +
+          '<textarea id="unbindReason" class="textarea" style="min-height:64px;" placeholder="请输入解除原因"></textarea>' +
+          '<div class="form-err" id="unbindErr">请填写解除原因。</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="modal-foot"><div class="modal-foot-right" style="margin-left:auto;">' +
+        '<button class="btn" onclick="App.closeModal()">取消</button>' +
+        '<button class="btn btn-danger" onclick="App.submitUnbind()">确认解除</button>' +
+      '</div></div>'
+    );
+  }
+  function submitUnbind() {
+    const { id } = modalCtx;
+    const found = findItemById(id);
+    if (!found) { closeModal(); return; }
+    const reason = document.getElementById('unbindReason').value.trim();
+    if (!reason) {
+      document.getElementById('unbindErr').classList.add('show');
+      document.getElementById('unbindReason').focus();
+      return;
+    }
+    const oldTarget = found.item.swCode;
+    if (simulateConflictNext) {
+      simulateConflictNext = false;
+      renderConflictView('unbind', id, oldTarget);
+      return;
+    }
+    applyMapping(found.script, found.item, '', reason, '解除映射');
+    closeModal();
+    render();
+    toast('已解除映射，' + found.item.rawCode + ' 已回到“待映射”', 'success');
+  }
+
+  // ---------- 批量打标（逐行为选中的原始意向分别配置时微意向） ----------
+  function getCurrentVisiblePairs() {
+    const s = scripts.find(x => x.id === state.selectedScriptId && x.tenantId === state.tenantId);
+    if (!s) return [];
+    return s.items.filter(it => itemMatch(it, true)).map(item => ({ script: s, item }));
+  }
+
+  function selectVisiblePending() {
+    const pend = getCurrentVisiblePairs().filter(p => !p.item.swCode);
+    pend.forEach(({ script, item }) => state.selected.add(makeItemId(script, item)));
+    render();
+    toast(pend.length ? '已勾选当前列表中的 ' + pend.length + ' 条待映射意向，可点击“批量打标”逐行配置' : '当前列表没有待映射意向', pend.length ? 'success' : 'warn');
+  }
+
+  function rowSelectOptions(selectedCode, includeEmpty) {
+    let list = enabledDict();
+    if (selectedCode && !list.some(d => d.code === selectedCode)) {
+      const cur = getDict(selectedCode);
+      if (cur) list = [{ code: cur.code, name: cur.name + '（已停用）' }].concat(list);
+    }
+    return (includeEmpty ? '<option value="">请选择时微意向</option>' : '') + list.map(d =>
+      '<option value="' + esc(d.code) + '"' + (d.code === selectedCode ? ' selected' : '') + '>' + esc(d.code + '  ' + d.name) + '</option>'
+    ).join('');
+  }
+  function rowRemarkHtml(code) {
+    if (!code) return '<span class="muted small">选择后展示判定说明</span>';
+    const d = getDict(code);
+    return '<span class="small" style="color:#4b5563;">' + esc(d && d.remark ? d.remark : '—') + '</span>';
+  }
+
+  function curScriptTitleForBatch(pairs) {
+    if (pairs.length && pairs[0].script) return pairs[0].script.title;
+    const s = scripts.find(x => x.id === state.selectedScriptId);
+    return s ? s.title : '';
+  }
+
+  function openBatchModal() {
+    let pairs = [];
+    let autoFilled = false;
+    if (state.selected.size > 0) {
+      state.selected.forEach(id => {
+        const f = findItemById(id);
+        if (f && f.script.tenantId === state.tenantId && (!state.selectedScriptId || f.script.id === state.selectedScriptId)) pairs.push(f);
+      });
+    } else {
+      pairs = getCurrentVisiblePairs();
+      autoFilled = true;
+    }
+    if (!pairs.length) {
+      toast('当前筛选下没有明细', 'warn');
+      return;
+    }
+    const initMap = {};
+    pairs.forEach(({ script: s, item: it }) => { initMap[makeItemId(s, it)] = it.swCode || ''; });
+    modalCtx = { type: 'batch', ids: pairs.map(p => makeItemId(p.script, p.item)), selectionMap: initMap };
+
+    const rows = pairs.map(({ script: s, item: it }, i) => {
+      const id = makeItemId(s, it);
+      const ok = !it.swCode;
+      const curVal = it.swCode || '';
+      return '<tr>' +
+        '<td><span class="raw-code">' + esc(it.rawCode) + '</span></td>' +
+        '<td>' + esc(it.desc) + '</td>' +
+        '<td>' + (ok ? '<span class="tag tag-orange">待映射</span>' : '<span class="tag tag-green">已映射</span>') +
+          '<div class="sub-line" id="bact_' + i + '"></div></td>' +
+        '<td><select id="brow_' + i + '" class="select" data-itemid="' + esc(id) + '" onchange="App.onBatchRowSelect(\'' + esc(id) + '\', this.value, ' + i + ')">' + rowSelectOptions(curVal, ok) + '</select>' +
+          (ok ? '' : '<div class="sub-line" style="margin-top:4px;">原值：' + esc(it.swCode) + '</div>') + '</td>' +
+        '<td id="brem_' + i + '">' + rowRemarkHtml(curVal) + '</td>' +
+      '</tr>';
+    }).join('');
+
+    showModal(
+      modalHeader('批量打标') +
+      '<div class="modal-body">' +
+        '<div class="simple-source" style="padding:8px 12px;margin-bottom:12px;">话术：<b>' + esc(curScriptTitleForBatch(pairs)) + '</b></div>' +
+        '<div class="scroll-table" style="max-height:360px;"><table class="tbl"><thead><tr>' +
+          '<th style="width:110px;">原码</th><th style="width:140px;">平台原描述</th><th style="width:100px;">处理状态</th><th style="width:235px;">时微意向</th><th>判定说明</th>' +
+        '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<div class="form-group" style="margin-top:14px;margin-bottom:10px;">' +
+          '<input id="batchReason" class="input" placeholder="操作备注（选填）">' +
+        '</div>' +
+        '<label class="check-line"><input type="checkbox" id="batchConfirmCheck" onchange="document.getElementById(\'batchErr\').classList.remove(\'show\')"><span>我已核对以上配置</span></label>' +
+        '<div class="form-err" id="batchErr">请至少修改一条配置，并勾选核对确认。</div>' +
+      '</div>' +
+      '<div class="modal-foot"><div class="small" id="batchUnfilledTip" style="color:#b45309;"></div>' +
+        '<div class="modal-foot-right"><button class="btn" onclick="App.closeModal()">取消</button>' +
+        '<button class="btn btn-primary" id="batchSubmitBtn" disabled onclick="App.submitBatch()">提交（0 条）</button></div></div>',
+      'modal-xl'
+    );
+    updateBatchSummary();
+  }
+
+  function onBatchRowSelect(id, code, idx) {
+    if (!modalCtx || modalCtx.type !== 'batch') return;
+    modalCtx.selectionMap[id] = code;
+    const remEl = document.getElementById('brem_' + idx);
+    if (remEl) remEl.innerHTML = rowRemarkHtml(code);
+    updateBatchSummary();
+  }
+
+  function updateBatchSummary() {
+    if (!modalCtx || modalCtx.type !== 'batch') return;
+    let ready = 0, unfilled = 0, keep = 0;
+    modalCtx.ids.forEach((id, i) => {
+      const f = findItemById(id);
+      if (!f) return;
+      const target = modalCtx.selectionMap[id] || '';
+      const cur = f.item.swCode || '';
+      const actEl = document.getElementById('bact_' + i);
+      let actText = '', actColor = 'var(--muted)';
+      if (!cur && !target) {
+        unfilled++; actText = '待选择';
+      } else if (!cur && target) {
+        ready++; actText = '新增'; actColor = 'var(--success)';
+      } else if (cur && target && target !== cur) {
+        ready++; actText = '改标'; actColor = 'var(--primary)';
+      } else {
+        keep++; actText = '不变';
+      }
+      if (actEl) { actEl.textContent = actText; actEl.style.color = actColor; actEl.style.fontWeight = actText === '新增' || actText === '改标' ? '600' : '400'; }
+    });
+    const btn = document.getElementById('batchSubmitBtn');
+    btn.disabled = ready === 0;
+    btn.textContent = '提交（' + ready + ' 条）';
+    const tip = document.getElementById('batchUnfilledTip');
+    if (tip) {
+      const msgs = [];
+      if (unfilled) msgs.push(unfilled + ' 条未选意向');
+      if (keep) msgs.push(keep + ' 条未变更');
+      tip.textContent = msgs.length ? msgs.join('、') + '不提交' : '';
+    }
+    if (ready > 0) document.getElementById('batchErr').classList.remove('show');
+  }
+
+  function submitBatch() {
+    if (!modalCtx || modalCtx.type !== 'batch') return;
+    const checked = document.getElementById('batchConfirmCheck').checked;
+    const ids = modalCtx.ids.slice();
+    const selectionMap = Object.assign({}, modalCtx.selectionMap);
+
+    const hasChange = ids.some(id => {
+      const f = findItemById(id);
+      if (!f) return false;
+      const target = selectionMap[id] || '';
+      return target && target !== (f.item.swCode || '');
+    });
+    if (!checked || !hasChange) {
+      document.getElementById('batchErr').classList.add('show');
+      return;
+    }
+    const reasonInput = document.getElementById('batchReason').value.trim();
+    const successList = [];
+    const skipList = [];
+
+    ids.forEach(id => {
+      const found = findItemById(id);
+      if (!found) return;
+      const { script: s, item: it } = found;
+      const target = selectionMap[id] || '';
+      const oldCode = it.swCode || '';
+      if (target && target !== oldCode) {
+        const oldLabel = oldCode ? dictLabel(oldCode, s.tenantId) : '—';
+        applyMapping(s, it, target, reasonInput || (oldCode ? '批量改标确认' : '批量打标确认'), oldCode ? '批量改标' : '批量打标');
+        successList.push({ script: s, item: it, target, oldLabel, isNew: !oldCode });
+      } else if (oldCode) {
+        skipList.push({ script: s, item: it, reason: '未修改（保持 ' + esc(dictLabel(oldCode, s.tenantId)) + '）' });
+      } else {
+        skipList.push({ script: s, item: it, reason: '未选择时微意向' });
+      }
+    });
+    state.selected.clear();
+    render();
+
+    const sRows = successList.map(x => '<tr><td>' + esc(x.script.title) + '<div class="sub-line">原码 <span class="mono">' + esc(x.item.rawCode) + '</span></div></td>' +
+      '<td>' + esc(x.item.desc) + '</td>' +
+      '<td>' + (x.isNew ? '<span class="tag tag-green">新增映射</span>' : '<span class="tag tag-blue">改标</span>') + '</td>' +
+      '<td>' + esc(x.oldLabel) + '</td>' +
+      '<td>' + swLabelHtml(x.target, x.script.tenantId) + '</td></tr>').join('');
+    const kRows = skipList.map(x => '<tr><td>' + esc(x.script.title) + '<div class="sub-line">原码 <span class="mono">' + esc(x.item.rawCode) + '</span></div></td><td>' + esc(x.item.desc) + '</td><td class="muted small">' + esc(x.reason) + '</td></tr>').join('');
+    const newCount = successList.filter(x => x.isNew).length;
+    const editCount = successList.length - newCount;
+
+    showModal(
+      modalHeader('批量打标结果') +
+      '<div class="modal-body">' +
+        '<div class="alert alert-success" style="margin-bottom:14px;font-size:13px;">✓ 提交完成：新增映射 <b>' + newCount + '</b> 条、修改映射 <b>' + editCount + '</b> 条' + (skipList.length ? '，跳过（未提交）<b>' + skipList.length + '</b> 条' : '') + '。</div>' +
+        '<div class="section-block">' +
+          '<div class="section-title">成功明细（' + successList.length + '）</div>' +
+          (successList.length ? '<div class="scroll-table"><table class="tbl"><thead><tr><th>话术 / 原码</th><th>平台描述</th><th>操作类型</th><th>原时微意向</th><th>新时微意向</th></tr></thead><tbody>' + sRows + '</tbody></table></div>' : '<div class="muted small">无成功明细</div>') +
+        '</div>' +
+        '<div class="section-block">' +
+          '<div class="section-title">未提交 / 跳过明细（' + skipList.length + '）</div>' +
+          (skipList.length ? '<div class="scroll-table"><table class="tbl"><thead><tr><th>话术 / 原码</th><th>平台描述</th><th>说明</th></tr></thead><tbody>' + kRows + '</tbody></table></div>' : '<div class="muted small">无</div>') +
+        '</div>' +
+      '</div>' +
+      '<div class="modal-foot"><span></span>' +
+        '<div class="modal-foot-right"><button class="btn btn-primary" onclick="App.closeModal()">完成</button></div></div>',
+      'modal-lg'
+    );
+  }
+
+  // ---------- 引用查看 / 跳转处理 ----------
+  function openRefsModal(code) {
+    const d = getDict(code);
+    if (!d) return;
+    const refs = activeRefs(code);
+    modalCtx = { type: 'refs', code };
+    const rows = refs.map(({ script: s, item: it }) => {
+      const id = makeItemId(s, it);
+      return '<tr><td>' + esc(PLATFORMS[s.source].short) + '<div class="sub-line mono">' + esc(s.appCode) + '</div></td>' +
+        '<td>' + esc(s.title) + '<div class="sub-line mono">' + esc(s.id) + '</div></td>' +
+        '<td><span class="raw-code">' + esc(it.rawCode) + '</span> ' + esc(it.desc) + '</td>' +
+        '<td><button class="btn-link" onclick="App.jumpToItem(\'' + esc(id) + '\', true)">去改标</button><button class="btn-link danger" onclick="App.jumpToItem(\'' + esc(id) + '\', false)">去解除</button></td></tr>';
+    }).join('');
+
+    showModal(
+      modalHeader('映射引用明细 — ' + d.code + ' ' + d.name) +
+      '<div class="modal-body">' +
+        '<div class="alert ' + (refs.length ? 'alert-warning' : 'alert-info') + '" style="margin-bottom:12px;">' +
+          '当前共有 <b>' + refs.length + '</b> 条生效映射正在引用该标签（统一意向为 <span class="mono">' + esc(code) + '</span>）。' +
+          (refs.length ? ' 需先改映射或解除引用后，才能停用该标签。' : ' 当前无生效引用，可正常停用。') +
+        '</div>' +
+        (refs.length ? '<div class="scroll-table" style="max-height:320px;"><table class="tbl"><thead><tr><th>平台/账号</th><th>话术</th><th>原码与描述</th><th>快捷处理</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="muted" style="padding:18px 0;text-align:center;">暂无引用明细</div>') +
+      '</div>' +
+      '<div class="modal-foot"><span class="muted small">历史引用标记：' + (d.everReferenced ? '曾产生过引用（不可删除）' : '从未被引用（可删除）') + '</span>' +
+        '<div class="modal-foot-right">' +
+          (refs.length ? '<button class="btn" onclick="App.filterByRefs(\'' + esc(code) + '\')">在映射页查看全部</button>' : '') +
+          '<button class="btn btn-primary" onclick="App.closeModal()">关闭</button>' +
+        '</div></div>',
+      'modal-lg'
+    );
+  }
+  function filterByRefs(code) {
+    closeModal();
+    state.tab = 'mapping';
+    state.filters = { platform: '', appCode: '', scriptStatus: '', itemStatus: 'mapped', unifiedCode: code, keyword: '' };
+    render();
+    toast('已筛选出引用该标签的话术（左侧可切换查看），可逐条改标或解除', 'success');
+  }
+  function jumpToItem(id, openEdit) {
+    const f = findItemById(id);
+    closeModal();
+    if (!f) return;
+    state.tab = 'mapping';
+    state.filters = { platform: '', appCode: '', scriptStatus: '', itemStatus: '', unifiedCode: '', keyword: '' };
+    state.selectedScriptId = f.script.id;
+    render();
+    setTimeout(() => {
+      if (openEdit) openEditModal(id); else openUnbindModal(id);
+    }, 30);
+  }
+
+  // ---------- 字典增改 / 启停 / 删除 ----------
+  function openDictModal(mode, code) {
+    const isEdit = mode === 'edit';
+    const d = isEdit ? getDict(code) : null;
+    const locked = isEdit && d.everReferenced;
+    modalCtx = { type: 'dict', mode, code: code || '' };
+
+    showModal(
+      modalHeader(isEdit ? '修改意向' : '新增意向') +
+      '<div class="modal-body">' +
+        '<div class="form-group">' +
+          '<label class="form-label">意向编码<span class="req">*</span></label>' +
+          '<input id="dCode" class="input mono" maxlength="32" placeholder="字母、数字或下划线，如 A1" value="' + esc(isEdit ? d.code : '') + '" ' + (locked ? 'disabled' : '') + '>' +
+          '<div class="form-help">' + (locked ? '已产生引用，编码不可修改。' : '当前租户内唯一，不可重复。') + '</div>' +
+          '<div class="form-err" id="dCodeErr"></div>' +
+        '</div>' +
+        '<div class="form-group">' +
+          '<label class="form-label">意向名称<span class="req">*</span></label>' +
+          '<input id="dName" class="input" maxlength="40" placeholder="请输入意向名称" value="' + esc(isEdit ? d.name : '') + '">' +
+          '<div class="form-err" id="dNameErr">请输入意向名称。</div>' +
+        '</div>' +
+        '<div class="form-group">' +
+          '<label class="form-label">判定说明</label>' +
+          '<textarea id="dRemark" class="textarea" placeholder="请输入判定说明">' + esc(isEdit ? d.remark : '') + '</textarea>' +
+        '</div>' +
+        '<label class="check-line"><input type="checkbox" id="dEnabled" ' + (!isEdit || d.enabled ? 'checked' : '') + '><span>启用</span></label>' +
+      '</div>' +
+      '<div class="modal-foot"><div class="modal-foot-right" style="margin-left:auto;">' +
+        '<button class="btn" onclick="App.closeModal()">取消</button>' +
+        '<button class="btn btn-primary" onclick="App.submitDict()">保存</button>' +
+      '</div></div>'
+    );
+  }
+
+  function submitDict() {
+    const ctx = modalCtx;
+    const codeEl = document.getElementById('dCode');
+    const rawCode = codeEl.value.trim();
+    const name = document.getElementById('dName').value.trim();
+    const remark = document.getElementById('dRemark').value.trim();
+    const enabled = document.getElementById('dEnabled').checked;
+
+    const codeErr = document.getElementById('dCodeErr');
+    codeErr.classList.remove('show');
+    if (!rawCode || !/^[A-Za-z0-9_-]{1,32}$/.test(rawCode)) {
+      codeErr.textContent = '编码不可为空，且只能包含字母、数字、下划线或短横线（1-32位）。';
+      codeErr.classList.add('show');
+      return;
+    }
+    if (!name) {
+      document.getElementById('dNameErr').classList.add('show');
+      return;
+    }
+    const dup = dict.find(d => d.tenantId === state.tenantId && !d.deleted && d.code === rawCode && !(ctx.mode === 'edit' && d.code === ctx.code));
+    if (dup) {
+      codeErr.textContent = '编码 ' + rawCode + ' 在当前租户下已存在，租户内编码不可重复（其他租户可以同名）。';
+      codeErr.classList.add('show');
+      return;
+    }
+
+    const t = nowStr();
+    if (ctx.mode === 'create') {
+      dict.push({ tenantId: state.tenantId, code: rawCode, name, remark, enabled, deleted: false, everReferenced: false, createdBy: CURRENT_USER, createTime: t, updatedBy: CURRENT_USER, updateTime: t });
+      dictLogs.unshift({ tenantId: state.tenantId, time: t, by: CURRENT_USER, action: '新增', target: rawCode + ' ' + name, detail: enabled ? '新增并启用' : '新增（默认停用）' });
+      toast('已为租户【' + TENANTS[state.tenantId].name + '】新增统一意向 ' + rawCode + ' ' + name, 'success');
+    } else {
+      const d = getDict(ctx.code);
+      const oldLabel = d.code + ' ' + d.name;
+      // 未引用过则允许改编码；若有引用则编码框 disabled 不会变
+      if (d.code !== rawCode) {
+        d.code = rawCode;
+      }
+      d.name = name;
+      d.remark = remark;
+      d.enabled = enabled;
+      d.updatedBy = CURRENT_USER;
+      d.updateTime = t;
+      dictLogs.unshift({ tenantId: state.tenantId, time: t, by: CURRENT_USER, action: '修改', target: rawCode + ' ' + name, detail: oldLabel + ' → ' + rawCode + ' ' + name + '；判定说明已更新' });
+      toast('已保存修改（存量映射关联编码，名称同步展示最新字典名）', 'success');
+    }
+    closeModal();
+    render();
+  }
+
+  function openToggleDictModal(code) {
+    const d = getDict(code);
+    if (!d) return;
+    modalCtx = { type: 'toggleDict', code };
+    const refs = activeRefs(code);
+
+    if (!d.enabled) {
+      showModal(
+        modalHeader('启用统一意向 — ' + d.code + ' ' + d.name) +
+        '<div class="modal-body"><div class="alert alert-info">启用后，该标签将重新出现在映射配置的候选下拉框中，可被新映射选择。</div></div>' +
+        '<div class="modal-foot"><div class="modal-foot-right"><button class="btn" onclick="App.closeModal()">取消</button><button class="btn btn-primary" onclick="App.confirmEnableDict()">确认启用</button></div></div>'
+      );
+      return;
+    }
+
+    const refRows = refs.slice(0, 100).map(({ script: s, item: it }) =>
+      '<tr><td>' + esc(PLATFORMS[s.source].short) + '</td><td>' + esc(s.title) + '</td><td><span class="raw-code">' + esc(it.rawCode) + '</span> ' + esc(it.desc) + '</td><td>' + swLabelHtml(d.code) + '</td></tr>'
+    ).join('');
+
+    showModal(
+      modalHeader('停用统一意向 — ' + d.code + ' ' + d.name) +
+      '<div class="modal-body">' +
+        (refs.length
+          ? '<div class="alert alert-danger" style="margin-bottom:12px;"><div>⚠ <b>当前仍有 ' + refs.length + ' 条生效映射正在使用该标签，不可停用。</b><br>按规则须先将相关映射“改标”到其他标签或“解除”引用，再执行停用。</div></div>' +
+            '<div class="section-title">正在使用中的映射明细 <span class="muted small" style="font-weight:400;">（可点击右上角在映射页筛选处理）</span></div>' +
+            '<div class="scroll-table"><table class="tbl"><thead><tr><th>平台</th><th>话术</th><th>原码</th><th>时微意向</th></tr></thead><tbody>' + refRows + '</tbody></table></div>'
+          : '<div class="alert alert-success" style="margin-bottom:12px;">✓ 当前生效映射引用数为 <b>0</b>，满足停用条件。</div>' +
+            '<p class="muted small" style="margin:0;">停用后：新映射的下拉框不再展示该标签；历史操作记录仍保留，后续可重新启用。</p>') +
+      '</div>' +
+      '<div class="modal-foot"><span class="muted small">生效引用数：' + refs.length + '（点击数字可查看明细）</span>' +
+        '<div class="modal-foot-right">' +
+          (refs.length ? '<button class="btn" onclick="App.filterByRefs(\'' + esc(code) + '\')">去处理这些映射</button>' : '') +
+          '<button class="btn" onclick="App.closeModal()">关闭</button>' +
+          '<button class="btn btn-danger" ' + (refs.length ? 'disabled' : '') + ' onclick="App.confirmDisableDict(\'' + esc(code) + '\')">确认停用</button>' +
+        '</div></div>'
+    );
+  }
+
+  function confirmDisableDict(code) {
+    const d = getDict(code);
+    if (!d || activeRefs(code).length) { toast('仍存在生效引用，不可停用', 'error'); return; }
+    d.enabled = false;
+    d.updatedBy = CURRENT_USER;
+    d.updateTime = nowStr();
+    dictLogs.unshift({ tenantId: d.tenantId, time: d.updateTime, by: CURRENT_USER, action: '停用', target: d.code + ' ' + d.name, detail: '生效引用数为 0，停用完成' });
+    closeModal();
+    render();
+    toast('已停用 ' + d.code + ' ' + d.name, 'success');
+  }
+  function confirmEnableDict() {
+    const d = getDict(modalCtx.code);
+    if (d) {
+      d.enabled = true;
+      d.updatedBy = CURRENT_USER;
+      d.updateTime = nowStr();
+      dictLogs.unshift({ tenantId: d.tenantId, time: d.updateTime, by: CURRENT_USER, action: '启用', target: d.code + ' ' + d.name, detail: '重新启用统一意向标签' });
+      closeModal();
+      render();
+      toast('已启用 ' + d.code + ' ' + d.name, 'success');
+    }
+  }
+
+  function openDeleteDictModal(code) {
+    const d = getDict(code);
+    if (!d) return;
+    modalCtx = { type: 'deleteDict', code };
+    if (d.everReferenced) {
+      showModal(
+        modalHeader('无法删除该统一意向') +
+        '<div class="modal-body">' +
+          '<div class="alert alert-danger"><div><b>“' + esc(d.code + ' ' + d.name) + '”存在历史引用记录，按规则不可删除。</b><br>需求规则：仅<b>从未被引用</b>的标签可删除（逻辑删除），并保留操作记录。即使当前已解除全部引用，也不允许物理删除该字典项。</div></div>' +
+          '<p class="muted small" style="margin-top:12px;">如果该标签已不再使用，请改为“停用”。停用后不再允许被新映射选择，也不影响历史追溯。</p>' +
+        '</div>' +
+        '<div class="modal-foot"><div class="modal-foot-right" style="margin-left:auto;">' +
+          '<button class="btn" onclick="App.closeModal()">关闭</button>' +
+          (d.enabled ? '<button class="btn btn-primary" onclick="App.openToggleDictModal(\'' + esc(code) + '\')">改为停用</button>' : '') +
+        '</div></div>'
+      );
+      return;
+    }
+
+    showModal(
+      modalHeader('删除统一意向（逻辑删除）') +
+      '<div class="modal-body">' +
+        '<div class="alert alert-warning" style="margin-bottom:12px;">确认删除 <b>' + esc(d.code + ' ' + d.name) + '</b> 吗？</div>' +
+        '<p class="small muted">该标签从未被任何映射引用，满足删除条件。删除采用逻辑删除（<span class="mono">is_deleted = 1</span>），不在页面展示，但后台保留完整操作记录。</p>' +
+      '</div>' +
+      '<div class="modal-foot"><div class="modal-foot-right" style="margin-left:auto;">' +
+        '<button class="btn" onclick="App.closeModal()">取消</button>' +
+        '<button class="btn btn-danger" onclick="App.confirmDeleteDict(\'' + esc(code) + '\')">确认删除</button>' +
+      '</div></div>'
+    );
+  }
+
+  function confirmDeleteDict(code) {
+    const d = getDict(code);
+    if (!d || d.everReferenced) { toast('该标签不符合删除条件', 'error'); return; }
+    d.deleted = true;
+    d.enabled = false;
+    d.updatedBy = CURRENT_USER;
+    d.updateTime = nowStr();
+    dictLogs.unshift({ tenantId: d.tenantId, time: d.updateTime, by: CURRENT_USER, action: '逻辑删除', target: d.code + ' ' + d.name, detail: '从未被引用，执行逻辑删除并保留操作记录' });
+    closeModal();
+    render();
+    toast('已删除 ' + d.code + ' ' + d.name + '（操作记录已保留）', 'success');
+  }
+
+  function openDictLogs() {
+    const rows = dictLogs.filter(l => l.tenantId === state.tenantId).map(l => '<tr><td class="mono small">' + esc(l.time) + '</td><td>' + esc(l.by) + '</td><td><span class="tag tag-blue">' + esc(l.action) + '</span></td><td>' + esc(l.target) + '</td><td class="small muted">' + esc(l.detail) + '</td></tr>').join('');
+    showModal(
+      modalHeader('时微意向库 · 操作记录（' + esc(TENANTS[state.tenantId].name) + '）') +
+      '<div class="modal-body"><div class="scroll-table" style="max-height:420px;"><table class="tbl"><thead><tr><th>时间</th><th>操作人</th><th>动作</th><th>对象</th><th>说明</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+      '<div class="modal-foot"><span></span><div class="modal-foot-right"><button class="btn btn-primary" onclick="App.closeModal()">关闭</button></div></div>',
+      'modal-lg'
+    );
+  }
+
+  function previewTenant(tid) {
+    if (!TENANTS[tid]) return;
+    const changed = tid !== state.tenantId;
+    state.tenantId = tid;
+    state.tab = 'mapping';
+    state.filters = { platform: '', appCode: '', scriptStatus: '', itemStatus: '', unifiedCode: '', keyword: '' };
+    state.selected.clear();
+    state.dictFilter = { keyword: '', enabled: '' };
+    document.getElementById('dFilterKw').value = '';
+    document.getElementById('dFilterEnabled').value = '';
+    const firstScript = scripts.find(s => s.tenantId === tid);
+    state.selectedScriptId = firstScript ? firstScript.id : null;
+    closeModal();
+    closeDrawer();
+    render();
+    toast(changed
+      ? '原型模拟：已进入租户【' + TENANTS[tid].name + '】的工作空间（正式环境由登录态决定，页内无切换入口）'
+      : '当前已是租户【' + TENANTS[tid].name + '】', 'success');
+  }
+
+  // ---------- 说明与演示指引 ----------
+  function openGuide() {
+    showModal(
+      modalHeader('原型说明（本弹窗不属于正式页面功能）') +
+      '<div class="modal-body">' +
+        '<div class="proto-note-grid">' +
+          '<div class="proto-note-item"><h4>一、给研发的规则口径（正式界面已去掉解释文字，规则以此处为准）</h4><p>1. <b>多租户隔离</b>：<span class="mono">tenant_id</span> 从登录会话获取（后端不可信前端传参），页内无切换入口。字典唯一键 <span class="mono">(tenant_id, potential_sw)</span>；意向映射表需补 <span class="mono">tenant_id</span>，唯一键 <span class="mono">(tenant_id, source, template_id, potential)</span>，关联字典按 <span class="mono">tenant_id + potential_sw</span> 查询。<br>2. <b>单条映射 / 改标 / 解除</b>：待映射点「选择并确认」只需选时微意向即可保存；已映射点「改标」须改选其他标签并填修改原因（Excel 规则）；「解除」须填原因，解除后回到待映射（清空 <span class="mono">potential_sw</span>）。原因存储建议映射表加 <span class="mono">last_reason</span> 或建操作日志表。判定说明取字典 <span class="mono">remark</span>。<br>3. <b>批量打标</b>：勾选部分或全选后打开（未勾选时默认带入当前话术列表全部明细）。每行独立选择时微意向（待映射可空，已映射默认当前值且不可置空）。<b>只提交有变化的记录</b>（新增 + 改标），未选目标的待映射项和未改动的已映射项不提交。接口入参用明细数组 <span class="mono">[{template_id, potential, potential_sw}, ...]</span>，并返回成功/未提交明细。注意：此规则已覆盖原 Excel“只批量处理待映射项”，写需求文档时需同步修改。<br>4. <b>时微意向库</b>：名称约束按“不可空”（原表“不可控”为笔误）。编码在本租户内被引用后锁定（历史引用过即锁）；停用要求当前生效引用数=0，否则须先改映射或解除（弹窗内可直接跳转处理）；删除仅限从未被引用过的标签，执行逻辑删除并保留日志。映射页展示的意向名称随字典最新名称同步。<br>5. <b>并发与只读</b>：映射保存按版本号做乐观锁，版本不一致拒绝覆盖并提示刷新；话术与原码均来自上游同步，页面只读。</p></div>' +
+          '<div class="proto-note-item"><h4>二、原型演示工具（模拟非正式入口的操作）</h4>' +
+            '<p style="margin-bottom:8px;">模拟进入另一租户的登录工作空间（验证租户间同码不同义，如编码 A）：</p>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+              '<button class="btn btn-sm" onclick="App.previewTenant(\'T1001\')">进入：星河金融 T1001</button>' +
+              '<button class="btn btn-sm" onclick="App.previewTenant(\'T1002\')">进入：云启教育 T1002</button>' +
+            '</div>' +
+            '<p style="margin:12px 0 6px;">模拟并发冲突拦截（点击后对下一次保存生效）：</p>' +
+            '<button class="btn btn-sm" onclick="App.armConflictDemo()">下一次保存模拟他人已修改</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="modal-foot"><span class="muted small">原型数据仅存于内存，刷新页面恢复初始状态</span>' +
+        '<div class="modal-foot-right"><button class="btn btn-primary" onclick="App.closeModal()">关闭</button></div></div>',
+      'modal-lg'
+    );
+  }
+
+  // ---------- 公开事件接口 ----------
+  window.App = {
+    previewTenant,
+    onBatchRowSelect,
+    selectVisiblePending,
+    switchTab(tab) {
+      state.tab = tab;
+      closeModal();
+      render();
+    },
+    onFilterChange(field) {
+      if (field === 'platform') {
+        state.filters.platform = document.getElementById('fPlatform').value;
+        state.filters.appCode = '';
+      } else {
+        const map = { appCode: 'fAppCode', scriptStatus: 'fScriptStatus', itemStatus: 'fItemStatus', unifiedCode: 'fUnifiedCode', keyword: 'fKeyword' };
+        state.filters[field] = document.getElementById(map[field]).value;
+      }
+      render();
+    },
+    setItemStatus(status) {
+      state.filters.itemStatus = status;
+      render();
+    },
+    quickFilterStatus(status) {
+      state.filters.itemStatus = status;
+      render();
+    },
+    resetFilters() {
+      state.filters = { platform: '', appCode: '', scriptStatus: '', itemStatus: '', unifiedCode: '', keyword: '' };
+      render();
+    },
+    selectScript(id) {
+      if (state.selectedScriptId !== id) state.selected.clear();
+      state.selectedScriptId = id;
+      render();
+    },
+    resetDictFilter() {
+      state.dictFilter = { keyword: '', enabled: '' };
+      document.getElementById('dFilterKw').value = '';
+      document.getElementById('dFilterEnabled').value = '';
+      renderDictTable();
+    },
+    onDictFilter,
+    toggleItem(id, checked) {
+      if (checked) state.selected.add(id); else state.selected.delete(id);
+      render();
+    },
+    toggleSelectScriptAll(scriptId, checked) {
+      const s = scripts.find(x => x.id === scriptId);
+      if (!s) return;
+      const kw = state.filters.keyword.trim().toLowerCase();
+      const scriptMatchByKw = !!kw && (s.title.toLowerCase().includes(kw) || s.id.toLowerCase().includes(kw));
+      s.items.filter(it => itemMatch(it, scriptMatchByKw)).forEach(it => {
+        const id = makeItemId(s, it);
+        if (checked) state.selected.add(id); else state.selected.delete(id);
+      });
+      render();
+    },
+    clearSelection() {
+      state.selected.clear();
+      render();
+    },
+    openDrawer, closeDrawer,
+    openDetailById(id) { openDrawer(id); },
+    openEditModal, openUnbindModal, openBatchModal, openRefsModal,
+    openGuide, closeModal,
+    handleMaskClick,
+    refreshIntentPreview,
+    armConflictDemo() {
+      simulateConflictNext = true;
+      closeModal();
+      toast('已开启原型模拟：下一次保存映射将触发“他人已修改”拦截', 'warn');
+    },
+    submitEdit, abandonConflict, refreshConflict, submitUnbind, submitBatch,
+    filterByRefs, jumpToItem,
+    openDictModal, submitDict, openToggleDictModal, confirmEnableDict, confirmDisableDict,
+    openDeleteDictModal, confirmDeleteDict, openDictLogs,
+    simulateSync() {
+      scripts.filter(s => s.tenantId === state.tenantId).forEach(s => { s.syncTime = nowStr(); });
+      render();
+      toast('已从上游同步最新话术与原码（当前演示环境无新增原码）', 'success');
+    }
+  };
+
+  // 键盘 Esc 关闭弹窗/抽屉
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (!document.getElementById('modalMask').classList.contains('hidden')) closeModal();
+      else if (!document.getElementById('drawer').classList.contains('hidden')) closeDrawer();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
