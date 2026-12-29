@@ -105,7 +105,8 @@
   .filter-card { padding: 16px 18px 12px; margin-bottom: 14px; }
   .filter-grid {
     display: grid;
-    grid-template-columns: repeat(6, minmax(140px, 1fr));
+    grid-template-columns: repeat(3, minmax(160px, 210px));
+    justify-content: start;
     gap: 12px 14px;
     align-items: end;
   }
@@ -172,6 +173,8 @@
   .status-badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
   .status-badge.on { color: #15803d; background: #ecfdf5; }
   .status-badge.off { color: #6b7280; background: #f3f4f6; }
+  .status-badge.blue { color: #1d4ed8; background: #eff6ff; }
+  .status-badge.red { color: #b91c1c; background: #fef2f2; }
   .code-chip {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 24px; height: 22px; padding: 0 6px; border-radius: 4px;
@@ -218,6 +221,43 @@
     font-weight: 600; font-size: 12px; color: #4b5563; background: #fff;
   }
   .script-list { overflow-y: auto; flex: 1; padding: 8px; }
+  .script-picker { position: relative; padding: 10px 10px 8px; background: #fff; border-bottom: 1px solid var(--border-light); }
+  .sp-trigger {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 34px;
+    padding: 4px 9px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; cursor: pointer; transition: border-color .15s;
+  }
+  .sp-trigger:hover { border-color: #93c5fd; }
+  .script-picker.open .sp-trigger { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.08); }
+  .sp-value { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .sp-placeholder { font-size: 12px; color: #9ca3af; }
+  .sp-arrow { font-size: 12px; color: var(--muted); flex-shrink: 0; transition: transform .15s; }
+  .script-picker.open .sp-arrow { transform: rotate(180deg); }
+  .sp-chip {
+    display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 1px 6px;
+    border-radius: 4px; background: #eff6ff; color: #1d4ed8; font-size: 11px; line-height: 18px;
+  }
+  .sp-chip-t { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sp-chip-x { cursor: pointer; color: #60a5fa; font-weight: 700; padding: 0 1px; }
+  .sp-chip-x:hover { color: #1d4ed8; }
+  .sp-dropdown {
+    display: none; position: absolute; top: calc(100% - 2px); left: 10px; right: 10px; z-index: 60;
+    background: #fff; border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 10px 24px rgba(15,23,42,.12); overflow: hidden;
+  }
+  .script-picker.open .sp-dropdown { display: block; }
+  .sp-search { padding: 8px 8px 6px; border-bottom: 1px solid var(--border-light); }
+  .sp-search .input { height: 30px; font-size: 12px; }
+  .sp-options { max-height: 210px; overflow-y: auto; padding: 4px; }
+  .sp-opt {
+    display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 5px;
+    cursor: pointer; font-size: 12px; color: var(--text-strong); font-weight: 400;
+  }
+  .sp-opt:hover { background: #f5f9ff; }
+  .sp-opt input { margin: 0; flex-shrink: 0; cursor: pointer; }
+  .sp-opt-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sp-opt-id { font-size: 11px; color: #9ca3af; flex-shrink: 0; }
+  .sp-empty { padding: 16px 8px; text-align: center; color: var(--muted); font-size: 12px; }
+  .sp-foot { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-top: 1px solid var(--border-light); background: #fafbfc; font-size: 12px; }
   .script-item {
     background: #fff; border: 1px solid var(--border); border-radius: 7px; padding: 11px 12px; margin-bottom: 8px;
     cursor: pointer; transition: all .15s; position: relative;
@@ -439,17 +479,14 @@
           </select>
         </div>
         <div class="filter-item">
-          <label>账号标识</label>
-          <select id="fAppCode" class="select" onchange="App.onFilterChange('appCode')">
-            <option value="">全部账号</option>
-          </select>
-        </div>
-        <div class="filter-item">
           <label>话术状态</label>
           <select id="fScriptStatus" class="select" onchange="App.onFilterChange('scriptStatus')">
             <option value="">全部状态</option>
-            <option value="启用">启用中</option>
-            <option value="停用">已停用</option>
+            <option value="0">草稿</option>
+            <option value="100">审核中</option>
+            <option value="200">已通过</option>
+            <option value="400">已驳回</option>
+            <option value="500">已下架</option>
           </select>
         </div>
         <div class="filter-item">
@@ -459,19 +496,6 @@
             <option value="pending">待映射</option>
             <option value="mapped">已映射</option>
           </select>
-        </div>
-        <div class="filter-item">
-          <label>时微意向</label>
-          <select id="fUnifiedCode" class="select" onchange="App.onFilterChange('unifiedCode')">
-            <option value="">全部时微意向</option>
-          </select>
-        </div>
-        <div class="filter-item">
-          <label>关键词</label>
-          <div class="filter-actions">
-            <input id="fKeyword" class="input" placeholder="话术名称 / ID / 意向标签" onkeydown="if(event.key==='Enter') App.onFilterChange('keyword')">
-            <button class="btn btn-primary" onclick="App.onFilterChange('keyword')" style="padding:0 11px;">查询</button>
-          </div>
         </div>
       </div>
       <div class="filter-bottom">
@@ -566,11 +590,27 @@
 
   let simulateConflictNext = false;
 
+  const SCRIPT_STATUSES = [
+    { code: 0, name: '草稿', cls: 'off' },
+    { code: 100, name: '审核中', cls: 'blue' },
+    { code: 200, name: '已通过', cls: 'on' },
+    { code: 400, name: '已驳回', cls: 'red' },
+    { code: 500, name: '已下架', cls: 'off' }
+  ];
+  function scriptStatusBadgeHtml(code) {
+    const item = SCRIPT_STATUSES.find(x => x.code === Number(code));
+    if (!item) return '<span class="status-badge off">' + esc(code) + '</span>';
+    return '<span class="status-badge ' + item.cls + '">' + item.name + '</span>';
+  }
+
   const state = {
     tenantId: 'T1001',
     tab: 'mapping',
     selectedScriptId: 'TPL-1001',
-    filters: { platform: '', appCode: '', scriptStatus: '', itemStatus: '', unifiedCode: '', keyword: '' },
+    filters: { platform: 'XinBa', scriptStatus: '', itemStatus: '' },
+    scriptFilterIds: new Set(),
+    scriptPickerKw: '',
+    scriptPickerOpen: false,
     selected: new Set(),
     dictFilter: { keyword: '', enabled: '' }
   };
@@ -598,7 +638,7 @@
   const scripts = [
     {
       id: 'TPL-1001', title: '话术甲', source: 'XinBa', appCode: 'XBJZBPO', tenantId: 'T1001',
-      industry: '102 · 金融信贷', scriptStatus: '启用',
+      industry: '102 · 金融信贷', scriptStatus: 200,
       blockRule: '明确拒绝 2 次自动拉黑', highIntent: '开启（意向标签 A）', assistantFlag: '开启',
       syncTime: '2026-12-28 09:30:12',
       items: [
@@ -610,7 +650,7 @@
     },
     {
       id: 'TPL-1003', title: '车险续保提醒', source: 'XinBa', appCode: 'XBBPO', tenantId: 'T1001',
-      industry: '208 · 汽车服务', scriptStatus: '停用',
+      industry: '208 · 汽车服务', scriptStatus: 100,
       blockRule: '不自动拉黑', highIntent: '关闭', assistantFlag: '开启',
       syncTime: '2026-12-25 18:00:00',
       items: [
@@ -621,7 +661,7 @@
     },
     {
       id: 'TR-8821', title: '信用卡分期外呼话术', source: 'Tianrun', appCode: 'TR_MAIN', tenantId: 'T1001',
-      industry: '105 · 消费金融', scriptStatus: '启用',
+      industry: '105 · 消费金融', scriptStatus: 500,
       blockRule: '连续拒绝拉黑', highIntent: '开启（AGREE）', assistantFlag: '开启',
       syncTime: '2026-12-28 09:25:00',
       items: [
@@ -632,7 +672,7 @@
     },
     {
       id: 'TPL-1002', title: '少儿编程体验课邀约', source: 'XinBa', appCode: 'XB', tenantId: 'T1002',
-      industry: '301 · 教育培训', scriptStatus: '启用',
+      industry: '301 · 教育培训', scriptStatus: 200,
       blockRule: '投诉意向标签立即拉黑', highIntent: '开启（意向标签 AGREE）', assistantFlag: '关闭',
       syncTime: '2026-12-28 09:30:12',
       items: [
@@ -645,7 +685,7 @@
     },
     {
       id: 'TR-8830', title: '秋季班老带新回访', source: 'Tianrun', appCode: 'TR_BPO', tenantId: 'T1002',
-      industry: '301 · 教育培训', scriptStatus: '启用',
+      industry: '301 · 教育培训', scriptStatus: 0,
       blockRule: '反感意向标签拉黑', highIntent: '开启（R_01）', assistantFlag: '关闭',
       syncTime: '2026-12-28 09:25:00',
       items: [
@@ -655,7 +695,7 @@
     },
     {
       id: 'SB-2001', title: '老学员续费扩科外呼', source: 'SelfBuilt', appCode: 'SB_CORE', tenantId: 'T1002',
-      industry: '301 · 教育培训', scriptStatus: '启用',
+      industry: '301 · 教育培训', scriptStatus: 400,
       blockRule: '按业务黑白名单库', highIntent: '开启（INT_HIGH）', assistantFlag: '开启',
       syncTime: '2026-12-28 09:20:00',
       items: [
@@ -738,30 +778,22 @@
     if (s.tenantId !== state.tenantId) return false;
     const f = state.filters;
     if (f.platform && s.source !== f.platform) return false;
-    if (f.appCode && s.appCode !== f.appCode) return false;
-    if (f.scriptStatus && s.scriptStatus !== f.scriptStatus) return false;
+    if (f.scriptStatus !== '' && Number(s.scriptStatus) !== Number(f.scriptStatus)) return false;
     return true;
   }
-  function itemMatch(it, scriptMatchByKw) {
+  function itemMatch(it) {
     const f = state.filters;
     if (f.itemStatus === 'pending' && it.swCode) return false;
     if (f.itemStatus === 'mapped' && !it.swCode) return false;
-    if (f.unifiedCode && it.swCode !== f.unifiedCode) return false;
-    const kw = f.keyword.trim().toLowerCase();
-    if (kw && !scriptMatchByKw) {
-      const hit = it.rawCode.toLowerCase().includes(kw) || it.desc.toLowerCase().includes(kw);
-      if (!hit) return false;
-    }
     return true;
   }
   function getFilteredScripts() {
-    const kw = state.filters.keyword.trim().toLowerCase();
     const out = [];
     scripts.forEach(s => {
       if (!scriptBaseMatch(s)) return;
-      const scriptMatchByKw = !!kw && (s.title.toLowerCase().includes(kw) || s.id.toLowerCase().includes(kw));
-      const matchedItems = s.items.filter(it => itemMatch(it, scriptMatchByKw));
-      if (matchedItems.length > 0 || (scriptMatchByKw && !state.filters.itemStatus && !state.filters.unifiedCode)) {
+      if (state.scriptFilterIds.size > 0 && !state.scriptFilterIds.has(s.id)) return;
+      const matchedItems = s.items.filter(it => itemMatch(it));
+      if (matchedItems.length > 0 || !state.filters.itemStatus) {
         out.push(s);
       }
     });
@@ -792,17 +824,13 @@
     // 顶部筛选框回显
     renderFilterOptions();
     document.getElementById('fPlatform').value = state.filters.platform;
-    document.getElementById('fAppCode').value = state.filters.appCode;
     document.getElementById('fScriptStatus').value = state.filters.scriptStatus;
     document.getElementById('fItemStatus').value = state.filters.itemStatus;
-    document.getElementById('fUnifiedCode').value = state.filters.unifiedCode;
-    document.getElementById('fKeyword').value = state.filters.keyword;
 
     if (state.tab === 'mapping') {
       document.getElementById('breadcrumbCurrent').textContent = '业务意向映射配置';
       document.getElementById('pageTitle').textContent = '业务意向映射配置';
-      document.getElementById('headActions').innerHTML =
-        '<button class="btn" onclick="App.simulateSync()">同步上游意向</button>';
+      document.getElementById('headActions').innerHTML = '';
       renderMappingWorkspace();
     } else {
       document.getElementById('breadcrumbCurrent').textContent = '时微意向库';
@@ -822,24 +850,57 @@
       '<option value="' + esc(k) + '">' + esc(PLATFORMS[k].label) + '</option>'
     ).join('');
     pSel.value = curP;
+  }
 
-    const aSel = document.getElementById('fAppCode');
-    let accounts = [];
-    scripts.forEach(s => {
-      if (s.tenantId !== state.tenantId) return;
-      if (curP && s.source !== curP) return;
-      if (!accounts.includes(s.appCode)) accounts.push(s.appCode);
+  function scriptPickerValueHtml() {
+    if (!state.scriptFilterIds.size) return '<span class="sp-placeholder">筛选话术（名称 / ID）</span>';
+    const chips = [];
+    state.scriptFilterIds.forEach(id => {
+      const s = scripts.find(x => x.id === id && x.tenantId === state.tenantId);
+      if (!s) return;
+      chips.push('<span class="sp-chip" title="' + esc(s.title + '（' + s.id + '）') + '"><span class="sp-chip-t">' + esc(s.title) + '</span><span class="sp-chip-x" onclick="App.removeScriptFilter(event, \'' + esc(s.id) + '\')">×</span></span>');
     });
-    if (state.filters.appCode && !accounts.includes(state.filters.appCode)) accounts.unshift(state.filters.appCode);
-    aSel.innerHTML = '<option value="">全部账号</option>' + accounts.map(a =>
-      '<option value="' + esc(a) + '">' + esc(a) + '</option>'
+    return chips.join('') || '<span class="sp-placeholder">筛选话术（名称 / ID）</span>';
+  }
+  function scriptPickerOptionsHtml() {
+    const kw = state.scriptPickerKw.trim().toLowerCase();
+    const list = scripts.filter(s => {
+      if (!scriptBaseMatch(s)) return false;
+      if (kw && !(s.title.toLowerCase().includes(kw) || s.id.toLowerCase().includes(kw))) return false;
+      return true;
+    });
+    if (!list.length) return '<div class="sp-empty">无匹配话术</div>';
+    return list.map(s =>
+      '<label class="sp-opt"><input type="checkbox" ' + (state.scriptFilterIds.has(s.id) ? 'checked' : '') + ' onchange="App.toggleScriptFilter(\'' + esc(s.id) + '\', this.checked)">' +
+      '<span class="sp-opt-title">' + esc(s.title) + '</span><span class="sp-opt-id mono">' + esc(s.id) + '</span></label>'
     ).join('');
-
-    const uSel = document.getElementById('fUnifiedCode');
-    const list = dict.filter(d => !d.deleted && (d.enabled || d.code === state.filters.unifiedCode));
-    uSel.innerHTML = '<option value="">全部时微意向</option>' + list.map(d =>
-      '<option value="' + esc(d.code) + '">' + esc(d.code + ' ' + d.name) + (d.enabled ? '' : '（已停用）') + '</option>'
-    ).join('');
+  }
+  function scriptPickerHtml() {
+    return '<div class="script-picker' + (state.scriptPickerOpen ? ' open' : '') + '" id="scriptPicker">' +
+      '<div class="sp-trigger" onclick="App.toggleScriptPicker()">' +
+        '<div class="sp-value">' + scriptPickerValueHtml() + '</div><span class="sp-arrow">▾</span>' +
+      '</div>' +
+      '<div class="sp-dropdown">' +
+        '<div class="sp-search"><input id="scriptPickerKwInput" class="input" placeholder="输入话术名称 / 话术 ID 模糊搜索" value="' + esc(state.scriptPickerKw) + '" oninput="App.onScriptPickerSearch(this.value)"></div>' +
+        '<div class="sp-options" id="scriptPickerOptions">' + scriptPickerOptionsHtml() + '</div>' +
+        '<div class="sp-foot"><span class="muted small">已选 <b>' + state.scriptFilterIds.size + '</b> 个话术</span>' +
+          (state.scriptFilterIds.size ? '<button type="button" class="btn-link muted" onclick="App.clearScriptFilter()">清空</button>' : '') +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+  function refreshScriptFilterUi() {
+    state.scriptPickerOpen = true;
+    render();
+  }
+  function toggleScriptFilter(id, checked) {
+    if (checked) state.scriptFilterIds.add(id); else state.scriptFilterIds.delete(id);
+    refreshScriptFilterUi();
+  }
+  function removeScriptFilter(e, id) {
+    e.stopPropagation();
+    state.scriptFilterIds.delete(id);
+    render();
   }
 
   function renderMappingWorkspace() {
@@ -856,12 +917,10 @@
       return '<div class="script-item ' + active + '" onclick="App.selectScript(\'' + esc(s.id) + '\')">' +
         '<div class="script-item-title">' +
           '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(s.title) + '</span>' +
-          (s.scriptStatus === '启用'
-            ? '<span class="status-badge on">启用</span>'
-            : '<span class="status-badge off">停用</span>') +
+          scriptStatusBadgeHtml(s.scriptStatus) +
         '</div>' +
         '<div class="script-item-meta">' +
-          '<span>' + esc(PLATFORMS[s.source].short) + ' · ' + esc(s.appCode) + '</span>' +
+          '<span>' + esc(PLATFORMS[s.source].short) + '</span>' +
           '<span class="mono" style="color:#b0b7c3;">' + esc(s.id) + '</span>' +
         '</div>' +
         '<div class="script-card-stats">' +
@@ -890,9 +949,8 @@
             '<div class="info-meta-line">' +
               '<span>话术 ID：<b class="mono">' + esc(curScript.id) + '</b></span>' +
               '<span>平台：<b>' + esc(PLATFORMS[curScript.source].label) + '</b></span>' +
-              '<span>账号：<b class="mono">' + esc(curScript.appCode) + '</b></span>' +
               '<span>所属行业：<b>' + esc(curScript.industry) + '</b></span>' +
-              '<span style="display:inline-flex;align-items:center;gap:6px;">话术状态：' + (curScript.scriptStatus === '启用' ? '<span class="status-badge on">启用</span>' : '<span class="status-badge off">停用</span>') + '</span>' +
+              '<span style="display:inline-flex;align-items:center;gap:6px;">话术状态：' + scriptStatusBadgeHtml(curScript.scriptStatus) + '</span>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -909,6 +967,7 @@
 
     body.innerHTML = '<div class="ws-body">' +
       '<div class="script-panel"><div class="script-panel-head"><span>话术列表</span><span>' + filteredScripts.length + ' 个</span></div>' +
+      scriptPickerHtml() +
       '<div class="script-list">' + listHtml + '</div></div>' +
       '<div class="detail-panel">' + rightHtml + '</div>' +
     '</div>';
@@ -919,7 +978,7 @@
     return (n
       ? '<span class="selected-hint">已选 ' + n + ' 项</span><button class="btn-link muted" onclick="App.clearSelection()">清空</button>'
       : '<button class="btn-link" onclick="App.selectVisiblePending()" title="一键选中当前列表里的全部待映射意向">全选待映射</button>') +
-      '<button class="btn btn-primary btn-sm" title="勾选全部或部分意向后逐行配置（含改标）；未勾选时自动带入当前话术列表的全部明细" onclick="App.openBatchModal()">批量打标' + (n ? ' (' + n + ')' : '') + '</button>';
+      '<button class="btn btn-primary btn-sm" title="勾选全部或部分意向后逐行配置（含改标）；未勾选时自动带入当前话术列表的全部明细" onclick="App.openBatchModal()">批量映射' + (n ? ' (' + n + ')' : '') + '</button>';
   }
   function renderScriptItemsTable(script, items, descHeader) {
     if (!items.length) {
@@ -935,7 +994,7 @@
         '<th style="width:96px;">处理状态</th>' +
         '<th style="width:180px;">时微意向</th>' +
         '<th style="width:150px;">最近操作</th>' +
-        '<th style="width:150px;">操作</th>' +
+        '<th style="width:100px;">操作</th>' +
       '</tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
 
@@ -951,10 +1010,9 @@
   function actionsHtml(id, it) {
     const eid = esc(id);
     if (it.swCode) {
-      return '<button class="btn-link" onclick="App.openEditModal(\'' + eid + '\')">改标</button>' +
-        '<button class="btn-link danger" onclick="App.openUnbindModal(\'' + eid + '\')">解除</button>';
+      return '<button class="btn-link" onclick="App.openEditModal(\'' + eid + '\')">修改</button>';
     }
-    return '<button class="btn-link" style="font-weight:600;" onclick="App.openEditModal(\'' + eid + '\')">选择并确认</button>';
+    return '<button class="btn-link" style="font-weight:600;" onclick="App.openEditModal(\'' + eid + '\')">映射</button>';
   }
   function itemRowHtml(script, it, showScript, descHeader) {
     const id = makeItemId(script, it);
@@ -990,7 +1048,6 @@
         '<td style="color:#4b5563;">' + esc(d.remark || '—') + '</td>' +
         '<td style="white-space:nowrap;">' +
           '<button class="btn-link" onclick="App.openDictModal(\'edit\', \'' + esc(d.code) + '\')">修改</button>' +
-          '<button class="btn-link danger" onclick="App.openDeleteDictModal(\'' + esc(d.code) + '\')">删除</button>' +
         '</td>' +
       '</tr>';
     }).join('');
@@ -998,7 +1055,7 @@
     document.getElementById('dictTableWrap').innerHTML = list.length ?
       '<table class="tbl"><thead><tr>' +
       '<th style="width:120px;">意向标签</th><th style="width:180px;">意向名称</th><th>判定说明</th>' +
-      '<th style="width:130px;">操作</th>' +
+      '<th style="width:90px;">操作</th>' +
       '</tr></thead><tbody>' + rows + '</tbody></table>' :
       '<div class="empty-state"><div>没有符合条件的意向标签</div></div>';
   }
@@ -1042,11 +1099,10 @@
           '<div class="section-title">上游信息 <span class="lock-note">只读</span></div>' +
           '<div class="kv-grid">' +
             '<div class="kv-item"><div class="k">平台来源</div><div class="v">' + esc(PLATFORMS[s.source].label) + '</div></div>' +
-            '<div class="kv-item"><div class="k">账号标识</div><div class="v mono">' + esc(s.appCode) + '</div></div>' +
             '<div class="kv-item"><div class="k">话术名称</div><div class="v">' + esc(s.title) + '</div></div>' +
             '<div class="kv-item"><div class="k">话术 ID</div><div class="v mono">' + esc(s.id) + '</div></div>' +
             '<div class="kv-item"><div class="k">所属行业</div><div class="v">' + esc(s.industry) + '</div></div>' +
-            '<div class="kv-item"><div class="k">话术状态</div><div class="v">' + esc(s.scriptStatus) + '</div></div>' +
+            '<div class="kv-item"><div class="k">话术状态</div><div class="v">' + scriptStatusBadgeHtml(s.scriptStatus) + '</div></div>' +
             '<div class="kv-item"><div class="k">拉黑</div><div class="v">' + esc(s.blockRule) + '</div></div>' +
             '<div class="kv-item"><div class="k">高意向</div><div class="v">' + esc(s.highIntent) + '</div></div>' +
             '<div class="kv-item"><div class="k">助理标志</div><div class="v">' + esc(s.assistantFlag) + '</div></div>' +
@@ -1114,7 +1170,7 @@
       '<div class="modal-body">' +
         '<div class="simple-source">' +
           '<div>意向标签：<span class="raw-code">' + esc(it.rawCode) + '</span> <b style="margin-left:4px;">' + esc(it.desc) + '</b></div>' +
-          '<div class="sub">所属话术：' + esc(s.title) + '（' + esc(PLATFORMS[s.source].short) + ' · ' + esc(s.appCode) + '）</div>' +
+          '<div class="sub">所属话术：' + esc(s.title) + '（' + esc(PLATFORMS[s.source].short) + '）</div>' +
         '</div>' +
         (isChange
           ? '<div class="form-group" style="margin-bottom:12px;"><label class="form-label" style="color:var(--muted);font-weight:400;">当前映射</label>' +
@@ -1287,7 +1343,7 @@
     toast('已解除映射，' + found.item.rawCode + ' 已回到“待映射”', 'success');
   }
 
-  // ---------- 批量打标（逐行为选中的意向标签分别配置时微意向） ----------
+  // ---------- 批量映射（逐行为选中的意向标签分别配置时微意向） ----------
   function getCurrentVisiblePairs() {
     const s = scripts.find(x => x.id === state.selectedScriptId && x.tenantId === state.tenantId);
     if (!s) return [];
@@ -1298,7 +1354,7 @@
     const pend = getCurrentVisiblePairs().filter(p => !p.item.swCode);
     pend.forEach(({ script, item }) => state.selected.add(makeItemId(script, item)));
     render();
-    toast(pend.length ? '已勾选当前列表中的 ' + pend.length + ' 条待映射意向，可点击“批量打标”逐行配置' : '当前列表没有待映射意向', pend.length ? 'success' : 'warn');
+    toast(pend.length ? '已勾选当前列表中的 ' + pend.length + ' 条待映射意向，可点击“批量映射”逐行配置' : '当前列表没有待映射意向', pend.length ? 'success' : 'warn');
   }
 
   function rowSelectOptions(selectedCode, includeEmpty) {
@@ -1359,7 +1415,7 @@
     }).join('');
 
     showModal(
-      modalHeader('批量打标') +
+      modalHeader('批量映射') +
       '<div class="modal-body">' +
         '<div class="simple-source" style="padding:8px 12px;margin-bottom:12px;">话术：<b>' + esc(curScriptTitleForBatch(pairs)) + '</b></div>' +
         '<div class="scroll-table" style="max-height:360px;"><table class="tbl"><thead><tr>' +
@@ -1449,7 +1505,7 @@
       const oldCode = it.swCode || '';
       if (target && target !== oldCode) {
         const oldLabel = oldCode ? dictLabel(oldCode, s.tenantId) : '—';
-        applyMapping(s, it, target, reasonInput || (oldCode ? '批量改标确认' : '批量打标确认'), oldCode ? '批量改标' : '批量打标');
+        applyMapping(s, it, target, reasonInput || (oldCode ? '批量改标确认' : '批量映射确认'), oldCode ? '批量改标' : '批量映射');
         successList.push({ script: s, item: it, target, oldLabel, isNew: !oldCode });
       } else if (oldCode) {
         skipList.push({ script: s, item: it, reason: '未修改（保持 ' + esc(dictLabel(oldCode, s.tenantId)) + '）' });
@@ -1470,7 +1526,7 @@
     const editCount = successList.length - newCount;
 
     showModal(
-      modalHeader('批量打标结果') +
+      modalHeader('批量映射结果') +
       '<div class="modal-body">' +
         '<div class="alert alert-success" style="margin-bottom:14px;font-size:13px;">✓ 提交完成：新增映射 <b>' + newCount + '</b> 条、修改映射 <b>' + editCount + '</b> 条' + (skipList.length ? '，跳过（未提交）<b>' + skipList.length + '</b> 条' : '') + '。</div>' +
         '<div class="section-block">' +
@@ -1496,7 +1552,7 @@
     modalCtx = { type: 'refs', code };
     const rows = refs.map(({ script: s, item: it }) => {
       const id = makeItemId(s, it);
-      return '<tr><td>' + esc(PLATFORMS[s.source].short) + '<div class="sub-line mono">' + esc(s.appCode) + '</div></td>' +
+      return '<tr><td>' + esc(PLATFORMS[s.source].short) + '</td>' +
         '<td>' + esc(s.title) + '<div class="sub-line mono">' + esc(s.id) + '</div></td>' +
         '<td><span class="raw-code">' + esc(it.rawCode) + '</span> ' + esc(it.desc) + '</td>' +
         '<td><button class="btn-link" onclick="App.jumpToItem(\'' + esc(id) + '\', true)">去改标</button><button class="btn-link danger" onclick="App.jumpToItem(\'' + esc(id) + '\', false)">去解除</button></td></tr>';
@@ -1509,7 +1565,7 @@
           '当前共有 <b>' + refs.length + '</b> 条生效映射正在引用该标签（统一意向为 <span class="mono">' + esc(code) + '</span>）。' +
           (refs.length ? ' 需先改映射或解除引用后，才能停用该标签。' : ' 当前无生效引用，可正常停用。') +
         '</div>' +
-        (refs.length ? '<div class="scroll-table" style="max-height:320px;"><table class="tbl"><thead><tr><th>平台/账号</th><th>话术</th><th>意向标签与描述</th><th>快捷处理</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="muted" style="padding:18px 0;text-align:center;">暂无引用明细</div>') +
+        (refs.length ? '<div class="scroll-table" style="max-height:320px;"><table class="tbl"><thead><tr><th>平台</th><th>话术</th><th>意向标签与描述</th><th>快捷处理</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="muted" style="padding:18px 0;text-align:center;">暂无引用明细</div>') +
       '</div>' +
       '<div class="modal-foot"><span class="muted small">历史引用标记：' + (d.everReferenced ? '曾产生过引用（不可删除）' : '从未被引用（可删除）') + '</span>' +
         '<div class="modal-foot-right">' +
@@ -1522,7 +1578,7 @@
   function filterByRefs(code) {
     closeModal();
     state.tab = 'mapping';
-    state.filters = { platform: '', appCode: '', scriptStatus: '', itemStatus: 'mapped', unifiedCode: code, keyword: '' };
+    state.filters = { platform: 'XinBa', scriptStatus: '', itemStatus: 'mapped' };
     render();
     toast('已筛选出引用该标签的话术（左侧可切换查看），可逐条改标或解除', 'success');
   }
@@ -1531,7 +1587,7 @@
     closeModal();
     if (!f) return;
     state.tab = 'mapping';
-    state.filters = { platform: '', appCode: '', scriptStatus: '', itemStatus: '', unifiedCode: '', keyword: '' };
+    state.filters = { platform: 'XinBa', scriptStatus: '', itemStatus: '' };
     state.selectedScriptId = f.script.id;
     render();
     setTimeout(() => {
@@ -1720,8 +1776,11 @@
     const changed = tid !== state.tenantId;
     state.tenantId = tid;
     state.tab = 'mapping';
-    state.filters = { platform: '', appCode: '', scriptStatus: '', itemStatus: '', unifiedCode: '', keyword: '' };
+    state.filters = { platform: 'XinBa', scriptStatus: '', itemStatus: '' };
     state.selected.clear();
+    state.scriptFilterIds.clear();
+    state.scriptPickerKw = '';
+    state.scriptPickerOpen = false;
     state.dictFilter = { keyword: '', enabled: '' };
     document.getElementById('dFilterKw').value = '';
     const firstScript = scripts.find(s => s.tenantId === tid);
@@ -1740,7 +1799,7 @@
       modalHeader('原型说明（本弹窗不属于正式页面功能）') +
       '<div class="modal-body">' +
         '<div class="proto-note-grid">' +
-          '<div class="proto-note-item"><h4>一、给研发的规则口径（正式界面已去掉解释文字，规则以此处为准）</h4><p>1. <b>多租户隔离</b>：<span class="mono">tenant_id</span> 从登录会话获取（后端不可信前端传参），页内无切换入口。字典唯一键 <span class="mono">(tenant_id, potential_sw)</span>；意向映射表需补 <span class="mono">tenant_id</span>，唯一键 <span class="mono">(tenant_id, source, template_id, potential)</span>，关联字典按 <span class="mono">tenant_id + potential_sw</span> 查询。<br>2. <b>单条映射 / 改标 / 解除</b>：待映射点「选择并确认」只需选时微意向即可保存；已映射点「改标」须改选其他标签并填修改原因（Excel 规则）；「解除」须填原因，解除后回到待映射（清空 <span class="mono">potential_sw</span>）。原因存储建议映射表加 <span class="mono">last_reason</span> 或建操作日志表。判定说明取字典 <span class="mono">remark</span>。<br>3. <b>批量打标</b>：勾选部分或全选后打开（未勾选时默认带入当前话术列表全部明细）。每行独立选择时微意向（待映射可空，已映射默认当前值且不可置空）。<b>只提交有变化的记录</b>（新增 + 改标），未选目标的待映射项和未改动的已映射项不提交。接口入参用明细数组 <span class="mono">[{template_id, potential, potential_sw}, ...]</span>，并返回成功/未提交明细。注意：此规则已覆盖原 Excel“只批量处理待映射项”，写需求文档时需同步修改。<br>4. <b>时微意向库</b>：列表仅展示意向标签（<span class="mono">potential_sw</span>）、意向名称（<span class="mono">potential_description_sw</span>，不可空）、判定说明（<span class="mono">remark</span>）、操作（修改/删除）。无启停状态；意向标签（编码）在租户内唯一、修改时不可改编码，只能改名称与判定说明，映射页名称随字典同步。<b>删除不做关联映射校验</b>，二次确认后直接逻辑删除（<span class="mono">is_deleted=1</span>）并记录操作日志；若被删标签仍被映射引用，映射列表保留原编码并红字提示「标签已删除」，可改标或解除，候选下拉不再出现该标签。<br>5. <b>业务意向映射配置</b>：上游原码列显示名称为「意向标签」（对应映射表 <span class="mono">potential</span>），上游描述列统一显示为「意向描述」；目标列仍为「时微意向」（对应 <span class="mono">potential_sw</span>）。操作列仅保留「选择并确认」（待映射）/「改标」「解除」（已映射），<b>不提供详情入口</b>。<br>6. <b>并发与只读</b>：映射保存按版本号做乐观锁，版本不一致拒绝覆盖并提示刷新；话术与意向标签均来自上游同步，页面只读。</p></div>' +
+          '<div class="proto-note-item"><h4>一、给研发的规则口径（正式界面已去掉解释文字，规则以此处为准）</h4><p>1. <b>多租户隔离</b>：<span class="mono">tenant_id</span> 从登录会话获取（后端不可信前端传参），页内无切换入口。字典唯一键 <span class="mono">(tenant_id, potential_sw)</span>；意向映射表需补 <span class="mono">tenant_id</span>，唯一键 <span class="mono">(tenant_id, source, template_id, potential)</span>，关联字典按 <span class="mono">tenant_id + potential_sw</span> 查询。<br>2. <b>单条映射 / 改标 / 解除</b>：待映射点「选择并确认」只需选时微意向即可保存；待映射点「映射」、已映射点「修改」（弹窗内改选其他时微意向并填修改原因）；<b>页面不提供「解除」和「详情」入口</b>。原因存储建议映射表加 <span class="mono">last_reason</span> 或建操作日志表。判定说明取字典 <span class="mono">remark</span>。<br>3. <b>批量映射</b>：勾选部分或全选后打开（未勾选时默认带入当前话术列表全部明细）。每行独立选择时微意向（待映射可空，已映射默认当前值且不可置空）。<b>只提交有变化的记录</b>（新增 + 改标），未选目标的待映射项和未改动的已映射项不提交。接口入参用明细数组 <span class="mono">[{template_id, potential, potential_sw}, ...]</span>，并返回成功/未提交明细。注意：此规则已覆盖原 Excel“只批量处理待映射项”，写需求文档时需同步修改。<br>4. <b>时微意向库</b>：列表仅展示意向标签（<span class="mono">potential_sw</span>）、意向名称（<span class="mono">potential_description_sw</span>，不可空）、判定说明（<span class="mono">remark</span>）、操作（仅「修改」，<b>不提供删除入口</b>）。无启停状态；意向标签（编码）在租户内唯一、修改时不可改编码，只能改名称与判定说明，映射页名称随字典同步。<br>5. <b>业务意向映射配置</b>：上游原码列显示名称为「意向标签」（对应映射表 <span class="mono">potential</span>），上游描述列统一显示为「意向描述」；目标列仍为「时微意向」（对应 <span class="mono">potential_sw</span>）。操作列按钮仅保留「映射」（待映射）/「修改」（已映射），<b>不提供详情与解除入口</b>。平台来源默认选中欣叭（XinBa）；话术状态枚举：0草稿、100审核中、200已通过、400已驳回、500已下架（列表标签：草稿/已下架灰、审核中蓝、已通过绿、已驳回红）。不展示账号字段，无账号/时微意向/关键词筛选；话术列表顶部提供话术多选筛选（支持按话术名称、话术 ID 模糊搜索，勾选多个话术过滤列表）。<br>6. <b>并发与只读</b>：映射保存按版本号做乐观锁，版本不一致拒绝覆盖并提示刷新；话术与意向标签均来自上游同步，页面只读。</p></div>' +
           '<div class="proto-note-item"><h4>二、原型演示工具（模拟非正式入口的操作）</h4>' +
             '<p style="margin-bottom:8px;">模拟进入另一租户的登录工作空间（验证租户间同码不同义，如编码 A）：</p>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
@@ -1810,7 +1869,7 @@
       const id = nextXbScriptId();
       const ns = {
         id, title: payload.script.title, source: 'XinBa', appCode: payload.script.appCode, tenantId: tid,
-        industry: payload.script.industry, scriptStatus: '启用',
+        industry: payload.script.industry, scriptStatus: 200,
         blockRule: '上游默认策略', highIntent: '开启', assistantFlag: '开启',
         syncTime: t,
         items: payload.script.rawItems.map(([code, desc]) => mkItem(code, desc, '', '', '', '', '', t))
@@ -1838,7 +1897,7 @@
     const firstNewScriptId = newCount ? addedScripts[0].id : '';
 
     const newScriptRows = addedScripts.map(s =>
-      '<tr><td><b>' + esc(s.title) + '</b></td><td class="mono">' + esc(s.id) + '</td><td class="mono">' + esc(s.appCode) + '</td>' +
+      '<tr><td><b>' + esc(s.title) + '</b></td><td class="mono">' + esc(s.id) + '</td>' +
       '<td>' + s.items.length + ' 个</td><td><span class="tag tag-orange">待映射 ' + s.items.filter(i => !i.swCode).length + '</span></td></tr>'
     ).join('');
     const existRows = addedExistingItems.map(x =>
@@ -1853,7 +1912,7 @@
           : '<div class="alert alert-info" style="margin-bottom:14px;">已与欣叭（XinBa）完成同步，本次无新增话术或意向标签，已刷新同步时间。</div>') +
         (newScriptRows
           ? '<div class="section-block"><div class="section-title">新增话术（' + newCount + '）</div>' +
-            '<div class="scroll-table"><table class="tbl"><thead><tr><th>话术名称</th><th>话术 ID</th><th>账号</th><th>意向标签数</th><th>映射进度</th></tr></thead><tbody>' + newScriptRows + '</tbody></table></div></div>'
+            '<div class="scroll-table"><table class="tbl"><thead><tr><th>话术名称</th><th>话术 ID</th><th>意向标签数</th><th>映射进度</th></tr></thead><tbody>' + newScriptRows + '</tbody></table></div></div>'
           : '') +
         (existRows
           ? '<div class="section-block"><div class="section-title">已有话术新增意向标签（' + addedExistingItems.length + '）</div>' +
@@ -1868,7 +1927,7 @@
   }
   function goSyncResultScript(scriptId) {
     closeModal();
-    state.filters = { platform: '', appCode: '', scriptStatus: '', itemStatus: '', unifiedCode: '', keyword: '' };
+    state.filters = { platform: 'XinBa', scriptStatus: '', itemStatus: '' };
     state.selectedScriptId = scriptId;
     state.selected.clear();
     render();
@@ -1886,13 +1945,8 @@
       render();
     },
     onFilterChange(field) {
-      if (field === 'platform') {
-        state.filters.platform = document.getElementById('fPlatform').value;
-        state.filters.appCode = '';
-      } else {
-        const map = { appCode: 'fAppCode', scriptStatus: 'fScriptStatus', itemStatus: 'fItemStatus', unifiedCode: 'fUnifiedCode', keyword: 'fKeyword' };
-        state.filters[field] = document.getElementById(map[field]).value;
-      }
+      const map = { platform: 'fPlatform', scriptStatus: 'fScriptStatus', itemStatus: 'fItemStatus' };
+      state.filters[field] = document.getElementById(map[field]).value;
       render();
     },
     setItemStatus(status) {
@@ -1904,7 +1958,10 @@
       render();
     },
     resetFilters() {
-      state.filters = { platform: '', appCode: '', scriptStatus: '', itemStatus: '', unifiedCode: '', keyword: '' };
+      state.filters = { platform: 'XinBa', scriptStatus: '', itemStatus: '' };
+      state.scriptFilterIds.clear();
+      state.scriptPickerKw = '';
+      state.scriptPickerOpen = false;
       render();
     },
     selectScript(id) {
@@ -1925,9 +1982,7 @@
     toggleSelectScriptAll(scriptId, checked) {
       const s = scripts.find(x => x.id === scriptId);
       if (!s) return;
-      const kw = state.filters.keyword.trim().toLowerCase();
-      const scriptMatchByKw = !!kw && (s.title.toLowerCase().includes(kw) || s.id.toLowerCase().includes(kw));
-      s.items.filter(it => itemMatch(it, scriptMatchByKw)).forEach(it => {
+      s.items.filter(it => itemMatch(it)).forEach(it => {
         const id = makeItemId(s, it);
         if (checked) state.selected.add(id); else state.selected.delete(id);
       });
@@ -1950,6 +2005,26 @@
     },
     submitEdit, abandonConflict, refreshConflict, submitUnbind, submitBatch,
     filterByRefs, jumpToItem,
+    toggleScriptPicker() {
+      state.scriptPickerOpen = !state.scriptPickerOpen;
+      const el = document.getElementById('scriptPicker');
+      if (el) el.classList.toggle('open', state.scriptPickerOpen);
+      if (state.scriptPickerOpen) {
+        const inp = document.getElementById('scriptPickerKwInput');
+        if (inp) inp.focus();
+      }
+    },
+    onScriptPickerSearch(kw) {
+      state.scriptPickerKw = kw;
+      const box = document.getElementById('scriptPickerOptions');
+      if (box) box.innerHTML = scriptPickerOptionsHtml();
+    },
+    clearScriptFilter() {
+      state.scriptFilterIds.clear();
+      state.scriptPickerKw = '';
+      refreshScriptFilterUi();
+    },
+    toggleScriptFilter, removeScriptFilter,
     openDictModal, submitDict, openToggleDictModal, confirmEnableDict, confirmDisableDict,
     openDeleteDictModal, confirmDeleteDict, openDictLogs,
     simulateSync() { simulateSyncFromXinBa(); },
@@ -1960,6 +2035,19 @@
     if (e.key === 'Escape') {
       if (!document.getElementById('modalMask').classList.contains('hidden')) closeModal();
       else if (!document.getElementById('drawer').classList.contains('hidden')) closeDrawer();
+      else if (state.scriptPickerOpen) {
+        state.scriptPickerOpen = false;
+        const sp = document.getElementById('scriptPicker');
+        if (sp) sp.classList.remove('open');
+      }
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (state.scriptPickerOpen && !e.target.closest('#scriptPicker')) {
+      state.scriptPickerOpen = false;
+      const sp = document.getElementById('scriptPicker');
+      if (sp) sp.classList.remove('open');
     }
   });
 
