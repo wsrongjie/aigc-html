@@ -221,43 +221,7 @@
     font-weight: 600; font-size: 12px; color: #4b5563; background: #fff;
   }
   .script-list { overflow-y: auto; flex: 1; padding: 8px; }
-  .script-picker { position: relative; padding: 10px 10px 8px; background: #fff; border-bottom: 1px solid var(--border-light); }
-  .sp-trigger {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 34px;
-    padding: 4px 9px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; cursor: pointer; transition: border-color .15s;
-  }
-  .sp-trigger:hover { border-color: #93c5fd; }
-  .script-picker.open .sp-trigger { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.08); }
-  .sp-value { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-  .sp-placeholder { font-size: 12px; color: #9ca3af; }
-  .sp-arrow { font-size: 12px; color: var(--muted); flex-shrink: 0; transition: transform .15s; }
-  .script-picker.open .sp-arrow { transform: rotate(180deg); }
-  .sp-chip {
-    display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 1px 6px;
-    border-radius: 4px; background: #eff6ff; color: #1d4ed8; font-size: 11px; line-height: 18px;
-  }
-  .sp-chip-t { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sp-chip-x { cursor: pointer; color: #60a5fa; font-weight: 700; padding: 0 1px; }
-  .sp-chip-x:hover { color: #1d4ed8; }
-  .sp-dropdown {
-    display: none; position: absolute; top: calc(100% - 2px); left: 10px; right: 10px; z-index: 60;
-    background: #fff; border: 1px solid var(--border); border-radius: 8px;
-    box-shadow: 0 10px 24px rgba(15,23,42,.12); overflow: hidden;
-  }
-  .script-picker.open .sp-dropdown { display: block; }
-  .sp-search { padding: 8px 8px 6px; border-bottom: 1px solid var(--border-light); }
-  .sp-search .input { height: 30px; font-size: 12px; }
-  .sp-options { max-height: 210px; overflow-y: auto; padding: 4px; }
-  .sp-opt {
-    display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 5px;
-    cursor: pointer; font-size: 12px; color: var(--text-strong); font-weight: 400;
-  }
-  .sp-opt:hover { background: #f5f9ff; }
-  .sp-opt input { margin: 0; flex-shrink: 0; cursor: pointer; }
-  .sp-opt-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sp-opt-id { font-size: 11px; color: #9ca3af; flex-shrink: 0; }
-  .sp-empty { padding: 16px 8px; text-align: center; color: var(--muted); font-size: 12px; }
-  .sp-foot { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-top: 1px solid var(--border-light); background: #fafbfc; font-size: 12px; }
+  .script-search-box { padding: 10px 10px 8px; background: #fff; border-bottom: 1px solid var(--border-light); }
   .script-item {
     background: #fff; border: 1px solid var(--border); border-radius: 7px; padding: 11px 12px; margin-bottom: 8px;
     cursor: pointer; transition: all .15s; position: relative;
@@ -608,9 +572,7 @@
     tab: 'mapping',
     selectedScriptId: 'TPL-1001',
     filters: { platform: 'XinBa', scriptStatus: '', itemStatus: '' },
-    scriptFilterIds: new Set(),
-    scriptPickerKw: '',
-    scriptPickerOpen: false,
+    scriptKw: '',
     selected: new Set(),
     dictFilter: { keyword: '', enabled: '' }
   };
@@ -791,7 +753,8 @@
     const out = [];
     scripts.forEach(s => {
       if (!scriptBaseMatch(s)) return;
-      if (state.scriptFilterIds.size > 0 && !state.scriptFilterIds.has(s.id)) return;
+      const kw = (state.scriptKw || '').trim().toLowerCase();
+      if (kw && !(s.title.toLowerCase().includes(kw) || s.id.toLowerCase().includes(kw))) return;
       const matchedItems = s.items.filter(it => itemMatch(it));
       if (matchedItems.length > 0 || !state.filters.itemStatus) {
         out.push(s);
@@ -852,54 +815,11 @@
     pSel.value = curP;
   }
 
-  function scriptPickerValueHtml() {
-    if (!state.scriptFilterIds.size) return '<span class="sp-placeholder">筛选话术（名称 / ID）</span>';
-    const chips = [];
-    state.scriptFilterIds.forEach(id => {
-      const s = scripts.find(x => x.id === id && x.tenantId === state.tenantId);
-      if (!s) return;
-      chips.push('<span class="sp-chip" title="' + esc(s.title + '（' + s.id + '）') + '"><span class="sp-chip-t">' + esc(s.title) + '</span><span class="sp-chip-x" onclick="App.removeScriptFilter(event, \'' + esc(s.id) + '\')">×</span></span>');
-    });
-    return chips.join('') || '<span class="sp-placeholder">筛选话术（名称 / ID）</span>';
+  function scriptSearchBoxHtml() {
+    return '<div class="script-search-box"><input id="scriptKwInput" class="input" style="height:32px;font-size:12px;" placeholder="搜索话术名称 / 话术 ID" value="' + esc(state.scriptKw) + '" oninput="App.onScriptKwInput(this.value)"></div>';
   }
-  function scriptPickerOptionsHtml() {
-    const kw = state.scriptPickerKw.trim().toLowerCase();
-    const list = scripts.filter(s => {
-      if (!scriptBaseMatch(s)) return false;
-      if (kw && !(s.title.toLowerCase().includes(kw) || s.id.toLowerCase().includes(kw))) return false;
-      return true;
-    });
-    if (!list.length) return '<div class="sp-empty">无匹配话术</div>';
-    return list.map(s =>
-      '<label class="sp-opt"><input type="checkbox" ' + (state.scriptFilterIds.has(s.id) ? 'checked' : '') + ' onchange="App.toggleScriptFilter(\'' + esc(s.id) + '\', this.checked)">' +
-      '<span class="sp-opt-title">' + esc(s.title) + '</span><span class="sp-opt-id mono">' + esc(s.id) + '</span></label>'
-    ).join('');
-  }
-  function scriptPickerHtml() {
-    return '<div class="script-picker' + (state.scriptPickerOpen ? ' open' : '') + '" id="scriptPicker">' +
-      '<div class="sp-trigger" onclick="App.toggleScriptPicker()">' +
-        '<div class="sp-value">' + scriptPickerValueHtml() + '</div><span class="sp-arrow">▾</span>' +
-      '</div>' +
-      '<div class="sp-dropdown">' +
-        '<div class="sp-search"><input id="scriptPickerKwInput" class="input" placeholder="输入话术名称 / 话术 ID 模糊搜索" value="' + esc(state.scriptPickerKw) + '" oninput="App.onScriptPickerSearch(this.value)"></div>' +
-        '<div class="sp-options" id="scriptPickerOptions">' + scriptPickerOptionsHtml() + '</div>' +
-        '<div class="sp-foot"><span class="muted small">已选 <b>' + state.scriptFilterIds.size + '</b> 个话术</span>' +
-          (state.scriptFilterIds.size ? '<button type="button" class="btn-link muted" onclick="App.clearScriptFilter()">清空</button>' : '') +
-        '</div>' +
-      '</div>' +
-    '</div>';
-  }
-  function refreshScriptFilterUi() {
-    state.scriptPickerOpen = true;
-    render();
-  }
-  function toggleScriptFilter(id, checked) {
-    if (checked) state.scriptFilterIds.add(id); else state.scriptFilterIds.delete(id);
-    refreshScriptFilterUi();
-  }
-  function removeScriptFilter(e, id) {
-    e.stopPropagation();
-    state.scriptFilterIds.delete(id);
+  function onScriptKwInput(val) {
+    state.scriptKw = val;
     render();
   }
 
@@ -965,9 +885,20 @@
         renderScriptItemsTable(curScript, curFiltered, descHeader);
     }
 
+    const existingList = body.querySelector('.script-list');
+    const existingDetail = body.querySelector('.detail-panel');
+    if (existingList && existingDetail) {
+      existingList.innerHTML = listHtml;
+      existingDetail.innerHTML = rightHtml;
+      const cntEl = document.getElementById('scriptCountLabel');
+      if (cntEl) cntEl.textContent = filteredScripts.length + ' 个';
+      const kwInp = document.getElementById('scriptKwInput');
+      if (kwInp && kwInp.value !== state.scriptKw) kwInp.value = state.scriptKw;
+      return;
+    }
     body.innerHTML = '<div class="ws-body">' +
-      '<div class="script-panel"><div class="script-panel-head"><span>话术列表</span><span>' + filteredScripts.length + ' 个</span></div>' +
-      scriptPickerHtml() +
+      '<div class="script-panel"><div class="script-panel-head"><span>话术列表</span><span id="scriptCountLabel">' + filteredScripts.length + ' 个</span></div>' +
+      scriptSearchBoxHtml() +
       '<div class="script-list">' + listHtml + '</div></div>' +
       '<div class="detail-panel">' + rightHtml + '</div>' +
     '</div>';
@@ -1778,9 +1709,7 @@
     state.tab = 'mapping';
     state.filters = { platform: 'XinBa', scriptStatus: '', itemStatus: '' };
     state.selected.clear();
-    state.scriptFilterIds.clear();
-    state.scriptPickerKw = '';
-    state.scriptPickerOpen = false;
+    state.scriptKw = '';
     state.dictFilter = { keyword: '', enabled: '' };
     document.getElementById('dFilterKw').value = '';
     const firstScript = scripts.find(s => s.tenantId === tid);
@@ -1799,7 +1728,7 @@
       modalHeader('原型说明（本弹窗不属于正式页面功能）') +
       '<div class="modal-body">' +
         '<div class="proto-note-grid">' +
-          '<div class="proto-note-item"><h4>一、给研发的规则口径（正式界面已去掉解释文字，规则以此处为准）</h4><p>1. <b>多租户隔离</b>：<span class="mono">tenant_id</span> 从登录会话获取（后端不可信前端传参），页内无切换入口。字典唯一键 <span class="mono">(tenant_id, potential_sw)</span>；意向映射表需补 <span class="mono">tenant_id</span>，唯一键 <span class="mono">(tenant_id, source, template_id, potential)</span>，关联字典按 <span class="mono">tenant_id + potential_sw</span> 查询。<br>2. <b>单条映射 / 改标 / 解除</b>：待映射点「选择并确认」只需选时微意向即可保存；待映射点「映射」、已映射点「修改」（弹窗内改选其他时微意向并填修改原因）；<b>页面不提供「解除」和「详情」入口</b>。原因存储建议映射表加 <span class="mono">last_reason</span> 或建操作日志表。判定说明取字典 <span class="mono">remark</span>。<br>3. <b>批量映射</b>：勾选部分或全选后打开（未勾选时默认带入当前话术列表全部明细）。每行独立选择时微意向（待映射可空，已映射默认当前值且不可置空）。<b>只提交有变化的记录</b>（新增 + 改标），未选目标的待映射项和未改动的已映射项不提交。接口入参用明细数组 <span class="mono">[{template_id, potential, potential_sw}, ...]</span>，并返回成功/未提交明细。注意：此规则已覆盖原 Excel“只批量处理待映射项”，写需求文档时需同步修改。<br>4. <b>时微意向库</b>：列表仅展示意向标签（<span class="mono">potential_sw</span>）、意向名称（<span class="mono">potential_description_sw</span>，不可空）、判定说明（<span class="mono">remark</span>）、操作（仅「修改」，<b>不提供删除入口</b>）。无启停状态；意向标签（编码）在租户内唯一、修改时不可改编码，只能改名称与判定说明，映射页名称随字典同步。<br>5. <b>外呼意向映射</b>：上游原码列显示名称为「意向标签」（对应映射表 <span class="mono">potential</span>），上游描述列统一显示为「意向描述」；目标列仍为「时微意向」（对应 <span class="mono">potential_sw</span>）。操作列按钮仅保留「映射」（待映射）/「修改」（已映射），<b>不提供详情与解除入口</b>。平台来源默认选中欣叭（XinBa）；话术状态枚举：0草稿、100审核中、200已通过、400已驳回、500已下架（列表标签：草稿/已下架灰、审核中蓝、已通过绿、已驳回红）。不展示账号字段，无账号/时微意向/关键词筛选；话术列表顶部提供话术多选筛选（支持按话术名称、话术 ID 模糊搜索，勾选多个话术过滤列表）。<br>6. <b>并发与只读</b>：映射保存按版本号做乐观锁，版本不一致拒绝覆盖并提示刷新；话术与意向标签均来自上游同步，页面只读。</p></div>' +
+          '<div class="proto-note-item"><h4>一、给研发的规则口径（正式界面已去掉解释文字，规则以此处为准）</h4><p>1. <b>多租户隔离</b>：<span class="mono">tenant_id</span> 从登录会话获取（后端不可信前端传参），页内无切换入口。字典唯一键 <span class="mono">(tenant_id, potential_sw)</span>；意向映射表需补 <span class="mono">tenant_id</span>，唯一键 <span class="mono">(tenant_id, source, template_id, potential)</span>，关联字典按 <span class="mono">tenant_id + potential_sw</span> 查询。<br>2. <b>单条映射 / 改标 / 解除</b>：待映射点「选择并确认」只需选时微意向即可保存；待映射点「映射」、已映射点「修改」（弹窗内改选其他时微意向并填修改原因）；<b>页面不提供「解除」和「详情」入口</b>。原因存储建议映射表加 <span class="mono">last_reason</span> 或建操作日志表。判定说明取字典 <span class="mono">remark</span>。<br>3. <b>批量映射</b>：勾选部分或全选后打开（未勾选时默认带入当前话术列表全部明细）。每行独立选择时微意向（待映射可空，已映射默认当前值且不可置空）。<b>只提交有变化的记录</b>（新增 + 改标），未选目标的待映射项和未改动的已映射项不提交。接口入参用明细数组 <span class="mono">[{template_id, potential, potential_sw}, ...]</span>，并返回成功/未提交明细。注意：此规则已覆盖原 Excel“只批量处理待映射项”，写需求文档时需同步修改。<br>4. <b>时微意向库</b>：列表仅展示意向标签（<span class="mono">potential_sw</span>）、意向名称（<span class="mono">potential_description_sw</span>，不可空）、判定说明（<span class="mono">remark</span>）、操作（仅「修改」，<b>不提供删除入口</b>）。无启停状态；意向标签（编码）在租户内唯一、修改时不可改编码，只能改名称与判定说明，映射页名称随字典同步。<br>5. <b>外呼意向映射</b>：上游原码列显示名称为「意向标签」（对应映射表 <span class="mono">potential</span>），上游描述列统一显示为「意向描述」；目标列仍为「时微意向」（对应 <span class="mono">potential_sw</span>）。操作列按钮仅保留「映射」（待映射）/「修改」（已映射），<b>不提供详情与解除入口</b>。平台来源默认选中欣叭（XinBa）；话术状态枚举：0草稿、100审核中、200已通过、400已驳回、500已下架（列表标签：草稿/已下架灰、审核中蓝、已通过绿、已驳回红）。不展示账号字段，无账号/时微意向/关键词筛选；话术列表顶部提供话术搜索框（输入关键词按话术名称、话术 ID 模糊匹配过滤左侧列表，不支持多选下拉）。<br>6. <b>并发与只读</b>：映射保存按版本号做乐观锁，版本不一致拒绝覆盖并提示刷新；话术与意向标签均来自上游同步，页面只读。</p></div>' +
           '<div class="proto-note-item"><h4>二、原型演示工具（模拟非正式入口的操作）</h4>' +
             '<p style="margin-bottom:8px;">模拟进入另一租户的登录工作空间（验证租户间同码不同义，如编码 A）：</p>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
@@ -1959,9 +1888,7 @@
     },
     resetFilters() {
       state.filters = { platform: 'XinBa', scriptStatus: '', itemStatus: '' };
-      state.scriptFilterIds.clear();
-      state.scriptPickerKw = '';
-      state.scriptPickerOpen = false;
+      state.scriptKw = '';
       render();
     },
     selectScript(id) {
@@ -2005,26 +1932,7 @@
     },
     submitEdit, abandonConflict, refreshConflict, submitUnbind, submitBatch,
     filterByRefs, jumpToItem,
-    toggleScriptPicker() {
-      state.scriptPickerOpen = !state.scriptPickerOpen;
-      const el = document.getElementById('scriptPicker');
-      if (el) el.classList.toggle('open', state.scriptPickerOpen);
-      if (state.scriptPickerOpen) {
-        const inp = document.getElementById('scriptPickerKwInput');
-        if (inp) inp.focus();
-      }
-    },
-    onScriptPickerSearch(kw) {
-      state.scriptPickerKw = kw;
-      const box = document.getElementById('scriptPickerOptions');
-      if (box) box.innerHTML = scriptPickerOptionsHtml();
-    },
-    clearScriptFilter() {
-      state.scriptFilterIds.clear();
-      state.scriptPickerKw = '';
-      refreshScriptFilterUi();
-    },
-    toggleScriptFilter, removeScriptFilter,
+    onScriptKwInput,
     openDictModal, submitDict, openToggleDictModal, confirmEnableDict, confirmDisableDict,
     openDeleteDictModal, confirmDeleteDict, openDictLogs,
     simulateSync() { simulateSyncFromXinBa(); },
@@ -2035,19 +1943,6 @@
     if (e.key === 'Escape') {
       if (!document.getElementById('modalMask').classList.contains('hidden')) closeModal();
       else if (!document.getElementById('drawer').classList.contains('hidden')) closeDrawer();
-      else if (state.scriptPickerOpen) {
-        state.scriptPickerOpen = false;
-        const sp = document.getElementById('scriptPicker');
-        if (sp) sp.classList.remove('open');
-      }
-    }
-  });
-
-  document.addEventListener('click', (e) => {
-    if (state.scriptPickerOpen && !e.target.closest('#scriptPicker')) {
-      state.scriptPickerOpen = false;
-      const sp = document.getElementById('scriptPicker');
-      if (sp) sp.classList.remove('open');
     }
   });
 
