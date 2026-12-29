@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>时微 · 外呼意向标签映射配置 - 页面原型</title>
+<title>外呼意向映射 - 页面原型</title>
 <style>
   :root {
     --primary: #2563eb;
@@ -455,15 +455,15 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <div class="breadcrumb">外呼管理 / 意向管理 / <b id="breadcrumbCurrent">业务意向映射配置</b></div>
-      <h1 id="pageTitle">业务意向映射配置</h1>
+      <div class="breadcrumb">外呼管理 / 意向管理 / <b id="breadcrumbCurrent">外呼意向映射</b></div>
+      <h1 id="pageTitle">外呼意向映射</h1>
     </div>
     <div class="head-actions" id="headActions"></div>
   </div>
 
   <div class="tabs">
     <button id="tab-mapping" class="tab active" onclick="App.switchTab('mapping')">
-      业务意向映射配置 <span class="count-badge" id="pendingBadge">0</span>
+      外呼意向映射 <span class="count-badge" id="pendingBadge">0</span>
     </button>
     <button id="tab-dict" class="tab" onclick="App.switchTab('dict')">时微意向库</button>
   </div>
@@ -828,8 +828,8 @@
     document.getElementById('fItemStatus').value = state.filters.itemStatus;
 
     if (state.tab === 'mapping') {
-      document.getElementById('breadcrumbCurrent').textContent = '业务意向映射配置';
-      document.getElementById('pageTitle').textContent = '业务意向映射配置';
+      document.getElementById('breadcrumbCurrent').textContent = '外呼意向映射';
+      document.getElementById('pageTitle').textContent = '外呼意向映射';
       document.getElementById('headActions').innerHTML = '';
       renderMappingWorkspace();
     } else {
@@ -1799,7 +1799,7 @@
       modalHeader('原型说明（本弹窗不属于正式页面功能）') +
       '<div class="modal-body">' +
         '<div class="proto-note-grid">' +
-          '<div class="proto-note-item"><h4>一、给研发的规则口径（正式界面已去掉解释文字，规则以此处为准）</h4><p>1. <b>多租户隔离</b>：<span class="mono">tenant_id</span> 从登录会话获取（后端不可信前端传参），页内无切换入口。字典唯一键 <span class="mono">(tenant_id, potential_sw)</span>；意向映射表需补 <span class="mono">tenant_id</span>，唯一键 <span class="mono">(tenant_id, source, template_id, potential)</span>，关联字典按 <span class="mono">tenant_id + potential_sw</span> 查询。<br>2. <b>单条映射 / 改标 / 解除</b>：待映射点「选择并确认」只需选时微意向即可保存；待映射点「映射」、已映射点「修改」（弹窗内改选其他时微意向并填修改原因）；<b>页面不提供「解除」和「详情」入口</b>。原因存储建议映射表加 <span class="mono">last_reason</span> 或建操作日志表。判定说明取字典 <span class="mono">remark</span>。<br>3. <b>批量映射</b>：勾选部分或全选后打开（未勾选时默认带入当前话术列表全部明细）。每行独立选择时微意向（待映射可空，已映射默认当前值且不可置空）。<b>只提交有变化的记录</b>（新增 + 改标），未选目标的待映射项和未改动的已映射项不提交。接口入参用明细数组 <span class="mono">[{template_id, potential, potential_sw}, ...]</span>，并返回成功/未提交明细。注意：此规则已覆盖原 Excel“只批量处理待映射项”，写需求文档时需同步修改。<br>4. <b>时微意向库</b>：列表仅展示意向标签（<span class="mono">potential_sw</span>）、意向名称（<span class="mono">potential_description_sw</span>，不可空）、判定说明（<span class="mono">remark</span>）、操作（仅「修改」，<b>不提供删除入口</b>）。无启停状态；意向标签（编码）在租户内唯一、修改时不可改编码，只能改名称与判定说明，映射页名称随字典同步。<br>5. <b>业务意向映射配置</b>：上游原码列显示名称为「意向标签」（对应映射表 <span class="mono">potential</span>），上游描述列统一显示为「意向描述」；目标列仍为「时微意向」（对应 <span class="mono">potential_sw</span>）。操作列按钮仅保留「映射」（待映射）/「修改」（已映射），<b>不提供详情与解除入口</b>。平台来源默认选中欣叭（XinBa）；话术状态枚举：0草稿、100审核中、200已通过、400已驳回、500已下架（列表标签：草稿/已下架灰、审核中蓝、已通过绿、已驳回红）。不展示账号字段，无账号/时微意向/关键词筛选；话术列表顶部提供话术多选筛选（支持按话术名称、话术 ID 模糊搜索，勾选多个话术过滤列表）。<br>6. <b>并发与只读</b>：映射保存按版本号做乐观锁，版本不一致拒绝覆盖并提示刷新；话术与意向标签均来自上游同步，页面只读。</p></div>' +
+          '<div class="proto-note-item"><h4>一、给研发的规则口径（正式界面已去掉解释文字，规则以此处为准）</h4><p>1. <b>多租户隔离</b>：<span class="mono">tenant_id</span> 从登录会话获取（后端不可信前端传参），页内无切换入口。字典唯一键 <span class="mono">(tenant_id, potential_sw)</span>；意向映射表需补 <span class="mono">tenant_id</span>，唯一键 <span class="mono">(tenant_id, source, template_id, potential)</span>，关联字典按 <span class="mono">tenant_id + potential_sw</span> 查询。<br>2. <b>单条映射 / 改标 / 解除</b>：待映射点「选择并确认」只需选时微意向即可保存；待映射点「映射」、已映射点「修改」（弹窗内改选其他时微意向并填修改原因）；<b>页面不提供「解除」和「详情」入口</b>。原因存储建议映射表加 <span class="mono">last_reason</span> 或建操作日志表。判定说明取字典 <span class="mono">remark</span>。<br>3. <b>批量映射</b>：勾选部分或全选后打开（未勾选时默认带入当前话术列表全部明细）。每行独立选择时微意向（待映射可空，已映射默认当前值且不可置空）。<b>只提交有变化的记录</b>（新增 + 改标），未选目标的待映射项和未改动的已映射项不提交。接口入参用明细数组 <span class="mono">[{template_id, potential, potential_sw}, ...]</span>，并返回成功/未提交明细。注意：此规则已覆盖原 Excel“只批量处理待映射项”，写需求文档时需同步修改。<br>4. <b>时微意向库</b>：列表仅展示意向标签（<span class="mono">potential_sw</span>）、意向名称（<span class="mono">potential_description_sw</span>，不可空）、判定说明（<span class="mono">remark</span>）、操作（仅「修改」，<b>不提供删除入口</b>）。无启停状态；意向标签（编码）在租户内唯一、修改时不可改编码，只能改名称与判定说明，映射页名称随字典同步。<br>5. <b>外呼意向映射</b>：上游原码列显示名称为「意向标签」（对应映射表 <span class="mono">potential</span>），上游描述列统一显示为「意向描述」；目标列仍为「时微意向」（对应 <span class="mono">potential_sw</span>）。操作列按钮仅保留「映射」（待映射）/「修改」（已映射），<b>不提供详情与解除入口</b>。平台来源默认选中欣叭（XinBa）；话术状态枚举：0草稿、100审核中、200已通过、400已驳回、500已下架（列表标签：草稿/已下架灰、审核中蓝、已通过绿、已驳回红）。不展示账号字段，无账号/时微意向/关键词筛选；话术列表顶部提供话术多选筛选（支持按话术名称、话术 ID 模糊搜索，勾选多个话术过滤列表）。<br>6. <b>并发与只读</b>：映射保存按版本号做乐观锁，版本不一致拒绝覆盖并提示刷新；话术与意向标签均来自上游同步，页面只读。</p></div>' +
           '<div class="proto-note-item"><h4>二、原型演示工具（模拟非正式入口的操作）</h4>' +
             '<p style="margin-bottom:8px;">模拟进入另一租户的登录工作空间（验证租户间同码不同义，如编码 A）：</p>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
